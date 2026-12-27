@@ -1,4 +1,4 @@
-const C='fh-v5';
+const C='fh-v15';
 const ASSETS=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./images.bundle.js','./media.bundle.js'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(C).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));
@@ -9,6 +9,16 @@ self.addEventListener('activate',e=>{
 self.addEventListener('fetch',e=>{
   const req=e.request;
   if(req.method!=='GET') return;
+  if(req.mode==='navigate'){
+    e.respondWith(
+      fetch(req).then(res=>{
+        const copy=res.clone();
+        caches.open(C).then(c=>c.put(req,copy)).catch(()=>{});
+        return res;
+      }).catch(()=>caches.match(req).then(hit=>hit||caches.match('./index.html')))
+    );
+    return;
+  }
   e.respondWith(
     caches.match(req).then(hit=>hit||fetch(req).then(res=>{
       const copy=res.clone();
