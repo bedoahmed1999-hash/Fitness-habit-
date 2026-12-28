@@ -1804,13 +1804,14 @@ const STX={};STRETCH.forEach(x=>STX[x.id]=x);
 const ST_TAG={hams:'ورا الفخذ',quads:'أرجل',calves:'سمانة',chest:'صدر',triceps:'ترايسبس',back:'ضهر'};
 function stName(x){return LANG==='en'?x.en:x.ar}
 const ST_NOMEDIA={"st-quad":1};
-const ST_FIG={"st-hipflexor":1};
+const ST_FIG={"st-hipflexor":"st-hipflexor-fig.png","st-hamstring":"st-hamstring-fig.png"};
 const DEMO_ST={"st-calf":"standing-calf-stretch"};
+const WU_FIG={"wu-legswing":"wu-legswing-fig.png","wu-armcircle":"wu-armcircle-fig.png"};
 function openStretch(id){
   const x=STX[id]; if(!x)return;
   let left=(x.hold||30), timer=null, running=false;
   const el=mkScreen({title:stName(x),body:`
-    ${ST_FIG[id]?`<div class="stfigwrap"><img class="stfig" src="st-hipflexor-fig.png" alt=""></div>`
+    ${ST_FIG[id]?`<div class="stfigwrap"><img class="stfig" src="${ST_FIG[id]}" alt=""></div>`
     :DEMO_ST[id]?`<div class="demowrap" style="padding:0;background:#0d1220"><iframe src="demo.html?ex=${DEMO_ST[id]}&embed=1" title="" loading="lazy" style="width:100%;height:340px;border:0;display:block;border-radius:14px;background:#0d1220"></iframe></div>`
     :ST_NOMEDIA[id]?`<div class="demowrap" style="display:flex;align-items:center;justify-content:center;padding:22px 16px;background:var(--card2);border-radius:14px;margin-bottom:6px"><div class="tiny mut" style="text-align:center;line-height:1.5">${LANG==='en'?'The 3D demo for this movement is not available yet. The steps below are the movement.':'الرسم المتحرك للحركة دي لسه مش متاح. الخطوات اللي تحت هي الحركة نفسها.'}</div></div>`
     :`<div class="card" style="padding:0;overflow:hidden">
@@ -2815,7 +2816,7 @@ function drawWarm(){
 function openMove(id){
   const nmv=wuName(id);
   const el=mkScreen({title:nmv,body:`
-    ${id==='wu-legswing'?`<div class="stfigwrap"><img class="stfig" id="wuFig" src="wu-legswing-fig.png" alt=""></div>`
+    ${WU_FIG[id]?`<div class="stfigwrap"><img class="stfig" src="${WU_FIG[id]}" alt=""></div>`
     :`<div class="card" style="padding:0;overflow:hidden">
       ${LOOPS[id]?`<video class="demo" data-loop="${id}" muted loop playsinline autoplay preload="auto" style="width:100%;border-radius:14px"></video>`:`<img src="${(EX[id]||{}).img||''}" alt="" style="width:100%">`}
     </div>`}
