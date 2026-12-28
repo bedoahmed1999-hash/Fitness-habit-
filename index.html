@@ -154,6 +154,15 @@ input,select{font-family:inherit;color:inherit}
   transition:background .24s var(--ease),transform .24s var(--ease)}
 .tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .tab.on{color:var(--blue2)}
+.fabtab{flex:0 0 78px;margin-top:-22px}
+.fab{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:#042213;
+  background:linear-gradient(150deg,#3BE08D,#0E9E55);box-shadow:0 10px 22px -8px rgba(31,203,116,.95),0 0 0 5px rgba(9,12,20,.92);
+  transition:transform .2s var(--ease),box-shadow .2s}
+.fab svg{width:25px;height:25px;stroke:#042213;fill:none;stroke-width:2}
+.fabtab.on .fab{transform:translateY(-2px);box-shadow:0 12px 26px -6px rgba(31,203,116,1),0 0 0 5px rgba(9,12,20,.92)}
+.fablab{font-size:10.5px;font-weight:800;letter-spacing:.2px;color:var(--mu)}
+.fabtab.on .fablab{color:#45E39B}
+.wcard.stickytoday,.stickytoday{position:-webkit-sticky;position:sticky!important;top:6px!important;z-index:12;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .tab.on .ic{background:var(--blueBg);transform:translateY(-1px)}
 .tab:active .ic{transform:scale(.92)}
 
@@ -1305,16 +1314,21 @@ function exMuscles(sid){const s=DB.sessions[sid];return s?s.mus:[]}
 
 /* ---------- tabbar ---------- */
 const TABS=[
- {id:'routines',ar:'الروتينات',ic:IC.list},
- {id:'exercises',ar:'التمارين',ic:IC.run},
- {id:'workout',ar:'التمرين',ic:IC.dumbbell},
- {id:'recover',ar:'الاستشفاء',ic:IC.heart},
- {id:'coach',ar:'المدرب',en:'Coach',ic:IC.bolt},
- {id:'account',ar:'الحساب',ic:IC.user}
+ {id:'workout',ar:'التمرين',en:'Workout',ic:IC.dumbbell},
+ {id:'routines',ar:'الروتينات',en:'Routines',ic:IC.list},
+ {id:'exercises',ar:'التمارين',en:'Exercises',ic:IC.run},
+ {id:'recover',ar:'الاستشفاء',en:'Recovery',ic:IC.heart},
+ {id:'account',ar:'الحساب',en:'Account',ic:IC.user}
 ];
-let curTab='routines';
+let curTab='workout';
+function tabBtn(t){
+  return '<button class="tab'+(t.id===curTab?' on':'')+'" data-tab="'+t.id+'"><span class="ic">'+t.ic+'</span><span>'+(LANG==='en'?(t.en||t.ar):t.ar)+'</span></button>';
+}
 function renderTabs(){
-  $('#tabbar').innerHTML=TABS.map(t=>'<button class="tab'+(t.id===curTab?' on':'')+'" data-tab="'+t.id+'"><span class="ic">'+t.ic+'</span><span>'+(LANG==='en'?(t.en||t.ar):t.ar)+'</span></button>').join('');
+  const left=TABS.slice(0,2), right=TABS.slice(2);
+  const fab='<button class="tab fabtab'+(curTab==='coach'?' on':'')+'" data-tab="coach">'
+    +'<span class="fab">'+IC.bolt+'</span><span class="fablab">'+(LANG==='en'?'AI coach':'المدرب')+'</span></button>';
+  $('#tabbar').innerHTML=left.map(tabBtn).join('')+fab+right.map(tabBtn).join('');
   $$('#tabbar .tab').forEach(b=>b.onclick=()=>go(b.dataset.tab));
 }
 function go(tab){
@@ -1324,13 +1338,132 @@ function go(tab){
   old.classList.remove('on');nu.classList.add('on');
   renderTab(tab);haptic(8);
 }
+function ensureTab(t){
+  t=t||'workout';
+  const nu=document.querySelector('#tab-'+t); if(!nu)return;
+  document.querySelectorAll('#tab-'+t).forEach(e=>e.classList.add('on'));
+  curTab=t; renderTabs(); renderTab(t);
+}
+
+/* ---------- progress (weight log, photos, Friday reminder) ---------- */
+function progData(){
+  if(!S.prog)S.prog={w:[],photos:[],fri:true};
+  if(!Array.isArray(S.prog.w))S.prog.w=[];
+  if(!Array.isArray(S.prog.photos))S.prog.photos=[];
+  if(S.prog.fri===undefined)S.prog.fri=true;
+  return S.prog;
+}
+function progKg(v){const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>20&&n<400?Math.round(n*10)/10:null}
+
+function stateBytes(){try{return JSON.stringify(S).length}catch(e){return 0}}
+function trimToFit(){
+  const P=progData();
+  let guard=0;
+  while(stateBytes()>900000 && P.photos.length && guard<10){
+    P.photos.shift(); guard++;
+  }
+  return guard;
+}
+function renderProgress(){
+  const t=document.querySelector('#tab-account'); if(!t)return;
+  const old=document.querySelector('#progCard'); if(old)old.remove();
+  const en=LANG==='en', P=progData();
+  const last=P.w.length?P.w[P.w.length-1]:null;
+  const prev=P.w.length>1?P.w[P.w.length-2]:null;
+  const diff=(last&&prev)?Math.round((last.kg-prev.kg)*10)/10:null;
+  const rows=P.w.slice(-6).reverse().map(x=>`<div class="row" style="justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)">
+      <span class="tiny mut">${new Date(x.ts).toLocaleDateString(en?'en-GB':'ar-EG',{day:'2-digit',month:'short'})}</span>
+      <span class="num" style="font-weight:700">${x.kg} kg</span></div>`).join('');
+  const photos=P.photos.slice(0,6).map(p=>`<span style="position:relative;display:block"><img src="${p.data}" style="width:64px;height:64px;object-fit:cover;border-radius:10px;display:block">
+      <button data-delph="${p.id||''}" style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:none;background:#1b2233;color:#fff;font-size:12px;line-height:1">×</button></span>`).join('');
+  const el=document.createElement('div');
+  el.id='progCard';
+  el.className='card anim';
+  el.style.marginTop='12px';
+  el.innerHTML=`
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <div style="font-size:17px;font-weight:800">${en?'Progress':'التقدّم'}</div>
+      <span class="tiny mut">${en?'Your own record':'سجلك انت'}</span>
+    </div>
+    <div class="row" style="gap:10px;align-items:baseline;margin-top:10px">
+      <div class="num" style="font-size:34px;font-weight:800">${last?last.kg:'-'}<span style="font-size:14px;opacity:.6"> kg</span></div>
+      ${diff!==null?`<span class="tiny" style="color:${diff>0?'#FFB454':(diff<0?'#45E39B':'var(--mu2)')}">${diff>0?'+':''}${diff} kg</span>`:''}
+    </div>
+    <div class="row" style="gap:8px;margin-top:12px">
+      <button class="btn sm go" id="progW">${en?'Log weight':'سجّل وزن'}</button>
+      <button class="btn sm soft" id="progP">${en?'Add photo':'ضيف صورة'}</button>
+      <input type="file" id="progFile" accept="image/*" style="display:none">
+    </div>
+    ${rows?`<div style="margin-top:12px">${rows}</div>`:`<div class="tiny mut" style="margin-top:10px;line-height:1.5">${en?'No weigh-ins yet. Log one a week, same time of day.':'مفيش قياسات لسه. سجّل مرة في الأسبوع، نفس الوقت من اليوم.'}</div>`}
+    ${photos?`<div class="row" style="gap:8px;margin-top:12px">${photos}</div>`:''}
+    ${P.photoErr?`<div class="tiny" style="margin-top:8px;color:#FFB454;line-height:1.45">${esc(P.photoErr)}</div>`:''}
+    <div class="row" style="justify-content:space-between;align-items:center;margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
+      <div><div style="font-size:14px;font-weight:700">${en?'Friday weigh-in reminder':'تذكير وزن يوم الجمعة'}</div>
+      <div class="tiny mut" style="margin-top:2px">${en?'Shows inside the app on Fridays. It cannot buzz your phone while the app is closed.':'بيظهر جوه التطبيق يوم الجمعة. مش بيزغزغ موبايلك والتطبيق مقفول.'}</div></div>
+      <button class="btn sm ${P.fri?'go':'soft'}" id="progFri">${P.fri?(en?'On':'شغال'):(en?'Off':'مقفول')}</button>
+    </div>`;
+  t.appendChild(el);
+  const redo=()=>{save();renderProgress()};
+  el.querySelector('#progW').onclick=()=>{
+    const b=openSheet(en?'Log your weight':'سجّل وزنك',`
+      <div class="card tight" style="margin:0">
+        <div class="tiny mut" style="margin-bottom:8px">${en?'Same time of day, before food, gives the cleanest trend.':'نفس الوقت من اليوم، قبل الأكل، بيطلع أنضف رقم.'}</div>
+        <input id="progIn" class="inp" inputmode="decimal" placeholder="kg" value="${last?last.kg:''}" style="font-size:22px;text-align:center">
+      </div>
+      <button class="btn wide go" id="progOk" style="margin-top:12px">${en?'Save':'احفظ'}</button>`);
+    b.querySelector('#progOk').onclick=()=>{
+      const v=progKg(b.querySelector('#progIn').value);
+      if(v===null){toast(en?'Enter a weight in kg':'اكتب الوزن بالكيلو');return}
+      P.w.push({ts:Date.now(),kg:v}); closeSheet(); redo();
+      toast(en?'Weight saved':'الوزن اتسجل');
+    };
+  };
+  el.querySelector('#progP').onclick=()=>el.querySelector('#progFile').click();
+  el.querySelector('#progFile').onchange=(ev)=>{
+    const f=ev.target.files&&ev.target.files[0]; if(!f)return;
+    const r=new FileReader();
+    r.onload=()=>{
+      const im=new Image();
+      im.onload=()=>{
+        const c=document.createElement('canvas'); const s=Math.min(1,720/Math.max(im.width,im.height));
+        c.width=Math.round(im.width*s); c.height=Math.round(im.height*s);
+        c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+        const data=c.toDataURL('image/jpeg',0.72), ts=Date.now();
+        const entry={id:'local-'+ts,ts,data};
+        P.photos.unshift(entry); redo();
+        SYNC.photoSave(data,ts).then(id=>{
+          entry.id=id; P.photos=P.photos.map(x=>x.ts===ts?{id,ts,data}:x);
+          P.photoErr=''; redo();
+        }).catch(e=>{
+          P.photoErr=(LANG==='en'?'Photo saved on this phone but not backed up: ':'الصورة اتسجلت على الموبايل بس مش اترفعت: ')+String(e&&e.message||e).slice(0,60);
+          redo();
+        });
+      };
+      im.src=r.result;
+    };
+    r.readAsDataURL(f);
+  };
+  el.querySelector('#progFri').onclick=()=>{P.fri=!P.fri;redo()};
+  el.querySelectorAll('[data-delph]').forEach(btn=>btn.onclick=()=>{
+    const id=btn.dataset.delph;
+    P.photos=P.photos.filter(x=>x.id!==id); redo();
+    if(id&&id.indexOf('local-')!==0)SYNC.photoDelete(id).catch(e=>{P.photoErr=(LANG==='en'?'Could not delete it from the backup: ':'مش قادر أمسحها من النسخة: ')+String(e&&e.message||e).slice(0,50);redo()});
+  });
+}
+function fridayNudge(){
+  const P=progData(); if(!P.fri)return;
+  const d=new Date(); if(d.getDay()!==5)return;
+  const last=P.w.length?P.w[P.w.length-1]:null;
+  if(last&&(Date.now()-last.ts)<6*864e5)return;
+  setTimeout(()=>toast(LANG==='en'?'Friday: time for your weigh-in':'الجمعة: وقت الوزن'),1200);
+}
 function renderTab(tab){
   if(tab==='routines')renderRoutines();
   if(tab==='exercises')renderExercises();
   if(tab==='workout')renderWorkout();
   if(tab==='recover')renderRecover();
   if(tab==='coach')renderCoach();
-  if(tab==='account')renderAccount();
+  if(tab==='account'){renderAccount();renderProgress();}
 }
 
 /* ---------- routines ---------- */
@@ -1636,13 +1769,13 @@ const STRETCH=[
         ['خلّي ضهرك مستقيم والركبة مش مقفولة بعنف','Keep your back long and the knee soft, not locked'],
         ['اتنفس، وكل زفير تنزل شوية','Breathe out and sink a little more on each exhale']]},
  {id:'st-quad',ar:'استرتش الفخذ الأمامي واقف على ركبة',en:'Kneeling Quad Stretch',m:'quads',hold:30,img:'images/st-quad.jpg',
-  cues:[['اقعد على ركبة واحدة والركبة التانية قدامك','Kneel on one knee with the other foot in front'],
-        ['اسحب الكعب ناحية المقعدة','Draw the heel toward your seat'],
-        ['خلّي الحوض مرفوع ومتلفش لتحت','Keep the hips tall and do not twist them down']]},
- {id:'st-calf',ar:'استرتش السمانة',en:'Calf Stretch at a Wall',m:'calves',hold:30,img:'images/st-calf.jpg',
-  cues:[['إيديك على الحيطة في مستوى الصدر','Hands on the wall at chest height'],
-        ['رجلك اللي ورا مستقيمة والكعب على الأرض','Back leg straight with the heel down'],
-        ['ميّل جسمك لقدام من غير ما الكعب يطلع','Lean in without letting the heel lift']]},
+  cues:[['اقعد على ركبتين والساقين على الأرض','Kneel on both knees with the shins on the floor'],
+        ['اسحب الكعبين ناحية المقعدة','Draw both heels up toward your seat'],
+        ['خلّي الحوض مرفوع وادفعه لقدام','Keep the hips tall and press them forward']]},
+ {id:'st-calf',ar:'استرتش السمانة واقف',en:'Standing Calf Stretch',m:'calves',hold:30,img:'images/st-calf.jpg',
+  cues:[['خطوة برجلك اللي ورا لورا وخليها مستقيمة','Step the back leg straight behind you'],
+        ['الكعب بتاع الرجل اللي ورا ثابت على الأرض','Keep the back heel flat on the floor'],
+        ['ميّل الحوض لقدام لحد ما تحس الشد في السمانة','Push the hips forward until you feel it in the calf']]},
  {id:'st-chest',ar:'استرتش الصدر',en:'Chest Opener',m:'chest',hold:30,img:'images/st-chest.jpg',
   cues:[['افتح إيديك لبرة في مستوى الكتف','Open the arms out at shoulder height'],
         ['قرّب لوح الكتف لبعض وافتح صدرك','Squeeze the shoulder blades together and open the chest'],
@@ -1667,14 +1800,16 @@ const STRETCH=[
 const STX={};STRETCH.forEach(x=>STX[x.id]=x);
 const ST_TAG={hams:'ورا الفخذ',quads:'أرجل',calves:'سمانة',chest:'صدر',triceps:'ترايسبس',back:'ضهر'};
 function stName(x){return LANG==='en'?x.en:x.ar}
+const ST_NOMEDIA={"st-quad":1,"st-calf":1};
 function openStretch(id){
   const x=STX[id]; if(!x)return;
   let left=(x.hold||30), timer=null, running=false;
   const el=mkScreen({title:stName(x),body:`
-    <div class="card" style="padding:0;overflow:hidden">
-      ${LOOPS[id]?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||x.img}" muted loop playsinline autoplay preload="auto" style="width:100%;border-radius:14px"></video>`
+    ${ST_NOMEDIA[id]?`<div class="demowrap" style="display:flex;align-items:center;justify-content:center;padding:22px 16px;background:var(--card2);border-radius:14px;margin-bottom:6px"><div class="tiny mut" style="text-align:center;line-height:1.5">${LANG==='en'?'The 3D demo for this movement is not available yet. The steps below are the movement.':'الرسم المتحرك للحركة دي لسه مش متاح. الخطوات اللي تحت هي الحركة نفسها.'}</div></div>`
+    :`<div class="card" style="padding:0;overflow:hidden">
+      ${LOOPS[id]?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||x.img}" muted loop playsinline autoplay preload="auto" style="width:100%;height:auto;display:block;aspect-ratio:1/1;object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`
         :`<img src="${x.img}" alt="" style="width:100%;display:block">`}
-    </div>
+    </div>`}
     <div class="row" style="justify-content:center;gap:8px;margin:14px 0 4px">
       <div class="num" id="stClock" style="font-size:44px;font-weight:800">00:${String(x.hold||30).padStart(2,'0')}</div>
     </div>
@@ -1687,8 +1822,9 @@ function openStretch(id){
       <span class="num tiny mut" style="width:16px">${i+1}</span>
       <span style="font-size:14.5px;line-height:1.5">${LANG==='en'?c[1]:c[0]}</span></div>`).join('')}</div>
     <div class="tiny mut" style="margin:10px 2px 0">${LANG==='en'?'Hold it still and breathe. Stop if it turns into pain.':'خليك ثابت واتنفس. لو بقى وجع مش شد، وقف.'}</div>
-    <div style="height:96px"></div>`,
-    foot:`<button class="btn wide" id="stDone">${LANG==='en'?'Done':'تمام'}</button>`});
+    <div style="height:16px"></div>
+    <button class="btn wide" id="stDone">${LANG==='en'?'Done':'تمام'}</button>
+    <div style="height:10px"></div>`});
   openScreen(el);
   const clock=$('#stClock',el);
   const paint=()=>clock.textContent='00:'+String(Math.max(0,left)).padStart(2,'0');
@@ -1902,6 +2038,7 @@ function renderWorkoutProg(){
 }
 
 function renderWorkout(){
+  if(!window.__friNudged){window.__friNudged=1;try{fridayNudge()}catch(e){}}
   if(activeProg()&&renderWorkoutProg())return;
   const sid=todaySess();
   const ns=sid?{sid,days:0}:nextSess();
@@ -1912,19 +2049,22 @@ function renderWorkout(){
   const done=trainedToday();
   const showSid=sid||ns.sid;
   t.innerHTML=`
-   ${!done&&S.notif.on?`<div class="banner anim"><div class="ic">${IC.bell}</div><div class="grow"><div style="font-size:14.5px;font-weight:800">النهاردة: ${s.ar}</div><div class="tiny mut">لسه مسجلتهاش</div></div><button class="btn sm go" data-start="${showSid}">ابدأ</button></div>`:''}
-   ${done?`<div class="banner anim" style="border-color:rgba(23,196,107,.34);background:linear-gradient(100deg,rgba(23,196,107,.16),rgba(23,196,107,.05))"><div class="ic" style="background:rgba(23,196,107,.18)">${IC.check.replace('<svg','<svg style="stroke:#17C46B"')}</div><div class="grow"><div style="font-size:14.5px;font-weight:800">تمرين النهاردة خلص</div><div class="tiny mut">تمام كده، كمّل بكرة</div></div></div>`:''}
-   <div class="wcard anim" style="margin-bottom:12px;--acc:${mColor(s.mus[0]||'chest')}33">
+   ${!done&&S.notif.on?`<div class="banner anim"><div class="ic">${IC.bell}</div><div class="grow"><div style="font-size:14.5px;font-weight:800">${LANG==='en'?'Today: '+(s.en||s.ar):'النهاردة: '+s.ar}</div><div class="tiny mut">${LANG==='en'?'Not logged yet':'لسه مسجلتهاش'}</div></div><button class="btn sm go" data-start="${showSid}">${LANG==='en'?'Start':'ابدأ'}</button></div>`:''}
+   ${done?`<div class="banner anim" style="border-color:rgba(23,196,107,.34);background:linear-gradient(100deg,rgba(23,196,107,.16),rgba(23,196,107,.05))"><div class="ic" style="background:rgba(23,196,107,.18)">${IC.check.replace('<svg','<svg style="stroke:#17C46B"')}</div><div class="grow"><div style="font-size:14.5px;font-weight:800">${LANG==='en'?"Today's session is done":'تمرين النهاردة خلص'}</div><div class="tiny mut">${LANG==='en'?'Nice. Pick it up tomorrow.':'تمام كده، كمّل بكرة'}</div></div></div>`:''}
+   <div class="wcard anim stickytoday" style="margin-bottom:12px;--acc:${mColor(s.mus[0]||'chest')}33">
      <div class="row" style="justify-content:space-between;align-items:flex-start">
-       <div>
-         <div class="lab">${sid?'تمرين النهاردة':'التمرين الجاي'}${!sid&&ns.days?(ns.days===1?' · بكرة':' · بعد '+L(ns.days)+' أيام'):''}</div>
-         <div class="ttl">${s.ar}</div>
-         <div class="mut tiny">${SPLIT(S.sched.split).ar} · ${s.mus.map(m=>mAr(m)).join(' · ')}</div>
+       <div class="grow">
+         <div class="lab">${sid?(LANG==='en'?"Today's workout":'تمرين النهاردة'):(LANG==='en'?'Next workout':'التمرين الجاي')}${!sid&&ns.days?(ns.days===1?(LANG==='en'?' · tomorrow':' · بكرة'):(LANG==='en'?' · in '+L(ns.days)+' days':' · بعد '+L(ns.days)+' أيام')):''}</div>
+         <div class="ttl">${LANG==='en'?(s.en||s.ar):s.ar}</div>
+         <div class="mut tiny">${LANG==='en'?SPLIT(S.sched.split).en:SPLIT(S.sched.split).ar} · ${s.mus.map(m=>LANG==='en'?mus(m):mAr(m)).join(' · ')}</div>
          <div style="margin-top:8px"><span class="pill" style="background:rgba(31,203,116,.14);color:#45E39B">${envName(envOf(new Date().getDay()))}</span></div>
        </div>
        <button class="iconbtn" id="planBtn">${IC.list}</button>
      </div>
-     <div class="divider" style="margin:14px 0 4px"></div>
+     <button class="btn wide go" data-start="${showSid}" style="height:46px;margin-top:12px">${IC.play}<span>${LANG==='en'?'Start workout':'ابدأ التمرين'}</span></button>
+   </div>
+   <div class="card anim" style="margin-bottom:12px">
+     <div class="sec" style="margin:2px 0 8px"><h2>${LANG==='en'?"Today's exercises":'تمارين النهاردة'}</h2><span class="tiny mut num">${nEx(ord.length)}</span></div>
      <div class="tiny mut" style="margin:0 0 4px">${LANG==='en'?'Tap the handle to reorder or swap':'دوس على المقبض ترتّب أو تبدّل'}</div>
      ${ord.slice(0,7).map(id=>{
        const e=EX[id];if(!e)return'';const tg=targetsOf(ns.sid,id);
@@ -1941,7 +2081,7 @@ function renderWorkout(){
      <div class="stat"><div class="v num">${num(setsDone())}</div><div class="k">${lbl(setsDone(),'set','sets','مجموعة','مجموعات')}</div></div>
      <div class="stat"><div class="v num">${kg(S.history.reduce((a,h)=>a+h.vol,0)/1000)}</div><div class="k">${LANG==='en'?'tons lifted':'طن مرفوعة'}</div></div>
    </div>
-   <button class="btn wide go" data-start="${showSid}" style="height:56px;font-size:17px">${IC.bolt}<span>ابدأ التمرين</span></button>`;
+`;
   $$('[data-start]',t).forEach(b=>b.onclick=()=>startSession(b.dataset.start));
   $$('[data-ex]',t).forEach(r=>r.onclick=()=>openExercise(r.dataset.ex));
   $$('[data-grip]',t).forEach(b=>b.onclick=ev=>{ev.stopPropagation();openPlanRow(ns.sid,b.dataset.grip)});
@@ -1968,22 +2108,29 @@ function renderRecover(){
   }).sort((a,b)=>a.pct-b.pct);
   const t=$('#tab-recover');
   t.innerHTML=`
-   <div class="h1" style="margin:10px 0 4px">الاستشفاء</div>
+   <div class="h1" style="margin:10px 0 4px">${LANG==='en'?'Recovery':'الاستشفاء'}</div>
    <div class="mut tiny" style="margin-bottom:14px">${LANG==='en'?`Every muscle recovers ${L('100%')} after ${L('72')} hours`:`كل عضلة بترجع ${L('100%')} بعد ${L('72')} ساعة`}</div>
    ${rows.map((r,i)=>{
-     const st=r.pct>=90?{ar:'جاهزة',c:'#17C46B'}:r.pct>=50?{ar:'بترجع',c:'#F5A623'}:{ar:'مجهدة',c:'#FF3B5C'};
+     const st=r.pct>=90?{ar:'جاهزة',en:'Ready',c:'#17C46B'}:r.pct>=50?{ar:'بترجع',en:'Recovering',c:'#F5A623'}:{ar:'مجهدة',en:'Tired',c:'#FF3B5C'};
      return `<div class="card tight anim d${Math.min(i+1,5)}" style="display:flex;align-items:center;gap:12px">
        <div style="width:42px;display:grid;place-items:center">${bodyIcon(r.m,34)}</div>
        <div class="grow">
-         <div class="row" style="justify-content:space-between"><span style="font-size:15.5px;font-weight:800">${mAr(r.m)}</span>
+         <div class="row" style="justify-content:space-between"><span style="font-size:15.5px;font-weight:800">${LANG==='en'?mus(r.m):mAr(r.m)}</span>
+         <span class="tiny mut" style="font-weight:700;color:${st.c};margin-inline-start:auto;margin-inline-end:8px">${LANG==='en'?st.en:st.ar}</span>
          <span class="num" style="font-size:15px;font-weight:800;color:${st.c}">${r.pct}%</span></div>
          <div class="pbar" style="margin-top:7px"><i style="width:${r.pct}%;background:${st.c}"></i></div>
-         <div class="tiny mut" style="margin-top:5px">${r.last?('آخر مرة: '+timeAgo(r.last)):'لسه معملتهاش'}</div>
+         <div class="tiny mut" style="margin-top:5px">${r.last?((LANG==='en'?'Last: ':'آخر مرة: ')+timeAgo(r.last)):(LANG==='en'?'Not trained yet':'لسه معملتهاش')}</div>
        </div>
      </div>`}).join('')}`;
 }
 function timeAgo(ts){
   const h=Math.round((Date.now()-new Date(ts).getTime())/3600000);
+  if(LANG==='en'){
+    if(h<1)return 'just now';
+    if(h<24)return h+'h ago';
+    const dd=Math.round(h/24);
+    return dd===1?'yesterday':dd+' days ago';
+  }
   if(h<1) return 'دلوقتي';
   if(h<24) return 'من '+h+' ساعة';
   const d=Math.round(h/24);
@@ -2010,6 +2157,7 @@ function renderAccount(){
          <div class="mut tiny num">${p.age} سنة · ${p.height} سم</div>
        </div>
        <button class="iconbtn" id="editProfile">${IC.gear}</button>
+       <button class="iconbtn" id="openProgress" style="margin-inline-start:6px">${IC.chart||IC.heart}</button>
      </div>
      <div class="row" style="margin-top:16px;justify-content:space-between;gap:6px">
        <div style="text-align:center;flex:1"><div style="font-size:15px;font-weight:800">${esc(goalLabel(p.goal))}</div><div class="tiny mut">الهدف</div></div>
@@ -2042,7 +2190,7 @@ function renderAccount(){
          <span style="width:20px;height:20px;color:#45E39B"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3l2.2 5.3L20 10l-5.8 1.7L12 17l-2.2-5.3L4 10l5.8-1.7L12 3z"/></svg></span>
          <div>
            <div style="font-size:15px;font-weight:800">${LANG==='en'?'AI coach':'المدرب'}</div>
-           <div class="tiny mut" data-nol10n style="max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(aiUrl().replace(/^https?:\/\//,''))}</div>
+           <div class="tiny mut">${LANG==='en'?'Ready - it answers from your own setup':'جاهز - بيرد من إعدادك انت'}</div>
          </div>
        </div>
        <button class="btn sm soft" id="aiUrlOpen">${LANG==='en'?'Change':'تغيير'}</button>
@@ -2060,6 +2208,7 @@ function renderAccount(){
              if(st.k==='signedout')return LANG==='en'?'Sign in to back up':'سجّل دخول تحفظ بياناتك';
              if(st.k==='offline')return LANG==='en'?'Offline - will upload later':'مفيش نت - هيرفع بعدين';
              if(st.k==='pending')return LANG==='en'?'Uploading...':'بيرفع...';
+             if(st.k==='error')return (LANG==='en'?'Not backed up - ':'مش متزامن - ')+String(st.msg||'').slice(0,60);
              return (LANG==='en'?'Synced ':'اتزامن ')+fmtAgo(st.at)})()}</div>
          </div>
        </div>
@@ -2109,6 +2258,7 @@ function renderAccount(){
      ${menuRow('cal','الجدول','التقسيم وأيام الأسبوع','schedule')}
      ${menuRow('bell','الإشعارات','تذكير يومي بالتمرين','settings')}
      ${menuRow('chart','البيانات','تصدير واسترجاع','data',true)}
+     ${menuRow('doc','التراخيص','مكتبة الرسوم المتحركة','licences')}
    </div>
 `;
   $$('[data-menu]',t).forEach(b=>b.onclick=()=>{
@@ -2117,9 +2267,11 @@ function renderAccount(){
     if(k==='schedule')openSchedule();
     if(k==='settings')openSettings();
     if(k==='data')openData();
+    if(k==='licences')openLicences();
   });
   $('#updWeight').onclick=()=>updateWeight();
   $('#editProfile').onclick=()=>openProfile();
+  const op=$('#openProgress'); if(op)op.onclick=()=>openProgress();
   const gr=$('#goalRebuild',t); if(gr)gr.onclick=()=>applyGoalPlan(S.profile.goal);
   const so=$('#syncOpen',t); if(so)so.onclick=()=>openSync();
   const au=$('#aiUrlOpen',t); if(au)au.onclick=()=>openCoachEndpoint();
@@ -2364,6 +2516,16 @@ function openMedia(id){
 });
 
 /* ---------- exercise detail ---------- */
+const DEMO_MAP={"bench-press":"barbell-bench-press","incline-db-press":"dumbbell-incline-bench-press","chest-press-machine":"machine-chest-press","cable-crossover":"cable-pec-fly","pec-deck":"machine-pec-fly","push-up":"push-up","db-fly":"dumbbell-chest-fly","decline-bench":"decline-barbell-bench-press","chest-dips":"parallel-bar-dips","lat-pulldown":"lat-pulldown","barbell-row":"barbell-bent-over-row","seated-cable-row":"machine-seated-cable-row","shrug":"barbell-shrug","inverted-row":"inverted-row","ohp":"barbell-overhead-press","lateral-raise":"dumbbell-lateral-raise","rear-delt-fly":"dumbbell-rear-delt-fly","front-raise":"dumbbell-front-raise","db-curl":"dumbbell-curl","barbell-curl":"barbell-curl","hammer-curl":"dumbbell-hammer-curl","cable-curl":"cable-bar-curl","preacher-curl":"dumbbell-preacher-curl","incline-db-curl":"dumbbell-incline-curl","concentration-curl":"dumbbell-concentration-curl","rope-pushdown":"cable-rope-pushdown","bar-pushdown":"cable-bar-pushdown","skullcrusher":"barbell-skullcrusher","close-grip-bench":"barbell-close-grip-bench-press","leg-press":"machine-leg-press","hack-squat":"barbell-hack-squat","leg-extension":"machine-leg-extension","goblet-squat":"dumbbell-goblet-squat","walking-lunge":"walking-lunge","bulgarian-split":"barbell-bulgarian-split-squat","front-squat":"front-squat","rdl":"barbell-romanian-deadlift","lying-leg-curl":"lying-leg-curl","seated-leg-curl":"seated-leg-curl","db-rdl":"dumbbell-stiff-leg-deadlift","good-morning":"dumbbell-good-morning","hip-thrust":"barbell-hip-thrust","db-hip-thrust":"dumbbell-heels-elevated-hip-thrust","cable-kickback":"cable-kickback","hip-abduction":"bodyweight-hip-abduction","step-up":"bodyweight-step-up","sumo-deadlift":"sumo-deadlift","standing-calf":"standing-calf-raise-machine","seated-calf":"machine-seated-calf-raise","single-calf":"dumbbell-single-leg-calf-raise","crunch":"crunches","hanging-leg-raise":"hanging-leg-raise","russian-twist":"dumbbell-russian-twist","captain-chair":"captains-chair-knee-raise","forearm-wrist-curl":"barbell-wrist-curl","forearm-roller":"wrist-roller","forearm-pinch":"plate-pinch","band-squat":"band-squat","band-rdl":"band-pull-through","band-lateral":"band-lateral-raise","band-hamcurl":"band-leg-curl","bw-squat":"bodyweight-squat","bw-lunge":"walking-lunge","bw-incline-pushup":"incline-push-up","bw-bridge":"glute-bridge","bw-kickback":"glute-kickback-machine","pull-up":"pull-ups","tbar-row":"chest-supported-t-bar-row","straight-arm-pulldown":"straight-arm-lat-pulldown","face-pull":"cable-rope-face-pulls","single-arm-tri-ext":"single-arm-tricep-extension","back-squat":"barbell-squat","double-calf":"calf-press","hollow-hold":"hollow-body-hold","forearm-rev-wrist":"dumbbell-wrist-extension","forearm-reverse-curl":"reverse-grip-barbell-curl","forearm-carry":"dumbbell-farmer-carry","band-face-pull":"band-high-face-pull","band-upright-row":"barbell-upright-row","bw-chinup":"chin-ups","bw-airbike":"bicycle-crunches","deadlift":"barbell-deadlift","plank":"front-plank-on-elbows","weighted-crunch":"dumbbell-decline-crunch-behind-head","leg-press-calf":"calf-press","band-press":"band-overhead-press","band-triceps":"band-tricep-kickbacks","db-row":"dumbbell-row-unilateral","db-shoulder-press":"standing-dumbbell-overhead-press","overhead-db-ext":"dumbbell-seated-overhead-tricep-extension","triceps-dips":"bench-dips","single-leg-rdl":"single-leg-dumbbell-romanian-deadlift"};
+const DEMO_NONE=["st-quad","st-calf","forearm-finger-curl","bw-handstand-pushup"];
+function demoFor(id){return DEMO_MAP[id]||null}
+function demoBlock(id){
+  const cid=demoFor(id);
+  const en=LANG==='en';
+  if(cid) return `<div class="demowrap" style="padding:0;background:#0d1220"><iframe src="demo.html?ex=${cid}&embed=1" title="" loading="lazy" style="width:100%;height:340px;border:0;display:block;border-radius:14px;background:#0d1220"></iframe></div>`;
+  if(DEMO_NONE.indexOf(id)>=0) return `<div class="demowrap" style="display:flex;align-items:center;justify-content:center;padding:22px 16px;background:var(--card2);border-radius:14px"><div class="tiny mut" style="text-align:center;line-height:1.5">${en?'The 3D demo for this movement is not available yet. The steps below are the movement.':'الرسم المتحرك للحركة دي لسه مش متاح. الخطوات اللي تحت هي الحركة نفسها.'}</div></div>`;
+  return null;
+}
 function openExercise(id){
   const e=EX[id]; if(!e)return;
   const alts=DB.exercises.filter(x=>x.id!==id&&x.m===e.m).slice(0,8);
@@ -2388,11 +2550,11 @@ function openExercise(id){
         <span class="lvl">${LANG==='en'?'Level '+lv:'مستوى '+lv}</span>
         <button class="iconbtn light" id="exShare">${IC.share||''}</button>
       </div>
-      <div class="demowrap" data-openmedia="${id}">
+      ${demoBlock(id)||`<div class="demowrap" data-openmedia="${id}">
         ${LOOPS[id]?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||e.img}" muted loop playsinline webkit-playsinline autoplay preload="auto"></video>`
         :`<div class="demo2"><img class="f1" src="${e.img}" alt=""><img class="f2" src="${img2(e)}" alt="" onerror="this.style.display='none'"></div>`}
         <span class="expand"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></span>
-      </div>
+      </div>`}
       ${LOOPS[id]?`<div class="mmwrap">${muscleMap([e.m],(e.sec||[]),{w:176})}</div>`:''}
       <div class="row" style="gap:8px;margin-top:10px">
         <button class="btn grow" id="exStart">${IC.play}<span>${LANG==='en'?'Start Workout':'ابدأ التمرين'}</span></button>
@@ -3105,6 +3267,46 @@ function swapTo(newId){
   S.sched.order=S.sched.order||{};S.sched.order[R.sid]=R.ex.map(x=>x.id);save();
   closeSheet();drawRunner();toast('اتبدل بـ '+nm(EX[newId]));haptic(14);
 }
+
+/* ---------- add an exercise while the session is running ---------- */
+function addExerciseSheet(){
+  if(!R)return;
+  const inRun=R.ex.map(x=>x.id);
+  const body=openSheet(LANG==='en'?'Add an exercise':'ضيف تمرين',`
+    <div class="grow" style="position:relative;margin-bottom:10px">
+      <input class="inp" id="addQ" placeholder="${LANG==='en'?'Search the library':'دوّر في المكتبة'}" style="text-align:start;padding:0 14px">
+    </div>
+    <div id="addList" style="max-height:46vh;overflow-y:auto"></div>`);
+  const list=$('#addList',body);
+  const draw=q=>{
+    const qq=String(q||'').trim().toLowerCase();
+    const rows=DB.exercises.filter(e=>inRun.indexOf(e.id)<0&&(!qq||e.en.toLowerCase().includes(qq)||e.ar.includes(q||''))).slice(0,60);
+    list.innerHTML=rows.length?rows.map(e=>`<div class="exrow" data-add="${e.id}">
+        <div class="tile sm"><img src="${e.img}" alt=""></div>
+        <div class="grow"><div class="nm ell" style="font-size:14.5px">${nm(e)}</div><div class="sub">${LANG==='en'?mus(e.m):mAr(e.m)}</div></div>
+        <span style="width:16px;height:16px;color:var(--blue2);display:block">${IC.plus||IC.check}</span></div>`).join('')
+      :`<div class="empty">${LANG==='en'?'Nothing matches':'مفيش نتيجة'}</div>`;
+    $$('[data-add]',list).forEach(r=>r.onclick=()=>addToRun(r.dataset.add));
+  };
+  draw('');
+  const qi=$('#addQ',body); qi.oninput=()=>draw(qi.value);
+}
+function addToRun(id){
+  const e=EX[id]; if(!e||!R)return;
+  if(R.ex.some(x=>x.id===id)){closeSheet();toast(LANG==='en'?'Already in this session':'التمرين ده موجود خلاص');return}
+  const tg=targetsOf(R.sid,id); const last=lastFor(id);
+  const rr=String(tg.reps).split('-')[0].replace(/[^\d]/g,'')||'10';
+  const sets=[];
+  for(let k=0;k<SETS_DEFAULT;k++){
+    const lw=last&&last.sets[k]?last.sets[k].w:(last&&last.sets.length?last.sets[last.sets.length-1].w:0);
+    sets.push({w:(lw!==''&&lw!=null&&+lw>0)?+lw:suggestW(id),r:String((last&&last.sets[k]&&last.sets[k].r)||rr),done:false});
+  }
+  R.ex.push({id,sets,tg});
+  R.i=R.ex.length-1;
+  closeSheet();haptic(14);drawRunner();
+  toast(LANG==='en'?'Added':'اتضاف');
+}
+
 function sessionListSheet(){
   const body=openSheet('تمارين النهاردة',R.ex.map((x,i)=>{
     const e=EX[x.id];const d=x.sets.filter(s=>s.done).length;
@@ -3112,7 +3314,9 @@ function sessionListSheet(){
       <div class="grow"><div class="nm ell" style="font-size:15px;color:${i===R.i?'var(--blue2)':'var(--tx)'}">${nm(e)}</div>
       <div class="sub">${d}/${x.sets.length} ${LANG==='en'?'sets':'مجموعة'}</div></div>
       ${d===x.sets.length?'<span style="color:var(--green);width:18px;height:18px;display:block">'+IC.check+'</span>':''}</div>`}).join(''));
-  body.insertAdjacentHTML('beforeend',`<button class="btn soft wide" id="addCardio" style="margin-top:12px">${IC.heart}<span>أضف كارديو للتمرين</span></button>`);
+  body.insertAdjacentHTML('beforeend',`<button class="btn wide" id="addEx" style="margin-top:12px">${IC.plus||''}<span>${LANG==='en'?'Add an exercise':'ضيف تمرين'}</span></button>
+    <button class="btn soft wide" id="addCardio" style="margin-top:8px">${IC.heart}<span>${LANG==='en'?'Add cardio':'أضف كارديو'}</span></button>`);
+  $('#addEx',body).onclick=()=>addExerciseSheet();
   $('#addCardio',body).onclick=()=>openCardioPick();
   $$('[data-j]',body).forEach(r=>r.onclick=()=>{R.i=+r.dataset.j;closeSheet();drawRunner()});
 }
@@ -3511,6 +3715,24 @@ function downloadIcs(){
 }
 
 /* ---------- data ---------- */
+
+function openLicences(){
+  const en=LANG==='en';
+  openSheet(en?'Licences':'التراخيص',`
+    <div class="card tight" style="margin:0 0 12px">
+      <div style="font-size:15px;font-weight:800;margin-bottom:6px">TalktoFit 3D Exercises</div>
+      <div class="tiny mut" style="line-height:1.6">${en?'The 3D player, the exercise motion clips and the body models. MIT licence.':'المشغل ثلاثي الأبعاد ومقاطع الحركة ومجسمات الجسم. رخصة MIT.'}</div>
+      <div class="tiny mut" style="margin-top:6px" data-nol10n>github.com/cihataykas/talktofit-3d-exercises</div>
+    </div>
+    <div class="card tight" style="margin:0 0 12px">
+      <div style="font-size:15px;font-weight:800;margin-bottom:6px">gym3d</div>
+      <div class="tiny mut" style="line-height:1.6">${en?'The gym machines and benches. MIT licence.':'أجهزة الجيم والبنشات. رخصة MIT.'}</div>
+      <div class="tiny mut" style="margin-top:6px" data-nol10n>github.com/devteamdrew/gym3d</div>
+    </div>
+    <div class="card tight" style="margin:0">
+      <div class="tiny mut" style="line-height:1.6">${en?'Full licence texts travel with the app as LICENSE-talktofit.txt and LICENSE-gym3d.txt.':'نصوص التراخيص كاملة مرفقة مع التطبيق في ملفين.'}</div>
+    </div>`);
+}
 function openData(){
   const el=mkScreen({title:'البيانات',body:`
     <div class="card" style="margin-top:6px">
@@ -3629,8 +3851,8 @@ function applyGoalPlan(goal,opts){
     <div class="card tight" style="margin:0">${rows||`<div class="tiny mut">${LANG==='en'?'Nothing - it already matches':'مفيش حاجة، هو كده بالفعل'}</div>`}</div>
     <button class="btn wide go" id="goalYes" style="margin-top:14px">${LANG==='en'?'Replace it':'غيّره'}</button>
     <button class="btn soft wide" id="goalNo" style="margin-top:8px">${LANG==='en'?'Keep mine':'سيب اللي عندي'}</button>`);
-  $('#goalYes',body).onclick=()=>{closeSheet();run()};
-  $('#goalNo',body).onclick=()=>{closeSheet();toast(LANG==='en'?'Week kept as it is':'الأسبوع زي ما هو')};
+  $('#goalYes',body).onclick=()=>{closeSheet();run();ensureTab('workout')};
+  $('#goalNo',body).onclick=()=>{closeSheet();ensureTab('workout');toast(LANG==='en'?'Week kept as it is':'الأسبوع زي ما هو')};
 }
 function goalEn(g){
   const k=goalKey(g);
@@ -3703,6 +3925,149 @@ function updateWeight(){
 }
 
 
+
+
+/* ---------- progress: weight, photo, weekly reminder ---------- */
+function progStore(){
+  if(!S.progress)S.progress={photos:[],remind:true,lastRemind:'',lastLog:''};
+  return S.progress;
+}
+function openProgress(){
+  const p=progStore();
+  const wl=(S.weights||[]).slice(-8).reverse();
+  const photo=p.photos&&p.photos.length?p.photos[p.photos.length-1]:null;
+  const lastW=(S.weights||[]).slice(-1)[0];
+  const el=mkScreen({title:LANG==='en'?'Progress':'التقدّم',body:`
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div><div style="font-size:15.5px;font-weight:800">${LANG==='en'?'Weight':'الوزن'}</div>
+        <div class="tiny mut">${lastW?((LANG==='en'?'Last: ':'آخر مرة: ')+kg(lastW.kg)+' '+(LANG==='en'?'kg':'كجم')+' · '+lastW.d):(LANG==='en'?'Not logged yet':'لسه مسجلتهوش')}</div></div>
+        <button class="btn sm go" id="pgW">${IC.plus||''}<span>${LANG==='en'?'Log':'سجّل'}</span></button>
+      </div>
+      ${wl.length?`<div style="margin-top:12px">${wl.map(x=>`<div class="row" style="justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)">
+        <span class="tiny mut num">${x.d}</span><span class="num" style="font-weight:800">${kg(x.kg)} ${LANG==='en'?'kg':'كجم'}</span></div>`).join('')}</div>`:''}
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div><div style="font-size:15.5px;font-weight:800">${LANG==='en'?'Progress photo':'صورة التقدّم'}</div>
+        <div class="tiny mut">${photo?(LANG==='en'?'Latest one saved on this phone':'آخر صورة محفوظة على الموبايل ده'):(LANG==='en'?'No photo yet':'لسه مفيش صورة')}</div></div>
+        <button class="btn sm soft" id="pgPhoto">${LANG==='en'?'Add':'ضيف'}</button>
+      </div>
+      ${photo?`<div style="margin-top:12px"><img src="${photo.data}" style="width:100%;border-radius:14px;display:block" alt=""></div>`:''}
+      <input type="file" id="pgFile" accept="image/*" style="display:none">
+      <div class="tiny mut" style="margin-top:10px;line-height:1.5">${LANG==='en'?'Photos stay on this phone. They are not uploaded with your data.':'الصور بتفضل على الموبايل ده، مش بتترفع مع بياناتك.'}</div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div class="grow"><div style="font-size:15.5px;font-weight:800">${LANG==='en'?'Friday reminder':'تذكير يوم الجمعة'}</div>
+        <div class="tiny mut" style="margin-top:3px;line-height:1.5">${LANG==='en'?'A nudge to log your weight and take the photo.':'تنبيه تسجل وزنك وتصوّر.'}</div></div>
+        <button class="btn sm ${p.remind?'go':'soft'}" id="pgRemind">${p.remind?(LANG==='en'?'On':'شغال'):(LANG==='en'?'Off':'مقفول')}</button>
+      </div>
+      <div class="tiny" style="margin-top:10px;line-height:1.5;color:var(--mu)">${LANG==='en'
+        ?'It arrives while the app is open, and on the next open after Friday if you missed it. There is no push when the app is closed in this build.'
+        :'التنبيه بيوصل والتطبيق مفتوح، أو أول ما تفتحه بعد الجمعة لو كنت قافله. مفيش إشعار والتطبيق مقفول في النسخة دي.'}</div>
+    </div>`,
+    foot:`<button class="btn wide" id="pgDone">${LANG==='en'?'Done':'تمام'}</button>`});
+  openScreen(el);
+  $('#pgDone',el).onclick=()=>closeScreen(el);
+  $('#pgW',el).onclick=()=>{closeScreen(el);updateWeight();setTimeout(()=>{const p2=progStore();p2.lastLog=todayKey();save()},400)};
+  $('#pgRemind',el).onclick=()=>{p.remind=!p.remind;save();closeScreen(el);openProgress()};
+  const f=$('#pgFile',el);
+  $('#pgPhoto',el).onclick=()=>f.click();
+  f.onchange=()=>{
+    const file=f.files&&f.files[0]; if(!file)return;
+    const rd=new FileReader();
+    rd.onload=()=>{
+      const img=new Image();
+      img.onload=()=>{
+        const mx=560, sc=Math.min(1,mx/Math.max(img.width,img.height));
+        const c=document.createElement('canvas'); c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc);
+        c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+        const data=c.toDataURL('image/jpeg',0.55);
+        p.photos=(p.photos||[]).concat([{d:todayKey(),data}]).slice(-6);
+        save();closeScreen(el);openProgress();
+        toast(LANG==='en'?'Photo saved':'الصورة اتحفظت');
+      };
+      img.src=rd.result;
+    };
+    rd.readAsDataURL(file);
+  };
+}
+function weeklyWeighIn(){
+  const p=progStore();
+  if(!p.remind)return;
+  const d=new Date();
+  if(d.getDay()!==5)return;                     /* Friday */
+  if(p.lastRemind===todayKey())return;
+  const logged=(S.weights||[]).some(x=>x.d===todayKey());
+  if(logged)return;
+  p.lastRemind=todayKey();save();
+  try{ fireNotif(LANG==='en'?'fitness habit · Friday check-in':'fitness habit · متابعة الجمعة',
+        LANG==='en'?'Log your weight and take this week’s photo.':'سجّل وزنك وصوّر صورة الأسبوع.'); }catch(e){}
+}
+
+/* ---------- first run: sign in, then a short setup ---------- */
+function needsOnboarding(){
+  if(S.onboarded)return false;
+  if((S.history||[]).length)return false;        /* he already has data - never interrupt */
+  return true;
+}
+function showOnboarding(){
+  const st={step:0,name:'',age:27,weight:80,goal:'lose',env:'gym',per:4};
+  const el=document.createElement('div');
+  el.id='onb';
+  el.style.cssText='position:fixed;inset:0;z-index:120;background:var(--bg);overflow-y:auto;padding:26px 18px calc(24px + var(--safeB))';
+  document.body.appendChild(el);
+  const draw=()=>{
+    const L=LANG==='en';
+    if(st.step===0){
+      el.innerHTML=`<div style="margin-top:38px;text-align:center">
+        <div style="font-size:26px;font-weight:800">${L?'Welcome':'أهلاً بيك'}</div>
+        <div class="tiny mut" style="margin-top:8px;line-height:1.6">${L?'Sign in so your training follows you to another phone.':'سجّل دخول عشان تمرينك يمشي معاك على أي موبايل.'}</div>
+        <button class="btn wide go" id="obIn" style="margin-top:22px">${L?'Sign in':'دخول'}</button>
+        <button class="btn wide soft" id="obSkip" style="margin-top:10px">${L?'Continue without an account':'كمّل من غير حساب'}</button>
+        <div class="tiny mut" style="margin-top:14px;line-height:1.5">${L?'Each account keeps its own data. No one sees anyone else’s.':'كل حساب وبياناته. محدش بيشوف بيانات حد تاني.'}</div>
+      </div>`;
+      $('#obIn',el).onclick=()=>{try{openSync()}catch(e){}};
+      $('#obSkip',el).onclick=()=>{st.step=1;draw()};
+      return;
+    }
+    const chips=(arr,cur,key)=>arr.map(x=>`<button class="chip ${cur===x[0]?'on':''}" data-${key}="${x[0]}">${L?x[1]:x[2]}</button>`).join('');
+    el.innerHTML=`<div style="font-size:22px;font-weight:800;margin-bottom:4px">${L?'A few questions':'كام سؤال'}</div>
+      <div class="tiny mut" style="margin-bottom:16px">${L?'Then the app builds your week. You can change all of it later.':'بعدها التطبيق يبني أسبوعك. تقدر تغيّر أي حاجة بعدين.'}</div>
+      <div class="tiny mut">${L?'Name':'الاسم'}</div>
+      <input class="inp" id="obName" value="${esc(st.name)}" style="text-align:start;padding:0 14px;margin:6px 0 12px">
+      <div class="row" style="gap:10px">
+        <div class="grow"><div class="tiny mut">${L?'Age':'السن'}</div><input class="inp num" id="obAge" inputmode="numeric" value="${st.age}" style="margin-top:6px"></div>
+        <div class="grow"><div class="tiny mut">${L?'Weight (kg)':'الوزن (كجم)'}</div><input class="inp num" id="obW" inputmode="decimal" value="${st.weight}" style="margin-top:6px"></div>
+      </div>
+      <div class="tiny mut" style="margin-top:14px">${L?'Goal':'الهدف'}</div>
+      <div class="chips" style="margin-top:6px">${chips(GOALS.map(g=>[g.k,g.en,g.ar]),st.goal,'goal')}</div>
+      <div class="tiny mut" style="margin-top:14px">${L?'Where do you train':'بتتمرن فين'}</div>
+      <div class="chips" style="margin-top:6px">${chips(ENVS,st.env,'env')}</div>
+      <div class="tiny mut" style="margin-top:14px">${L?'Days a week':'أيام في الأسبوع'}</div>
+      <div class="chips" style="margin-top:6px">${[[3,'3','٣'],[4,'4','٤'],[5,'5','٥']].map(d=>`<button class="chip ${st.per===d[0]?'on':''}" data-per="${d[0]}">${L?d[1]:d[2]}</button>`).join('')}</div>
+      <button class="btn wide go" id="obGo" style="margin-top:22px;height:52px">${L?'Build my week':'ابني أسبوعي'}</button>`;
+    $$('[data-goal]',el).forEach(b=>b.onclick=()=>{st.goal=b.dataset.goal;draw()});
+    $$('[data-env]',el).forEach(b=>b.onclick=()=>{st.env=b.dataset.env;draw()});
+    $$('[data-per]',el).forEach(b=>b.onclick=()=>{st.per=+b.dataset.per;draw()});
+    $('#obGo',el).onclick=()=>{
+      const nmv=$('#obName',el).value.trim();
+      st.age=+$('#obAge',el).value||st.age;
+      st.weight=+$('#obW',el).value||st.weight;
+      S.profile.name=nmv||S.profile.name;
+      S.profile.age=st.age; S.profile.weight=st.weight;
+      S.profile.goal=goalAr(st.goal); S.profile.perWeek=st.per;
+      setEnv(st.env);
+      S.weights=S.weights||[]; S.weights.push({d:todayKey(),kg:st.weight});
+      S.onboarded=true; save();
+      try{applyGoalPlan(st.goal)}catch(e){}
+      el.remove(); renderAll(); go('workout');
+      toast(LANG==='en'?'Your week is ready':'أسبوعك جاهز');
+    };
+  };
+  draw();
+}
 
 /* ---------- AI coach (network only; everything else keeps working offline) ---------- */
 const AI_URL_DEFAULT='https://fitness-habit.drabdelrahmananter.workers.dev';
@@ -3789,9 +4154,92 @@ function makeRoutineFromPlan(name,ids){
   save();
   return {sid,rec};
 }
+function acuteInjury(q){
+  const t=' '+String(q||'').toLowerCase()+' ';
+  const inj=/(sprain|sprained|strain|strained|twist(ed)?|tear|tore|fractur|injur|surgery|post-?op|dislocat|التواء|لوي|لوى|شرخ|كسر|جراحة|عملية|إصابة|اصابة)/;
+  const sev=/(pain|painful|hurt|hurts|swell|swollen|swelling|inflam|can'?t|cannot|unable|limp|numb|وجع|ألم|الم|ورم|متورم|منتفخ|مش قادر|مش قادرة|مش قادره|تنميل)/;
+  const recent=/(today|yesterday|tonight|this morning|last night|just now|(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen)\s*(day|days)|النهاردة|النهارده|امبارح|من يومين|من (\d{1,2}) يوم|من أسبوع|من اسبوع)/;
+  const healed=/(mostly better|healed|healing well|no pain|not painful|pain is gone|بقى أحسن|بقى احسن|خف الألم|خف الالم|مفيش وجع|مفيش ألم|مفيش الم|اتشفي|اتشفيت|خالص)/;
+  if(!inj.test(t)||!sev.test(t)||!recent.test(t))return false;
+  if(healed.test(t))return false;
+  // a number of days larger than 14 is not acute
+  const m=t.match(/(\d{1,2})\s*(day|days|يوم)/);
+  if(m&&parseInt(m[1],10)>14)return false;
+  return true;
+}
+const NOT_MED_EN='Not medical advice. For pain, swelling or an injury, see a doctor or physiotherapist.';
+const NOT_MED_AR='ده مش استشارة طبية. لو في وجع أو ورم أو إصابة، روح لدكتور أو أخصائي علاج طبيعي.';
+function injuryRefusal(){
+  const en=LANG==='en';
+  return en
+    ? 'I am not going to build training around an injury that is recent, swollen or painful. Rest it, keep weight off it, and see a doctor or physiotherapist for what is safe at this stage. Once you are cleared, tell me and I will build the strengthening work around what they allow. (Not medical advice.)'
+    : 'مش هعملك برنامج على إصابة حديثة أو وارمة أو موجعة. ارتاح عليها، وشيل الحمل عنها، وروح لدكتور أو أخصائي علاج طبيعي يقولك إيه الآمن في المرحلة دي. لما تخلص وتاخد الضوء الأخضر قولي، وأنا أعملك تمارين التقوية على الأساس اللي هيحددوه. (ده مش استشارة طبية.)';
+}
+function planIdsFromAnswer(txt){
+  const raw=String(txt||''); const low=' '+raw.toLowerCase()+' ';
+  const out=[];
+  (DB.exercises||[]).forEach(e=>{
+    const en=String(e.en||'').toLowerCase();
+    if(en.length>4 && low.indexOf(en)>=0){ out.push(e.id); return; }
+    const ar=String(e.ar||'');
+    if(ar && raw.indexOf(ar)>=0) out.push(e.id);
+  });
+  return out.filter((v,i,a)=>a.indexOf(v)===i);
+}
+const MUS_WORDS=[
+  [/(leg|legs|quad|quads|thigh|ركب|رجل|رجلين|فخذ|فخد|سكوات)/,['quads','hamstrings','glutes','calves']],
+  [/(push|chest|pec|صدر|دفع)/,['chest','frontDelts','triceps']],
+  [/(pull|back|lat|ظهر|سحب)/,['lats','biceps','rearDelts']],
+  [/(arm|biceps|triceps|دراع|ذراع|باي|تراي)/,['biceps','triceps']],
+  [/(shoulder|delt|كتف)/,['frontDelts','sideDelts','rearDelts']],
+  [/(glute|butt|hip|مقعدة|مقعد|حوض)/,['glutes','hamstrings']],
+  [/(core|abs|بطن)/,['abs']],
+  [/(calf|calves|سمانة|سمانه)/,['calves']]
+];
+function wantedMuscles(q){
+  const t=' '+String(q||'').toLowerCase()+' ';
+  const out=[];
+  MUS_WORDS.forEach(([re,ms])=>{ if(re.test(t)) ms.forEach(m=>{ if(out.indexOf(m)<0) out.push(m); }); });
+  return out;
+}
+function localRoutineIds(q){
+  const env=curEnv();
+  const allow=env==='gym'?['barbell','machine','cable','dumbbell','bodyweight','bands']:(env==='band'?['bodyweight','bands']:['bodyweight']);
+  let pool=(DB.exercises||[]).filter(e=>allow.indexOf(e.eq)>=0&&e.id!=='');
+  if(!pool.length)return [];
+  const want=wantedMuscles(q);
+  if(want.length){
+    const only=pool.filter(e=>want.indexOf(e.m)>=0);
+    if(only.length>=3)pool=only;
+  }
+  const byMus={};
+  pool.forEach(e=>{(byMus[e.m]=byMus[e.m]||[]).push(e)});
+  const mus=Object.keys(byMus);
+  const order=mus.slice().sort((a,b)=>{
+    const pri=['chest','lats','quads','hamstrings','glutes','frontDelts','biceps','triceps','calves','abs'];
+    const ia=pri.indexOf(a), ib=pri.indexOf(b);
+    return (ia<0?99:ia)-(ib<0?99:ib);
+  });
+  const out=[];
+  for(let round=0;round<3&&out.length<6;round++){
+    for(const m of order){
+      const arr=byMus[m];
+      const pick=arr[round];
+      if(pick&&out.indexOf(pick.id)<0){ out.push(pick.id); if(out.length>=6)break; }
+    }
+  }
+  return out;
+}
 async function askCoach(q){
   q=String(q||'').trim().slice(0,1400);
   if(!q||AI.busy)return;
+  if(acuteInjury(q)){
+    AI.last=q;
+    AI.msgs.push({r:'u',t:q});
+    AI.msgs.push({r:'safe',t:injuryRefusal()});
+    save(); renderCoach();
+    return;
+  }
   const plan=wantsPlan(q);
   AI.last=q;
   AI.msgs.push({r:'u',t:q});
@@ -3800,14 +4248,31 @@ async function askCoach(q){
   try{
     if(plan){
       const j=await postJson({mode:'plan',question:q,context:coachContext(),catalog:aiCatalog()});
+      if(j&&j.blocked){
+        AI.msgs.push({r:'safe',t:String(j.answer||injuryRefusal())});
+        if(j.disclaimer)AI.msgs.push({r:'note',t:String(j.disclaimer)});
+        return;
+      }
       const p=j.plan||{};
-      const made=makeRoutineFromPlan(p.name,(p.exercises||[]));
+      let ids=(Array.isArray(p.exercises)?p.exercises:[]).map(x=>String(x||'').trim()).filter(id=>EX[id]);
+      if(!ids.length&&j.answer)ids=planIdsFromAnswer(j.answer);
+      const usedLocal=ids.length<3;
+      if(usedLocal)ids=localRoutineIds(q);
+      const made=makeRoutineFromPlan(p.name||(LANG==='en'?'Coach routine':'روتين المدرب'),ids);
       if(!made)throw {own:true,msg:LANG==='en'?'The coach did not return a single exercise from the app library, so nothing was created. Ask again, or name the muscles you want.':'المدرب مجابش ولا تمرين من مكتبة التطبيق، فمعملتش حاجة. جرّب تاني أو سمّي العضلات اللي عايزها.'};
+      if(usedLocal)AI.msgs.push({r:'a',t:LANG==='en'?'The coach did not come back with a routine I could open, so I built this one from your own library for your goal and the days you train. Open it, change any exercise, save it as yours.':'المدرب مجابش روتين أقدر أفتحه، فعملتلك واحد من مكتبة التطبيق على حسب هدفك والأيام اللي بتتمرن فيها. افتحه وغيّر أي تمرين واحفظه.'});
       AI.msgs.push({r:'plan',sid:made.sid,name:made.rec.name,ids:made.rec.ex});
+      AI.msgs.push({r:'note',t:String(j.disclaimer||(LANG==='en'?NOT_MED_EN:NOT_MED_AR))});
     }else{
-      const j=await postJson({question:q,context:coachContext()});
+      const j=await postJson({question:q,context:coachContext(),catalog:aiCatalog()});
+      if(j&&j.blocked){
+        AI.msgs.push({r:'safe',t:String(j.answer||injuryRefusal())});
+        if(j.disclaimer)AI.msgs.push({r:'note',t:String(j.disclaimer)});
+        return;
+      }
       if(!j.answer)throw {own:true,msg:LANG==='en'?'The coach answered with nothing usable. Try asking again.':'المدرب مردش بحاجة مفيدة. جرّب تسأل تاني.'};
       AI.msgs.push({r:'a',t:String(j.answer).slice(0,5000)});
+      AI.msgs.push({r:'note',t:String(j.disclaimer||(LANG==='en'?NOT_MED_EN:NOT_MED_AR))});
     }
   }catch(e){
     AI.msgs.push({r:'e',t:aiError(e)});
@@ -3841,6 +4306,8 @@ function aiPlanCard(m){
 function aiBubble(m){
   if(m.r==='u')return `<div class="aib ub" data-nol10n>${esc(m.t).replace(/\n/g,'<br>')}</div>`;
   if(m.r==='plan')return aiPlanCard(m);
+  if(m.r==='safe')return `<div class="aib ab" data-nol10n style="border:1px solid rgba(255,170,60,.45);background:rgba(255,170,60,.10)"><div style="font-size:14px;line-height:1.65;white-space:pre-wrap">${esc(m.t)}</div></div>`;
+  if(m.r==='note')return `<div data-nol10n style="font-size:11.5px;line-height:1.5;opacity:.6;padding:2px 4px 8px">${esc(m.t)}</div>`;
   if(m.r==='e')return `<div class="aib ab err" data-nol10n><div style="font-size:13px;line-height:1.55">${esc(m.t)}</div>
     <button class="btn sm soft" id="aiRetry" style="margin-top:8px">${LANG==='en'?'Try again':'جرّب تاني'}</button></div>`;
   return `<div class="aib ab" data-nol10n><div style="font-size:14px;line-height:1.65;white-space:pre-wrap">${esc(m.t)}</div></div>`;
@@ -3848,7 +4315,7 @@ function aiBubble(m){
 function renderCoach(){
   const t=$('#tab-coach'); if(!t)return;
   const quick=LANG==='en'
-    ?['What should I do today?','Build me a routine for chest and arms','Is my bench press progressing?','How much rest between sets?']
+    ?['What should I do today?','Build me a routine','Is my bench press progressing?','How much rest between sets?']
     :['أعمل إيه النهاردة؟','اعملي روتين يقوّي صدري ودراعي','هل البنش بيتحسن؟','قد إيه راحة بين المجموعات؟'];
   t.innerHTML=`
    <div class="card anim" style="padding:16px">
@@ -3864,7 +4331,7 @@ function renderCoach(){
            :'اطلب روتين وهو هيعملهولك جوه التطبيق من مكتبة تمارينك.'}</div>
        </div>
      </div>
-     <div class="chips" style="margin:12px -16px 0;padding-inline:16px">${quick.map(q=>`<button class="chip" data-q="${esc(q)}">${q}</button>`).join('')}</div>
+     <div class="chips" style="margin:12px 0 0;flex-wrap:wrap;overflow:visible">${quick.map(q=>`<button class="chip" style="white-space:normal;text-align:start;max-width:100%" data-q="${esc(q)}">${q}</button>`).join('')}</div>
    </div>
    <div id="aiMsgs">${AI.msgs.length?AI.msgs.map(aiBubble).join(''):`<div class="empty">${LANG==='en'?'Ask anything about your training.':'اسأل أي حاجة عن تمرينك.'}</div>`}</div>
    ${AI.busy?`<div class="aib ab"><div class="row" style="gap:9px"><span class="aidot"></span><span class="tiny mut">${LANG==='en'?'Thinking…':'بيفكر…'}</span></div></div>`:''}
@@ -3890,7 +4357,7 @@ function openCoachEndpoint(){
     <div class="tiny mut" style="line-height:1.55;margin-bottom:10px">${LANG==='en'
       ?'The address of your Cloudflare Worker. Only the coach uses it; the rest of the app works without it.'
       :'عنوان الـ Worker بتاعك على Cloudflare. المدرب بس هو اللي بيستخدمه، وباقي التطبيق شغال من غيره.'}</div>
-    <input class="inp" id="aiUrlIn" value="${esc(aiUrl())}" style="text-align:start;padding:0 14px;font-size:13px">
+    <input class="inp" id="aiUrlIn" value="" placeholder="${LANG==='en'?'Paste the address to change it':'الصق العنوان لو عايز تغيّره'}" style="text-align:start;padding:0 14px;font-size:13px">
     <button class="btn wide" id="aiUrlSave" style="margin-top:12px">${LANG==='en'?'Save':'احفظ'}</button>
     <button class="btn soft wide" id="aiUrlTest" style="margin-top:8px">${LANG==='en'?'Send a test question':'ابعت سؤال تجربة'}</button>
     <div class="tiny mut" id="aiUrlMsg" style="margin-top:10px;line-height:1.5"></div>`);
@@ -3930,7 +4397,7 @@ const SYNC=(function(){
     cfg=c;localStorage.setItem(CFG_KEY,JSON.stringify(c));return c;
   }
   function parts(){
-    return {profile:S.profile,sched:S.sched,history:S.history,notif:S.notif,prog:S.prog||null,
+    return {profile:S.profile,sched:S.sched,history:S.history,notif:S.notif,prog:S.prog?{w:(S.prog.w||[]),fri:(S.prog.fri!==false)}:null,
       weights:S.weights,favs:S.favs,recent:S.recent,lang:S.lang,env:S.env,envToday:S.envToday,seen:S.seen,warmPick:S.warmPick||'treadmill'};
   }
   async function boot(){
@@ -3974,6 +4441,35 @@ const SYNC=(function(){
     }catch(e){lastErr=String(e&&e.message||e);pending=true}
     busy=false;
   }
+  function photoCol(){ return SYNC.fs.collection(db,'fitness',user.uid,'photos') }
+  async function photoList(){
+    if(!SYNC.fs||!user)return [];
+    const snap=await fs.getDocs(photoCol());
+    const out=[];
+    snap.forEach(d=>{const v=d.data()||{}; out.push({id:d.id,ts:v.ts||0,data:v.data||''})});
+    out.sort((a,b)=>b.ts-a.ts);
+    return out;
+  }
+  async function photoSave(dataUrl,ts){
+    if(!SYNC.fs||!user)throw new Error(LANG==='en'?'not signed in':'مش مسجل دخول');
+    const ref=SYNC.fs.doc(photoCol());
+    await SYNC.fs.setDoc(ref,{ts:ts||Date.now(),data:String(dataUrl)});
+    return ref.id;
+  }
+  async function photoDelete(id){
+    if(!SYNC.fs||!user)throw new Error(LANG==='en'?'not signed in':'مش مسجل دخول');
+    await SYNC.fs.deleteDoc(SYNC.fs.doc(db,'fitness',user.uid,'photos',id));
+  }
+  async function photoMigrate(){
+    const P=S.prog||{};
+    if(!Array.isArray(P.photos)||!P.photos.length)return 0;
+    let n=0;
+    for(const ph of P.photos){
+      try{ await photoSave(ph.data,ph.ts); n++; }catch(e){ lastErr=String(e&&e.message||e); }
+    }
+    if(n===P.photos.length){ P.photos=[]; try{localStorage.setItem('fh_v2',JSON.stringify(S))}catch(e){} }
+    return n;
+  }
   async function pull(){
     if(!cfg||!user)return;
     const fs=SYNC.fs;if(!fs)return;
@@ -3993,6 +4489,13 @@ const SYNC=(function(){
         }
       }
       await push();
+      try{
+        await photoMigrate();
+        const list=await photoList();
+        S.prog=progData(); S.prog.photos=list;
+        try{localStorage.setItem('fh_v2',JSON.stringify(S))}catch(e){}
+        try{renderProgress()}catch(e){}
+      }catch(e){lastErr=String(e&&e.message||e)}
     }catch(e){lastErr=String(e&&e.message||e)}
   }
   async function signIn(email,pass,mode){
@@ -4025,11 +4528,13 @@ const SYNC=(function(){
     if(!cfg)return {k:'noconfig'};
     if(!user)return {k:'signedout'};
     if(navigator.onLine===false)return {k:'offline'};
+    if(lastErr)return {k:'error',msg:lastErr};
     if(pending)return {k:'pending'};
     return {k:'ok',at:lastAt};
   }
   window.addEventListener('online',()=>{if(pending)push()});
   return {loadCfg,saveCfg,boot,touch,push,pull,signIn,signOutNow,status,errText,
+    photoList,photoSave,photoDelete,photoMigrate,
     get user(){return user},get cfg(){return cfg},get lastErr(){return lastErr}};
 })();
 const _saveBase=save;
@@ -4143,6 +4648,8 @@ function init(){
   initLang();
   resumeRunner();
   if(S.notif.on)scheduleNotif();
+  setTimeout(()=>{try{weeklyWeighIn()}catch(e){}},1500);
+  if(needsOnboarding())setTimeout(()=>{try{if(needsOnboarding())showOnboarding()}catch(e){}},500);
   if('serviceWorker' in navigator){
     navigator.serviceWorker.register('sw.js').catch(()=>{});
   }
@@ -4164,7 +4671,7 @@ document.addEventListener('click',e=>{
 });
 /* ---------- swipe left / right between tabs ---------- */
 (function(){
-  const order=TABS.map(t=>t.id);
+  const order=TABS.map(t=>t.id); order.splice(2,0,'coach');
   let sx=0,sy=0,st=0,active=false,lock='';
   function blocked(el){
     if(typeof STACK!=='undefined'&&STACK&&STACK.length)return true;
