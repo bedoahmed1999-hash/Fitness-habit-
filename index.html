@@ -74,6 +74,8 @@ button,.btn,.pill,.chip,.tab{line-height:1.25}
 html[dir="rtl"] body{line-height:1.6}
 html[dir="rtl"] .tiny,html[dir="rtl"] .mut{line-height:1.55}
 
+.stfigwrap{display:flex;align-items:center;justify-content:center;background:#0d1220;border-radius:14px;padding:8px;margin:6px 0 2px}
+.stfig{display:block;width:100%;max-width:330px;aspect-ratio:1/1;object-fit:contain}
 .demowrap{border-radius:14px;overflow:hidden;background:#E9ECF2;margin:6px 0 2px;position:relative}
 .demowrap img{display:block;width:100%;height:190px;object-fit:cover}
 .demowrap video{display:block;width:100%;height:190px;object-fit:cover;background:#E9ECF2}
@@ -1074,6 +1076,7 @@ function haptic(ms=12){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 
 /* ---------- icons ---------- */
 const IC={
+ doc:'<svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 13h5M10 17h5"/></svg>',
  list:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
  run:'<svg viewBox="0 0 24 24"><circle cx="14.5" cy="4.5" r="1.8"/><path d="M8 21l3-5 1-4-3-2 2-4 4 2 3 1"/><path d="M12 12l4 2 1 7"/><path d="M6 13l2-2"/></svg>',
  dumbbell:'<svg viewBox="0 0 24 24"><path d="M4 9v6M20 9v6M7 7v10M17 7v10M7 12h10"/></svg>',
@@ -1800,12 +1803,16 @@ const STRETCH=[
 const STX={};STRETCH.forEach(x=>STX[x.id]=x);
 const ST_TAG={hams:'ورا الفخذ',quads:'أرجل',calves:'سمانة',chest:'صدر',triceps:'ترايسبس',back:'ضهر'};
 function stName(x){return LANG==='en'?x.en:x.ar}
-const ST_NOMEDIA={"st-quad":1,"st-calf":1};
+const ST_NOMEDIA={"st-quad":1};
+const ST_FIG={"st-hipflexor":1};
+const DEMO_ST={"st-calf":"standing-calf-stretch"};
 function openStretch(id){
   const x=STX[id]; if(!x)return;
   let left=(x.hold||30), timer=null, running=false;
   const el=mkScreen({title:stName(x),body:`
-    ${ST_NOMEDIA[id]?`<div class="demowrap" style="display:flex;align-items:center;justify-content:center;padding:22px 16px;background:var(--card2);border-radius:14px;margin-bottom:6px"><div class="tiny mut" style="text-align:center;line-height:1.5">${LANG==='en'?'The 3D demo for this movement is not available yet. The steps below are the movement.':'الرسم المتحرك للحركة دي لسه مش متاح. الخطوات اللي تحت هي الحركة نفسها.'}</div></div>`
+    ${ST_FIG[id]?`<div class="stfigwrap"><img class="stfig" src="st-hipflexor-fig.png" alt=""></div>`
+    :DEMO_ST[id]?`<div class="demowrap" style="padding:0;background:#0d1220"><iframe src="demo.html?ex=${DEMO_ST[id]}&embed=1" title="" loading="lazy" style="width:100%;height:340px;border:0;display:block;border-radius:14px;background:#0d1220"></iframe></div>`
+    :ST_NOMEDIA[id]?`<div class="demowrap" style="display:flex;align-items:center;justify-content:center;padding:22px 16px;background:var(--card2);border-radius:14px;margin-bottom:6px"><div class="tiny mut" style="text-align:center;line-height:1.5">${LANG==='en'?'The 3D demo for this movement is not available yet. The steps below are the movement.':'الرسم المتحرك للحركة دي لسه مش متاح. الخطوات اللي تحت هي الحركة نفسها.'}</div></div>`
     :`<div class="card" style="padding:0;overflow:hidden">
       ${LOOPS[id]?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||x.img}" muted loop playsinline autoplay preload="auto" style="width:100%;height:auto;display:block;aspect-ratio:1/1;object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`
         :`<img src="${x.img}" alt="" style="width:100%;display:block">`}
@@ -2258,7 +2265,7 @@ function renderAccount(){
      ${menuRow('cal','الجدول','التقسيم وأيام الأسبوع','schedule')}
      ${menuRow('bell','الإشعارات','تذكير يومي بالتمرين','settings')}
      ${menuRow('chart','البيانات','تصدير واسترجاع','data',true)}
-     ${menuRow('doc','التراخيص','مكتبة الرسوم المتحركة','licences')}
+     ${menuRow('doc',LANG==='en'?'Licences':'التراخيص',LANG==='en'?'3D animation library':'مكتبة الرسوم المتحركة','licences')}
    </div>
 `;
   $$('[data-menu]',t).forEach(b=>b.onclick=()=>{
@@ -2517,7 +2524,7 @@ function openMedia(id){
 
 /* ---------- exercise detail ---------- */
 const DEMO_MAP={"bench-press":"barbell-bench-press","incline-db-press":"dumbbell-incline-bench-press","chest-press-machine":"machine-chest-press","cable-crossover":"cable-pec-fly","pec-deck":"machine-pec-fly","push-up":"push-up","db-fly":"dumbbell-chest-fly","decline-bench":"decline-barbell-bench-press","chest-dips":"parallel-bar-dips","lat-pulldown":"lat-pulldown","barbell-row":"barbell-bent-over-row","seated-cable-row":"machine-seated-cable-row","shrug":"barbell-shrug","inverted-row":"inverted-row","ohp":"barbell-overhead-press","lateral-raise":"dumbbell-lateral-raise","rear-delt-fly":"dumbbell-rear-delt-fly","front-raise":"dumbbell-front-raise","db-curl":"dumbbell-curl","barbell-curl":"barbell-curl","hammer-curl":"dumbbell-hammer-curl","cable-curl":"cable-bar-curl","preacher-curl":"dumbbell-preacher-curl","incline-db-curl":"dumbbell-incline-curl","concentration-curl":"dumbbell-concentration-curl","rope-pushdown":"cable-rope-pushdown","bar-pushdown":"cable-bar-pushdown","skullcrusher":"barbell-skullcrusher","close-grip-bench":"barbell-close-grip-bench-press","leg-press":"machine-leg-press","hack-squat":"barbell-hack-squat","leg-extension":"machine-leg-extension","goblet-squat":"dumbbell-goblet-squat","walking-lunge":"walking-lunge","bulgarian-split":"barbell-bulgarian-split-squat","front-squat":"front-squat","rdl":"barbell-romanian-deadlift","lying-leg-curl":"lying-leg-curl","seated-leg-curl":"seated-leg-curl","db-rdl":"dumbbell-stiff-leg-deadlift","good-morning":"dumbbell-good-morning","hip-thrust":"barbell-hip-thrust","db-hip-thrust":"dumbbell-heels-elevated-hip-thrust","cable-kickback":"cable-kickback","hip-abduction":"bodyweight-hip-abduction","step-up":"bodyweight-step-up","sumo-deadlift":"sumo-deadlift","standing-calf":"standing-calf-raise-machine","seated-calf":"machine-seated-calf-raise","single-calf":"dumbbell-single-leg-calf-raise","crunch":"crunches","hanging-leg-raise":"hanging-leg-raise","russian-twist":"dumbbell-russian-twist","captain-chair":"captains-chair-knee-raise","forearm-wrist-curl":"barbell-wrist-curl","forearm-roller":"wrist-roller","forearm-pinch":"plate-pinch","band-squat":"band-squat","band-rdl":"band-pull-through","band-lateral":"band-lateral-raise","band-hamcurl":"band-leg-curl","bw-squat":"bodyweight-squat","bw-lunge":"walking-lunge","bw-incline-pushup":"incline-push-up","bw-bridge":"glute-bridge","bw-kickback":"glute-kickback-machine","pull-up":"pull-ups","tbar-row":"chest-supported-t-bar-row","straight-arm-pulldown":"straight-arm-lat-pulldown","face-pull":"cable-rope-face-pulls","single-arm-tri-ext":"single-arm-tricep-extension","back-squat":"barbell-squat","double-calf":"calf-press","hollow-hold":"hollow-body-hold","forearm-rev-wrist":"dumbbell-wrist-extension","forearm-reverse-curl":"reverse-grip-barbell-curl","forearm-carry":"dumbbell-farmer-carry","band-face-pull":"band-high-face-pull","band-upright-row":"barbell-upright-row","bw-chinup":"chin-ups","bw-airbike":"bicycle-crunches","deadlift":"barbell-deadlift","plank":"front-plank-on-elbows","weighted-crunch":"dumbbell-decline-crunch-behind-head","leg-press-calf":"calf-press","band-press":"band-overhead-press","band-triceps":"band-tricep-kickbacks","db-row":"dumbbell-row-unilateral","db-shoulder-press":"standing-dumbbell-overhead-press","overhead-db-ext":"dumbbell-seated-overhead-tricep-extension","triceps-dips":"bench-dips","single-leg-rdl":"single-leg-dumbbell-romanian-deadlift"};
-const DEMO_NONE=["st-quad","st-calf","forearm-finger-curl","bw-handstand-pushup"];
+const DEMO_NONE=["st-quad","forearm-finger-curl","bw-handstand-pushup"];
 function demoFor(id){return DEMO_MAP[id]||null}
 function demoBlock(id){
   const cid=demoFor(id);
@@ -2808,9 +2815,10 @@ function drawWarm(){
 function openMove(id){
   const nmv=wuName(id);
   const el=mkScreen({title:nmv,body:`
-    <div class="card" style="padding:0;overflow:hidden">
+    ${id==='wu-legswing'?`<div class="stfigwrap"><img class="stfig" id="wuFig" src="wu-legswing-fig.png" alt=""></div>`
+    :`<div class="card" style="padding:0;overflow:hidden">
       ${LOOPS[id]?`<video class="demo" data-loop="${id}" muted loop playsinline autoplay preload="auto" style="width:100%;border-radius:14px"></video>`:`<img src="${(EX[id]||{}).img||''}" alt="" style="width:100%">`}
-    </div>
+    </div>`}
     <div class="tiny mut" style="margin-top:12px;line-height:1.6">${LANG==='en'?'Move slowly through the whole range, keep breathing, and do not rush it.':'تحرك بهدوء على المدى كله، واتنفس، ومتستعجلش.'}</div>`,
     foot:`<button class="btn wide" id="mvDone">${LANG==='en'?'Done':'تمام'}</button>`});
   openScreen(el);
@@ -4016,7 +4024,7 @@ function showOnboarding(){
   const st={step:0,name:'',age:27,weight:80,goal:'lose',env:'gym',per:4};
   const el=document.createElement('div');
   el.id='onb';
-  el.style.cssText='position:fixed;inset:0;z-index:120;background:var(--bg);overflow-y:auto;padding:26px 18px calc(24px + var(--safeB))';
+  el.style.cssText='position:fixed;inset:0;z-index:55;background:var(--bg);overflow-y:auto;padding:26px 18px calc(24px + var(--safeB))';
   document.body.appendChild(el);
   const draw=()=>{
     const L=LANG==='en';
