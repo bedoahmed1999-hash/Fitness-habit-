@@ -1854,8 +1854,11 @@ function renderStretch(){
   const t=$('#tab-exercises');
   const groups={};
   STRETCH.forEach(x=>{(groups[x.m]=groups[x.m]||[]).push(x)});
+  /* st-quad only: its IMG_B64 still is the app's no-media placeholder, not a photo of the stretch.
+     Its own video poster in media.bundle.js is the real frame, so the row uses that.
+     Do not copy this exception to another row - every other stretch has a real still. */
   const row=x=>`<div class="exrow" data-st="${x.id}">
-      <div class="tile"><img src="${x.img}" alt=""></div>
+      <div class="tile"><img src="${x.id==='st-quad'?loopUrl(x.id,'p')||x.img:x.img}" alt=""></div>
       <div class="grow"><div class="nm" style="line-height:1.25;white-space:normal">${stName(x)}</div><div class="sub">${LANG==='en'?'hold '+(x.hold||30)+'s':'خليك ثابت '+(x.hold||30)+' ثانية'}</div></div>
       <span style="width:16px;height:16px;transform:scaleX(-1);color:var(--mu2);display:block;flex:0 0 auto">${IC.back}</span></div>`;
   t.innerHTML=`
@@ -4740,6 +4743,7 @@ function fhSwapImgs(){
   if(!n)return true;
   DB.exercises.forEach(e=>{ if(e.imgName&&FH_IMG[e.imgName]) e.img=FH_IMG[e.imgName]; });
   CARDIO.forEach(c=>{ if(c.imgName&&FH_IMG[c.imgName]) c.img=FH_IMG[c.imgName]; });
+  if(typeof STRETCH!=='undefined') STRETCH.forEach(x=>{ if(x.img&&FH_IMG[x.img]) x.img=FH_IMG[x.img]; });
   try{
     if(typeof curTab!=='undefined'&&curTab&&$('#tab-'+curTab)){
       const st=$('#tab-'+curTab).scrollTop;
