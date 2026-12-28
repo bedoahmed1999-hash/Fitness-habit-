@@ -1772,8 +1772,8 @@ const STRETCH=[
         ['خلّي ضهرك مستقيم والركبة مش مقفولة بعنف','Keep your back long and the knee soft, not locked'],
         ['اتنفس، وكل زفير تنزل شوية','Breathe out and sink a little more on each exhale']]},
  {id:'st-quad',ar:'استرتش الفخذ الأمامي واقف على ركبة',en:'Kneeling Quad Stretch',m:'quads',hold:30,img:'images/st-quad.jpg',
-  cues:[['اقعد على ركبتين والساقين على الأرض','Kneel on both knees with the shins on the floor'],
-        ['اسحب الكعبين ناحية المقعدة','Draw both heels up toward your seat'],
+  cues:[['اركع على ركبة واحدة، وحطّ القدم التانية قدامك مسطحة على الأرض','Half-kneel: one knee down, the other foot flat in front'],
+        ['امسك كعب الرجل اللي ورا واسحبه ناحية المقعدة','Hold the back ankle and draw that heel toward your seat'],
         ['خلّي الحوض مرفوع وادفعه لقدام','Keep the hips tall and press them forward']]},
  {id:'st-calf',ar:'استرتش السمانة واقف',en:'Standing Calf Stretch',m:'calves',hold:30,img:'images/st-calf.jpg',
   cues:[['خطوة برجلك اللي ورا لورا وخليها مستقيمة','Step the back leg straight behind you'],
@@ -1803,10 +1803,11 @@ const STRETCH=[
 const STX={};STRETCH.forEach(x=>STX[x.id]=x);
 const ST_TAG={hams:'ورا الفخذ',quads:'أرجل',calves:'سمانة',chest:'صدر',triceps:'ترايسبس',back:'ضهر'};
 function stName(x){return LANG==='en'?x.en:x.ar}
-const ST_NOMEDIA={"st-quad":1};
-const ST_FIG={"st-hipflexor":"st-hipflexor-fig.png","st-hamstring":"st-hamstring-fig.png"};
+const ST_NOMEDIA={};
+const ST_FIG={"st-hipflexor":"st-hipflexor-fig.png","st-hamstring":"st-hamstring-fig.png","st-quad":"st-quad-fig.png"};
 const DEMO_ST={"st-calf":"standing-calf-stretch"};
 const WU_FIG={"wu-legswing":"wu-legswing-fig.png","wu-armcircle":"wu-armcircle-fig.png"};
+const EX_FIG={"forearm-finger-curl":"forearm-finger-curl-fig.png","bw-handstand-pushup":"bw-handstand-pushup-fig.png"};
 function openStretch(id){
   const x=STX[id]; if(!x)return;
   let left=(x.hold||30), timer=null, running=false;
@@ -2558,11 +2559,12 @@ function openExercise(id){
         <span class="lvl">${LANG==='en'?'Level '+lv:'مستوى '+lv}</span>
         <button class="iconbtn light" id="exShare">${IC.share||''}</button>
       </div>
-      ${demoBlock(id)||`<div class="demowrap" data-openmedia="${id}">
+      ${EX_FIG[id]?`<div class="stfigwrap"><img class="stfig" src="${EX_FIG[id]}" alt=""></div>`
+      :(demoBlock(id)||`<div class="demowrap" data-openmedia="${id}">
         ${LOOPS[id]?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||e.img}" muted loop playsinline webkit-playsinline autoplay preload="auto"></video>`
         :`<div class="demo2"><img class="f1" src="${e.img}" alt=""><img class="f2" src="${img2(e)}" alt="" onerror="this.style.display='none'"></div>`}
         <span class="expand"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></span>
-      </div>`}
+      </div>`)}
       ${LOOPS[id]?`<div class="mmwrap">${muscleMap([e.m],(e.sec||[]),{w:176})}</div>`:''}
       <div class="row" style="gap:8px;margin-top:10px">
         <button class="btn grow" id="exStart">${IC.play}<span>${LANG==='en'?'Start Workout':'ابدأ التمرين'}</span></button>
