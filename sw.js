@@ -2,7 +2,7 @@
    Rule: the page always comes from the network when there is one, so a new upload shows up on the
    next open. The cache is only a fallback for being offline, and for assets whose URL carries the
    version. Installing must never be able to fail, so nothing big is fetched during install. */
-const C='fh-v92';
+const C='fh-v97';
 const CORE=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
 
 self.addEventListener('install',e=>{
@@ -52,6 +52,21 @@ self.addEventListener('fetch',e=>{
       const res=await fetch(req);
       if(res&&res.ok) keep(req,res.clone());
       return res;
+    })());
+    return;
+  }
+
+  /* clips are their own files: cache first, so anything opened once still plays in a gym with no signal */
+  if(/\/clip-[^\/]+\.mp4$/.test(url.pathname)){
+    const key=new Request(url.origin+url.pathname);
+    e.respondWith((async()=>{
+      const hit=await caches.match(key);
+      if(hit) return hit;
+      try{
+        const res=await fetch(key,{cache:'no-store'});
+        if(res&&res.ok){ const c=await caches.open(C); await c.put(key,res.clone()); }
+        return res;
+      }catch(err){ return Response.error(); }
     })());
     return;
   }
