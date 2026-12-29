@@ -1,32 +1,73 @@
-const C='fh-v69';
-const ASSETS=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./images.bundle.js','./media.bundle.js'];
+/* fitness habit service worker
+   Rule: the page always comes from the network when there is one, so a new upload shows up on the
+   next open. The cache is only a fallback for being offline, and for assets whose URL carries the
+   version. Installing must never be able to fail, so nothing big is fetched during install. */
+const C='fh-v73';
+const CORE=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
+
 self.addEventListener('install',e=>{
-  e.waitUntil(caches.open(C).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));
+  e.waitUntil((async()=>{
+    const c=await caches.open(C);
+    /* one failed request must not abort the install and leave the old worker in charge */
+    await Promise.all(CORE.map(u=>c.add(new Request(u,{cache:'reload'})).catch(()=>{})));
+    await self.skipWaiting();
+  })());
 });
+
 self.addEventListener('activate',e=>{
-  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+  e.waitUntil((async()=>{
+    const ks=await caches.keys();
+    await Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)));
+    await self.clients.claim();
+  })());
 });
+
+async function keep(req,res){ try{ const c=await caches.open(C); await c.put(req,res); }catch(e){} }
+
 self.addEventListener('fetch',e=>{
   const req=e.request;
   if(req.method!=='GET') return;
+  let url; try{ url=new URL(req.url); }catch(err){ return }
+  if(url.origin!==self.location.origin) return;
+
+  /* the document: network first, cache only when the network is gone */
   if(req.mode==='navigate'){
-    e.respondWith(
-      fetch(req).then(res=>{
-        const copy=res.clone();
-        caches.open(C).then(c=>c.put(req,copy)).catch(()=>{});
+    e.respondWith((async()=>{
+      try{
+        const res=await fetch(req.url,{cache:'no-store',credentials:'same-origin'});
+        if(res&&res.ok) keep(req,res.clone());
         return res;
-      }).catch(()=>caches.match(req).then(hit=>hit||caches.match('./index.html')))
-    );
+      }catch(err){
+        return (await caches.match(req)) || (await caches.match('./index.html')) || Response.error();
+      }
+    })());
     return;
   }
-  e.respondWith(
-    caches.match(req).then(hit=>hit||fetch(req).then(res=>{
-      const copy=res.clone();
-      caches.open(C).then(c=>c.put(req,copy)).catch(()=>{});
+
+  /* assets whose URL carries ?v= can never go stale: cache first */
+  if(url.searchParams.has('v')){
+    e.respondWith((async()=>{
+      const hit=await caches.match(req);
+      if(hit) return hit;
+      const res=await fetch(req);
+      if(res&&res.ok) keep(req,res.clone());
       return res;
-    }).catch(()=>caches.match('./index.html')))
-  );
+    })());
+    return;
+  }
+
+  /* everything else: network first, cache as the fallback */
+  e.respondWith((async()=>{
+    try{
+      const res=await fetch(req);
+      if(res&&res.ok) keep(req,res.clone());
+      return res;
+    }catch(err){
+      return (await caches.match(req)) || Response.error();
+    }
+  })());
 });
+
 self.addEventListener('notificationclick',e=>{
   e.notification.close();
   e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>{
