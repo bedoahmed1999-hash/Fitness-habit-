@@ -1,0 +1,8 @@
+App background photo
+File: bg-gym.jpg
+Photographer: Victor Freitas
+Source: Pexels - https://www.pexels.com/photo/black-barbel-2261481/
+Title: Detailed view of a barbell with heavy weights resting on a dark gym floor mat
+License: Pexels License (free to use, commercial and non-commercial, no attribution required) - https://www.pexels.com/license/
+Changes: cropped, resized and compressed; a dark gradient is drawn over it in the app.
+Recorded here so the source and licence travel with the file.

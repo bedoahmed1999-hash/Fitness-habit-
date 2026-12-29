@@ -1,0 +1,10 @@
+Band Chest Press card image
+Source: open-exercise-illustrations (https://github.com/hitmanrepo/open-exercise-illustrations)
+License: CC0 1.0 Universal (public domain) - see LICENSE-open-exercise-illustrations.txt
+Used for: images/anim_bandchest_0.jpg and images/anim_bandchest_1.jpg
+No attribution is required by the licence; this notice is here so the source is recorded.
+
+Clip frames used in exercise cards
+Source: unknown. The frames were supplied by a third party and no licence or source record came with them.
+Used for: every images/anim_*.jpg card frame except anim_bandchest_0.jpg and anim_bandchest_1.jpg, which are listed above.
+Recorded here so this file is not read as cleared.
