@@ -309,6 +309,8 @@ input,select{font-family:inherit;color:inherit}
 .exrow:last-child{border-bottom:0}
 .exrow:active{background:rgba(255,255,255,.03)}
 .exrow .nm{font-size:16px;font-weight:700;color:var(--tx);line-height:1.25}
+.exrow .nm.ell{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.22}
+@media (max-width:379px){.exrow .pill{font-size:9.5px!important;padding:0 6px!important}}
 .exrow .sub{font-size:12.5px;color:var(--mu);margin-top:2px}
 .exrow .right{display:flex;flex-direction:column;align-items:center;gap:3px;width:52px;flex:0 0 auto}
 .exrow .right .pct{font-size:11.5px;font-weight:800;color:#FF5C7A}
@@ -778,8 +780,8 @@ body{background-attachment:fixed}
 #tab-coach #aiMsgs>.empty{margin:auto 0}
 html[dir="rtl"] #aiSend svg{transform:scaleX(-1)}
 </style>
-<script defer src="images.bundle.js?v=fh-v91"></script>
-<script defer src="media.bundle.js?v=fh-v91"></script>
+<script defer src="images.bundle.js?v=fh-v92"></script>
+<script defer src="media.bundle.js?v=fh-v92"></script>
 </head>
 <body>
 <div id="app">
@@ -2827,6 +2829,11 @@ const CARDIO=[
  {id:'bandcardio',eq:'band',img:'images/c_bandcardio_0.jpg',ar:'كارديو بالحبل المرن',en:'Band Cardio',grp:'band',lvl:1},
  {id:'bandrun',eq:'band',ar:'جري بالحبل المرن',en:'Band Sprints',grp:'band',lvl:1},
 ];
+/* id -> cardio entry, and the group labels used by the log sheet and the picker */
+const CAR={}; CARDIO.forEach(c=>CAR[c.id]=c);
+const CGRP={mach:'أجهزة الجيم',none:'بدون أداة',band:'استيك'};
+const CGRP_EN={mach:'Gym machine',none:'No equipment',band:'Resistance band'};
+const grpLabel=g=>(LANG==='en'?(CGRP_EN[g]||g):(CGRP[g]||g));
 
 /* ---------- stretches ---------- */
 const STRETCH=[
@@ -2897,6 +2904,14 @@ function openStretch(id){
     <button class="btn wide" id="stDone">${LANG==='en'?'Done':'تمام'}</button>
     <div style="height:10px"></div>`});
   openScreen(el);
+  /* the figure files are not in the flat package; if one is missing, play the clip instead of showing a broken box */
+  const fimg=$('.stfig',el);
+  if(fimg){
+    const swap=()=>{const w=fimg.parentNode; if(!w)return;
+      w.innerHTML=`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||x.img}" muted loop playsinline autoplay preload="none" style="width:100%;display:block;aspect-ratio:1/1;object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`;
+      if(typeof hydrateVideos==='function')hydrateVideos();};
+    if(fimg.complete&&fimg.naturalWidth===0)swap(); else fimg.onerror=swap;
+  }
   const clock=$('#stClock',el);
   const paint=()=>clock.textContent='00:'+String(Math.max(0,left)).padStart(2,'0');
   const stop=()=>{running=false;clearInterval(timer);timer=null;};
@@ -2914,7 +2929,7 @@ function openStretch(id){
 }
 /* ---------- the exercise library: one list, three filters ---------- */
 let exFilter='all', exQ='', exKind='all', exEq='all';
-const EXTYPE=[['strength','Strength','قوة'],['cardio','Cardio','كارديو'],['stretch','Stretching','استرتش']];
+const EXTYPE=[['strength','Strength','قوة'],['cardio','Cardio','كارديو'],['stretch','Stretching','استرتش'],['mobility','Mobility','حركة']];
 const EXEQ=[['bodyweight','Body Weight','وزن الجسم'],['dumbbell','Dumbbell','دامبل'],['cable','Cable Machine','كابل'],['barbell','Barbell','بار'],['machine','Leverage Machine','أجهزة'],['cardio','Cardio Machine','جهاز كارديو'],['bands','Band','استيك'],['kettlebell','Kettlebell','كيتل بل'],['bench','Bench','بنش'],['weighted','Weighted','بأوزان'],['trx','TRX Suspension','TRX']];
 const _svg=b=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+b+'</svg>';
 const EQICON={
@@ -2930,12 +2945,13 @@ const EQICON={
   weighted:_svg('<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4"/>'),
   trx:_svg('<path d="M12 3.5v6M12 9.5 7 18M12 9.5 17 18"/><circle cx="6.6" cy="19.4" r="1.5"/><circle cx="17.4" cy="19.4" r="1.5"/>')
 };
-function typeIcon(t){return t==='cardio'?IC.heart:(t==='stretch'?IC.play:IC.dumbbell)}
+function typeIcon(t){return t==='cardio'?IC.heart:(t==='stretch'?IC.play:(t==='mobility'?IC.user:IC.dumbbell))}
 function eqLabel(v){const r=EXEQ.find(x=>x[0]===v);return r?(LANG==='en'?r[1]:r[2]):v}
 function typeLabel(v){const r=EXTYPE.find(x=>x[0]===v);return r?(LANG==='en'?r[1]:r[2]):v}
+const MOBILITY=new Set(['ball-adductor-stretch','kneeling-chest-stretch','wide-stance-thoracic-rotation','kneeling-reach-thread','band-hip-extension']);
 function libAll(){
   const out=[];
-  DB.exercises.forEach(e=>out.push({id:e.id,kind:'strength',en:e.en,ar:e.ar,mus:[e.m].concat(e.sec||[]).filter(Boolean),eq:e.eq||'bodyweight',img:e.img}));
+  DB.exercises.forEach(e=>out.push({id:e.id,kind:(MOBILITY.has(e.id)?'mobility':'strength'),en:e.en,ar:e.ar,mus:[e.m].concat(e.sec||[]).filter(Boolean),eq:e.eq||'bodyweight',img:e.img}));
   CARDIO.forEach(c=>out.push({id:c.id,kind:'cardio',en:c.en,ar:c.ar,mus:[],eq:c.eq||'bodyweight',img:FH_IMG[c.imgName||'']||c.img,imgName:c.imgName}));
   STRETCH.forEach(x=>out.push({id:x.id,kind:'stretch',en:x.en,ar:x.ar,mus:[x.m].filter(Boolean),eq:'bodyweight',img:x.img}));
   return out;
@@ -3030,9 +3046,9 @@ function renderExercises(){
           <span class="pill" style="height:20px;font-size:10.5px;padding:0 8px">${typeLabel(x.kind)}</span>
         </div>
       </div>
-      ${x.mus.length?`<span style="width:34px;height:44px;flex:0 0 auto;display:block">${mmThumb(x.mus[0],34,'#FF5A5A')}</span>`:''}
-      <button class="iconbtn" data-favx="${x.id}" style="width:34px;height:34px;background:none;border:0;padding:0;color:${isFav(x.id)?'#F5B93A':'var(--mu2)'}">
-        <svg viewBox="0 0 24 24" fill="${isFav(x.id)?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" style="width:20px;height:20px"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.8l5.9-.9z"/></svg>
+      ${x.mus.length?`<span style="width:26px;height:40px;flex:0 0 auto;display:block">${mmThumb(x.mus[0],26,'#FF5A5A')}</span>`:''}
+      <button class="iconbtn" data-favx="${x.id}" style="width:30px;height:30px;background:none;border:0;padding:0;color:${isFav(x.id)?'#F5B93A':'var(--mu2)'}">
+        <svg viewBox="0 0 24 24" fill="${isFav(x.id)?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" style="width:18px;height:18px"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.8l5.9-.9z"/></svg>
       </button>
     </div>`;
   const fbtn=(kind,label,on)=>`<button class="btn sm ${on?'':'soft'} grow" data-fs="${kind}" style="justify-content:center;gap:6px;height:42px;min-width:0">
@@ -3063,21 +3079,21 @@ function renderExercises(){
 
 function openCardioLog(id){
   const c=CAR[id]; if(!c)return;
-  const body=openSheet(c.ar,`
-    <div class="tiny mut" style="margin-bottom:14px">${CGRP[c.grp]} · ${c.en}</div>
-    <div class="row" style="justify-content:space-between;margin-bottom:12px"><div style="font-weight:700">المدة (دقيقة)</div>
+  const body=openSheet(LANG==='en'?c.en:c.ar,`
+    <div class="tiny mut" style="margin-bottom:14px">${grpLabel(c.grp)} · ${LANG==='en'?c.ar:c.en}</div>
+    <div class="row" style="justify-content:space-between;margin-bottom:12px"><div style="font-weight:700">${LANG==='en'?'Duration (min)':'المدة (دقيقة)'}</div>
       <div class="row" style="gap:8px"><button class="btn sm soft" id="cdM">-5</button>
       <input class="inp num" id="cdDur" inputmode="numeric" value="15" style="width:74px;text-align:center">
       <button class="btn sm soft" id="cdP">+5</button></div></div>
-    ${c.dist?`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div style="font-weight:700">المسافة (كم)</div>
+    ${c.dist?`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div style="font-weight:700">${LANG==='en'?'Distance (km)':'المسافة (كم)'}</div>
       <input class="inp num" id="cdDist" inputmode="decimal" placeholder="0.0" style="width:100px;text-align:center" dir="ltr"></div>`:''}
     ${c.id==='treadmill'?`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div style="font-weight:700">${LANG==='en'?'Incline (%)':'الميل (%)'}</div>
       <div class="row" style="gap:8px"><button class="btn sm soft" id="cdIM">-1</button>
       <input class="inp num" id="cdInc" inputmode="numeric" value="0" style="width:74px;text-align:center">
       <button class="btn sm soft" id="cdIP">+1</button></div></div>`:''}
-    ${c.lvl?`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div style="font-weight:700">المستوى / المقاومة</div>
+    ${c.lvl?`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div style="font-weight:700">${LANG==='en'?'Level / resistance':'المستوى / المقاومة'}</div>
       <select class="sel num" id="cdLvl" dir="ltr" style="width:90px;text-align:center">${Array.from({length:10},(_,i)=>`<option${i+1===5?' selected':''}>${i+1}</option>`).join('')}</select></div>`:''}
-    <button class="btn wide" id="cdSave" style="margin-top:8px">${IC.check}<span>سجّل الكارديو</span></button>`);
+    <button class="btn wide" id="cdSave" style="margin-top:8px">${IC.check}<span>${LANG==='en'?'Log cardio':'سجّل الكارديو'}</span></button>`);
   const durIn=$('#cdDur',body);
   $('#cdM',body).onclick=()=>{durIn.value=Math.max(1,(+durIn.value||15)-5)};
   $('#cdP',body).onclick=()=>{durIn.value=(+durIn.value||0)+5};
@@ -3099,7 +3115,7 @@ function logCardio(c,dur,dist,lvl,inc){
   const rec={id:'h'+Date.now(),ts:new Date().toISOString(),sid:'cardio',cardio:true,name:c.ar,nameEn:c.en,dur:dur*60,vol:0,dist,lvl,ex:[]};
   if(inc)rec.incline=inc;
   S.history=S.history||[];S.history.unshift(rec);save();
-  closeSheet();renderTab(curTab);toast('اتسجل · '+dur+' دقيقة');
+  closeSheet();renderTab(curTab);toast(LANG==='en'?('Logged · '+dur+' min'):('اتسجل · '+dur+' دقيقة'));
 }
 
 function exRow(e){
@@ -5182,11 +5198,11 @@ function sessionListSheet(){
   $$('[data-j]',body).forEach(r=>r.onclick=()=>{R.i=+r.dataset.j;closeSheet();drawRunner()});
 }
 function openCardioPick(){
-  const body=openSheet('كارديو',['mach','none','band'].map(g=>`<div class="sec"><h2>${CGRP[g]}</h2></div>
+  const body=openSheet(LANG==='en'?'Cardio':'كارديو',['mach','none','band'].map(g=>`<div class="sec"><h2>${grpLabel(g)}</h2></div>
     <div class="card" style="padding:4px 14px">${CARDIO.filter(c=>c.grp===g).map(c=>`<div class="exrow" data-cp="${c.id}">
       ${c.img?`<div class="tile sm"><img src="${c.img}" alt=""></div>`:''}
       <div class="grow"><div class="nm ell">${LANG==='en'?c.en:c.ar}</div>${LANG==='en'?'':`<div class="sub ell" data-nol10n>${c.en}</div>`}</div>
-      <span class="tiny mut">${c.dist?'مسافة':''}${c.dist&&c.lvl?' · ':''}${c.lvl?'مستوى':''}</span></div>`).join('')}</div>`).join(''));
+      <span class="tiny mut">${c.dist?(LANG==='en'?'distance':'مسافة'):''}${c.dist&&c.lvl?' · ':''}${c.lvl?(LANG==='en'?'level':'مستوى'):''}</span></div>`).join('')}</div>`).join(''));
   $$('[data-cp]',body).forEach(r=>r.onclick=()=>openCardioLog(r.dataset.cp));
 }
 function confirmQuit(el){
@@ -5618,7 +5634,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v91';
+const BUILD='fh-v92';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
