@@ -691,8 +691,8 @@ body{background-attachment:fixed}
 #tab-coach #aiMsgs>.empty{margin:auto 0}
 html[dir="rtl"] #aiSend svg{transform:scaleX(-1)}
 </style>
-<script defer src="images.bundle.js?v=fh-v73"></script>
-<script defer src="media.bundle.js?v=fh-v73"></script>
+<script defer src="images.bundle.js?v=fh-v74"></script>
+<script defer src="media.bundle.js?v=fh-v74"></script>
 </head>
 <body>
 <div id="app">
@@ -2997,7 +2997,7 @@ function renderAccount(){
    ${(()=>{const st=SYNC.status(),u=SYNC.user,em=u&&u.email?u.email:'';
      const state=!SYNC.cfg
        ?(LANG==='en'?'This device only - no account':'التليفون ده بس - مفيش حساب')
-       :(!u?(LANG==='en'?'Not signed in - your data is on this phone':'مش مسجل دخول - بياناتك على التليفون')
+       :(!u?(LANG==='en'?'Not signed in yet - everything is on this phone':'لسه مش مسجل - كل حاجة على التليفون')
             :(em+(st.at?' · '+(LANG==='en'?'synced ':'اتزامن ')+fmtAgo(st.at):'')));
      return `<div class="card anim" style="padding:12px 14px" id="acctCard">
      <div class="row" style="justify-content:space-between;gap:10px">
@@ -3011,6 +3011,23 @@ function renderAccount(){
        <button class="btn sm soft" id="acctBtn" style="flex:0 0 auto">${u?(LANG==='en'?'Sign out':'خروج'):(LANG==='en'?'Sign in':'دخول')}</button>
      </div>
    </div>`})()}
+
+   ${SYNC.conflictDoc?(()=>{const d=SYNC.conflictDoc,en=LANG==='en';
+     const c1={h:(S.history||[]).length,w:(S.weights||[]).length,r:((S.body&&S.body.r)||[]).length};
+     const c2={h:(d.history||[]).length,w:(d.weights||[]).length,r:((d.body&&d.body.r)||[]).length};
+     const line=(t,c)=>`<div class="tiny mut" style="margin-top:6px;line-height:1.5">${t}: <span class="num" data-nol10n>${c.h}</span> ${en?'sessions':'حصة'} · <span class="num" data-nol10n>${c.w}</span> ${en?'weigh-ins':'وزن'} · <span class="num" data-nol10n>${c.r}</span> ${en?'scans':'فحص'}</div>`;
+     return `<div class="card anim" style="padding:14px;border-color:rgba(255,194,77,.45)" id="conflictCard">
+       <div style="font-size:15px;font-weight:800">${en?'Two copies of your data':'فيه نسختين من بياناتك'}</div>
+       <div class="tiny mut" style="margin-top:6px;line-height:1.55">${en
+         ?'This phone and your account both hold work and they are not the same. Nothing has been changed on either side.'
+         :'التليفون والحساب فيهم شغل ومش زي بعض. مفيش حاجة اتغيّرت في أي ناحية.'}</div>
+       ${line(en?'This phone':'التليفون',c1)}${line(en?'The account':'الحساب',c2)}
+       <button class="btn wide" id="cfBoth" style="margin-top:12px">${en?'Keep both - add the account entries to this phone':'خلي الاتنين - ضيف بيانات الحساب للتليفون'}</button>
+       <div class="row" style="gap:8px;margin-top:8px">
+         <button class="btn grow soft" id="cfPhone">${en?'Use this phone':'استخدم التليفون'}</button>
+         <button class="btn grow soft" id="cfCloud">${en?'Use the account':'استخدم الحساب'}</button>
+       </div>
+     </div>`})():''}
 
    <div class="card anim" style="padding:12px 14px" id="syncRow">
      <div class="row" style="justify-content:space-between">
@@ -3087,6 +3104,9 @@ function renderAccount(){
   const op=$('#openProgress'); if(op)op.onclick=()=>openProgress();
   const gr=$('#goalRebuild',t); if(gr)gr.onclick=()=>applyGoalPlan(S.profile.goal);
   const so=$('#backupOpen',t); if(so)so.onclick=()=>openData();
+  const cb=$('#cfBoth',t); if(cb)cb.onclick=()=>{const d=SYNC.conflictDoc;SYNC.conflictDoc=null;if(d)SYNC.applyRemote(d,'both');renderTab('account')};
+  const cp=$('#cfPhone',t); if(cp)cp.onclick=async()=>{SYNC.conflictDoc=null;try{await SYNC.push()}catch(e){};renderTab('account');toast(LANG==='en'?'Uploaded from this phone':'اترفع من التليفون')};
+  const cc=$('#cfCloud',t); if(cc)cc.onclick=()=>{const d=SYNC.conflictDoc;SYNC.conflictDoc=null;if(d)SYNC.applyRemote(d,'remote');renderTab('account')};
   const ab=$('#acctBtn',t);
   if(ab)ab.onclick=()=>{ if(SYNC.user)confirmSignOut(); else openSync(); };
   const ac=$('#acctCard',t);
@@ -4745,7 +4765,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v73';
+const BUILD='fh-v74';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -5667,10 +5687,20 @@ function renderCoach(){
 const SYNC=(function(){
   const CFG_KEY='fh_fb_cfg';
   const SDK='https://www.gstatic.com/firebasejs/10.12.2/';
-  let cfg=null,app=null,auth=null,db=null,user=null,timer=null,busy=false;
+  let cfg=null,app=null,auth=null,db=null,user=null,timer=null,busy=false,conflictDoc=null;
   let sent={},pending=false,lastAt=0,lastErr='';
+  /* the project this app was built for. A Firebase web config is public by design: the rules are
+     what protect the data, not the key. A stored override replaces it for a different project. */
+  const BUILTIN={apiKey:'AIzaSyAncAIEYsD27YDNgIOEPwyb2YxmLtCP_R0',
+    authDomain:'fitness-habit-83003.firebaseapp.com',
+    projectId:'fitness-habit-83003',
+    storageBucket:'fitness-habit-83003.firebasestorage.app',
+    messagingSenderId:'631326589452',
+    appId:'1:631326589452:web:3fee048566fb5ad0752429',
+    measurementId:'G-V1D13L8NM0'};
   function loadCfg(){
-    try{const raw=localStorage.getItem(CFG_KEY);if(raw){cfg=JSON.parse(raw);return true}}catch(e){}
+    try{const raw=localStorage.getItem(CFG_KEY);if(raw){const c=JSON.parse(raw);if(c&&c.apiKey&&c.projectId){cfg=c;return true}}}catch(e){}
+    if(BUILTIN.apiKey&&BUILTIN.projectId){cfg=BUILTIN;return true}
     return false;
   }
   function saveCfg(txt){
@@ -5799,31 +5829,45 @@ const SYNC=(function(){
                   :(LANG==='en'?'Synced':'اتزامن')))}catch(e){}
     return true;
   }
+  /* what "has work" means, for either side */
+  function phoneWork(st){
+    st=st||S;
+    return ((st.history||[]).length)+((st.weights||[]).length)+(((st.body&&st.body.r)||[]).length);
+  }
+  function cloudWork(d){
+    if(!d)return 0;
+    return ((d.history||[]).length)+((d.weights||[]).length)+(((d.body&&d.body.r)||[]).length);
+  }
+  function sameWork(st,d){
+    const arr=(x)=>JSON.stringify(x||[]);
+    return arr(st.history)===arr(d.history)&&arr(st.weights)===arr(d.weights)&&arr(st.body&&st.body.r)===arr(d.body&&d.body.r);
+  }
+  async function afterPull(){
+    try{
+      await photoMigrate();
+      const list=await photoList();
+      S.prog=progData(); S.prog.photos=list;
+      try{localStorage.setItem('fh_v2',JSON.stringify(S))}catch(e){}
+      try{renderProgress()}catch(e){}
+    }catch(e){lastErr=String(e&&e.message||e)}
+  }
   async function pull(){
     if(!cfg||!user)return;
     const fs=SYNC.fs;if(!fs)return;
     try{
       const snap=await fs.getDoc(fs.doc(db,'fitness',user.uid));
-      if(snap.exists()){
-        const d=snap.data();
-        const keepPhotos=(S.prog&&Array.isArray(S.prog.photos))?S.prog.photos:[];
-        const localEmpty=!((S.history&&S.history.length)||(S.weights&&S.weights.length));
-        const remoteHas=((d.history||[]).length||(d.weights||[]).length);
-        const newer=(d.updatedAt&&d.updatedAt>(S.stamp||0));
-        if(newer||localEmpty){
-          /* both sides have work: merge, so nothing is picked silently and nothing is lost */
-          if(remoteHas&&!localEmpty){applyRemote(d,'both');return}
-          applyRemote(d,'remote');return;
-        }
-      }
-      await push();
-      try{
-        await photoMigrate();
-        const list=await photoList();
-        S.prog=progData(); S.prog.photos=list;
-        try{localStorage.setItem('fh_v2',JSON.stringify(S))}catch(e){}
-        try{renderProgress()}catch(e){}
-      }catch(e){lastErr=String(e&&e.message||e)}
+      /* 1. nothing in the account: this phone's data goes up, nothing comes down */
+      if(!snap.exists()){ await push(); await afterPull(); return }
+      const d=snap.data()||{};
+      /* 2. the account holds no work either (an empty document): still only uploads */
+      if(!cloudWork(d)){ await push(); await afterPull(); return }
+      /* 3. this phone is empty: the account copy comes down, which loses nothing */
+      if(!phoneWork(S)){ applyRemote(d,'remote'); return }
+      /* 4. both sides have work: if it is the same work, nothing to decide */
+      if(sameWork(S,d)){ await push(); await afterPull(); return }
+      /* 5. both sides have work and they differ: stop, show both, let him choose */
+      SYNC.conflictDoc=d;
+      try{renderTab('account');toast(LANG==='en'?'Two copies of your data - pick one':'فيه نسختين من بياناتك - اختار')}catch(e){}
     }catch(e){lastErr=String(e&&e.message||e)}
   }
   async function signIn(email,pass,mode){
@@ -5869,6 +5913,8 @@ const SYNC=(function(){
   }
   window.addEventListener('online',()=>{if(pending)push()});
   return {loadCfg,saveCfg,boot,touch,push,pull,signIn,signOutNow,status,errText,resetPassword,
+    get conflictDoc(){return conflictDoc},set conflictDoc(v){conflictDoc=v},
+    phoneWork,cloudWork,applyRemote,
     photoList,photoSave,photoDelete,photoMigrate,
     get user(){return user},get cfg(){return cfg},get lastErr(){return lastErr}};
 })();
@@ -5885,29 +5931,36 @@ function fmtAgo(ts){
 function openSync(){
   const st=SYNC.status();
   const hasCfg=!!SYNC.cfg;
-  const head=(LANG==='en'?'Backup & sync':'النسخ والمزامنة');
+  const head=hasCfg?(SYNC.user?(LANG==='en'?'Account':'الحساب'):(LANG==='en'?'Sign in':'تسجيل الدخول'))
+                   :(LANG==='en'?'Account':'الحساب');
   let body;
   if(!hasCfg){
     body=`
-      <div class="tiny mut" style="line-height:1.6;margin-bottom:10px">${LANG==='en'
-        ?'Paste your Firebase web app config once. It stays on this phone; the app keeps working offline and only uploads when something changes.'
-        :'الصق إعدادات تطبيق Firebase مرة واحدة. بتتخزن على التليفون، والتطبيق بيفضل شغال من غير نت وبيرفع بس لما يحصل تغيير.'}</div>
-      <textarea class="inp" id="fbCfg" placeholder="apiKey: &quot;...&quot;&#10;authDomain: &quot;...&quot;&#10;projectId: &quot;...&quot;" style="height:130px;padding:12px;text-align:start;font-size:12.5px;line-height:1.5;resize:none"></textarea>
-      <button class="btn wide" id="fbSave" style="margin-top:12px">${LANG==='en'?'Save config':'احفظ الإعدادات'}</button>
-      <div class="tiny mut" id="fbErr" style="margin-top:8px;color:#FF8AA6"></div>`;
+      <div style="font-size:15px;font-weight:800;line-height:1.4">${LANG==='en'
+        ?'There is no account set up for this app yet.'
+        :'مفيش حساب متظبط للتطبيق ده لسه.'}</div>
+      <div class="tiny mut" style="line-height:1.65;margin-top:10px">${LANG==='en'
+        ?'An account would put the same data on another phone, and keep a copy that survives losing this one.'
+        :'الحساب بيخلي نفس البيانات على تليفون تاني، وبيحفظ نسخة تفضل موجودة لو التليفون ده ضاع.'}</div>
+      <div class="tiny mut" style="line-height:1.65;margin-top:10px">${LANG==='en'
+        ?'Everything already works on this phone without it. Nothing is missing and nothing is broken.'
+        :'كل حاجة شغالة على التليفون ده من غيره. مفيش حاجة ناقصة ومفيش حاجة بايظة.'}</div>
+      <button class="btn wide" id="fbClose" style="margin-top:16px">${LANG==='en'?'Got it':'تمام'}</button>
+      <button class="link" id="fbSetup" style="margin-top:14px;width:100%;text-align:start;color:var(--mu);font-size:12.5px;font-weight:700">${LANG==='en'?'Set up an account (for someone who already has a Firebase project)':'ظبط حساب (لحد عنده مشروع Firebase بالفعل)'}</button>`;
   }else if(!SYNC.user){
     body=`
+      <div class="tiny mut" style="line-height:1.65;margin-bottom:12px">${LANG==='en'
+        ?'Sign in with your email and password.'
+        :'سجّل بإيميلك والباسورد.'}</div>
       <div class="tiny mut" style="line-height:1.6;margin-bottom:12px">${LANG==='en'
-        ?'Sign in with your email. No verification step. Your data stays in your own account.'
-        :'سجّل بإيميلك. مفيش خطوة تفعيل. بياناتك بتفضل في حسابك انت.'}</div>
+        ?'What is already on this phone goes up to your account. Nothing comes down over it - an empty account never replaces what is on your phone. If your account already holds different data, the app stops and shows you both before anything changes.'
+        :'اللي على التليفون هيروح لحسابك. ومفيش حاجة هتنزل فوقه - الحساب الفاضي مش بيستبدل اللي على التليفون. ولو حسابك فيه بيانات مختلفة، التطبيق بيقف ويعرضلك الاتنين قبل أي تغيير.'}</div>
       <input class="inp" id="fbEmail" type="email" inputmode="email" placeholder="${LANG==='en'?'Email':'الإيميل'}" style="text-align:start;padding:0 14px;margin-bottom:8px">
       <input class="inp" id="fbPass" type="password" placeholder="${LANG==='en'?'Password':'الباسورد'}" style="text-align:start;padding:0 14px">
       <button class="btn wide" id="fbIn" style="margin-top:12px">${LANG==='en'?'Sign in':'دخول'}</button>
       <button class="btn soft wide" id="fbNew" style="margin-top:8px">${LANG==='en'?'Create account':'حساب جديد'}</button>
       <button class="btn ghost wide" id="fbForgot" style="margin-top:8px">${LANG==='en'?'Forgot password':'نسيت الباسورد'}</button>
-      <div class="tiny mut" style="margin-top:12px;line-height:1.55">${LANG==='en'
-        ?'Everyone who uses the app signs in with their own email and gets their own empty app. No one sees anyone else\'s data.'
-        :'أي حد هيستخدم التطبيق يسجّل بإيميله وبيبدأ بتطبيق فاضي بتاعه هو. محدش بيشوف بيانات حد تاني.'}</div>
+
       <div class="tiny mut" id="fbErr" style="margin-top:10px;color:#FF8AA6"></div>`;
   }else{
     body=`
@@ -5943,11 +5996,8 @@ function openSync(){
     errBox.textContent=map[code]||code;
   };
   if(!hasCfg){
-    $('#fbSave',el).onclick=()=>{
-      const v=$('#fbCfg',el).value;
-      if(!SYNC.saveCfg(v)){fail('config');return}
-      closeSheet();setTimeout(()=>openSync(),120);
-    };
+    const c1=$('#fbClose',el); if(c1)c1.onclick=closeSheet;
+    const c2=$('#fbSetup',el); if(c2)c2.onclick=()=>{closeSheet();setTimeout(openSyncSetup,140)};
     return;
   }
   if(!SYNC.user){
@@ -6769,6 +6819,23 @@ function scanCoachLine(){
   if(out.length)bits.push('outside normal range: '+out.join(', '));
   bits.push('Use these numbers only; do not invent any value the scan did not contain. A scan is a dated reading, not the current weight.');
   return bits.join('. ')+'.';
+}
+
+function openSyncSetup(){
+  const en=LANG==='en';
+  const body=openSheet(en?'Setup':'الإعداد',`
+    <div class="tiny mut" style="line-height:1.6;margin-bottom:10px">${en
+      ?'This is the setup step for someone who already has a Firebase project. It is not needed to use the app, and it is not a sign-in screen.'
+      :'دي خطوة الإعداد لحد عنده مشروع Firebase بالفعل. مش مطلوبة لاستخدام التطبيق، ومش شاشة تسجيل دخول.'}</div>
+    <textarea class="inp" id="fbCfg" placeholder="apiKey: &quot;...&quot;&#10;authDomain: &quot;...&quot;&#10;projectId: &quot;...&quot;" style="height:130px;padding:12px;text-align:start;font-size:12.5px;line-height:1.5;resize:none"></textarea>
+    <button class="btn wide" id="fbSave" style="margin-top:12px">${en?'Save config':'احفظ الإعدادات'}</button>
+    <div class="tiny mut" id="fbErr" style="margin-top:8px;color:#FF8AA6"></div>`);
+  const errBox=$('#fbErr',body);
+  $('#fbSave',body).onclick=()=>{
+    const v=$('#fbCfg',body).value;
+    if(!SYNC.saveCfg(v)){ if(errBox)errBox.textContent=en?'That config could not be used.':'الإعدادات دي مش شغالة.'; return }
+    closeSheet();setTimeout(()=>openSync(),120);
+  };
 }
 
 /* ---------- init ---------- */
