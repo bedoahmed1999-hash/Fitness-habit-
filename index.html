@@ -2445,7 +2445,7 @@ function renderProgress(){
       <button class="btn wide go" id="progOk" style="margin-top:12px">${en?'Save':'احفظ'}</button>`);
     b.querySelector('#progOk').onclick=()=>{
       const v=progKg(b.querySelector('#progIn').value);
-      if(v===null){toast(en?'Enter a weight in kg':'اكتب الوزن بالكيلو');return}
+      if(v===null){toast(en?'Enter a weight':'اكتب الوزن');return}
       P.w.push({ts:Date.now(),kg:v}); closeSheet(); redo();
       toast(en?'Weight saved':'الوزن اتسجل');
     };
@@ -3880,13 +3880,17 @@ function renderAccount(){
      <div class="row" style="margin-top:16px;justify-content:space-between;gap:6px">
        <div style="text-align:center;flex:1"><div style="font-size:15px;font-weight:800">${esc(goalLabel(p.goal))}</div><div class="tiny mut">الهدف</div></div>
        <div style="width:1px;height:30px;background:var(--line)"></div>
-       <button style="text-align:center;flex:1;background:none;border:0;padding:0;cursor:pointer" id="weightCell" aria-label="${LANG==='en'?'Change your weight':'غيّر وزنك'}">
-         <div style="font-size:15px;font-weight:800" class="num">${p.weight?kg(p.weight)+' '+(LANG==='en'?'kg':'كجم'):'—'}</div>
-         <div class="tiny mut" style="white-space:nowrap;font-size:10.5px">${LANG==='en'?'Weight':'الوزن'} <span style="opacity:.7">·</span> <span style="color:var(--blue2);font-weight:700">${LANG==='en'?'change':'تغيير'}</span></div>
-       </button>
-       <div style="width:1px;height:30px;background:var(--line)"></div>
        <div style="text-align:center;flex:1"><div style="font-size:15px;font-weight:800" class="num">${p.perWeek} / أسبوع</div><div class="tiny mut">عدد الحصص</div></div>
      </div>
+     <button id="weightCell" aria-label="${LANG==='en'?'Weight':'الوزن'}" style="width:100%;display:flex;align-items:center;gap:12px;margin-top:14px;padding:13px 0 3px;border:0;border-top:1px solid var(--line);background:none;text-align:start;cursor:pointer">
+       <span style="width:20px;height:20px;flex:0 0 auto;color:#45DFC7;display:block">${IC.plus}</span>
+       <span class="grow" style="min-width:0">
+         <span style="display:block;font-size:15px;font-weight:800">${LANG==='en'?'Weight':'الوزن'}</span>
+         <span class="tiny mut num" style="display:block;line-height:1.4">${p.weight?((LANG==='en'?'Current: ':'الحالي: ')+kg(p.weight)+' '+(LANG==='en'?'kg':'كجم')):(LANG==='en'?'Not saved yet':'لسه متسجلش')}</span>
+       </span>
+       <span style="font-size:14px;font-weight:800;color:var(--blue2);flex:0 0 auto">${p.weight?(LANG==='en'?'Change':'غيّر'):(LANG==='en'?'Add weight':'ضيف وزن')}</span>
+       <span style="width:16px;height:16px;flex:0 0 auto;color:var(--mu2);transform:scaleX(-1);display:block">${IC.back}</span>
+     </button>
      ${(()=>{const pl=GOAL_PLANS[goalKey(p.goal)];if(!pl)return '';
        const sp=SPLIT(pl.split);
        const onPlan=sameDays(S.sched.days,goalDays(goalKey(p.goal)));
@@ -4006,7 +4010,7 @@ function renderAccount(){
     if(k==='data')openData();
     if(k==='licences')openLicences();
   });
-  $('#updWeight').onclick=()=>{ if(!S.profile.height) return openProfile(); updateWeight(); };
+  $('#updWeight').onclick=()=>updateWeight();
   $('#editProfile').onclick=()=>openProfile();
   const op=$('#openProgress'); if(op)op.onclick=()=>openProgress();
   const gr=$('#goalRebuild',t); if(gr)gr.onclick=()=>applyGoalPlan(S.profile.goal);
@@ -5832,7 +5836,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v124';
+const BUILD='fh-v125';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -6274,26 +6278,49 @@ function setWeight(v,date){
   return true;
 }
 function updateWeight(){
-  const p=S.profile;
-  const body=openSheet('حدّث الوزن',`
-    <div class="tiny mut" style="margin-bottom:10px">${LANG==='en'?'Current weight: '+kg(p.weight)+' kg':'الوزن الحالي: '+kg(p.weight)+' كجم'}</div>
+  const p=S.profile, en=LANG==='en';
+  /* BMI needs a height as well, so when it is missing the height is asked for in this same sheet
+     instead of sending him to the profile form, where there is no weight field at all */
+  const needH=!p.height;
+  const body=openSheet(en?'Your weight':'الوزن',`
+    ${needH?`<div class="tiny mut" style="margin-bottom:8px;line-height:1.5">${en?'BMI needs your height too. Add it here and the number works straight away.':'الـBMI محتاج طولك كمان. اكتبه هنا والرقم يشتغل على طول.'}</div>
+    <div class="row" style="gap:10px;align-items:center;margin-bottom:14px">
+      <input class="inp num" id="hIn" inputmode="numeric" placeholder="${en?'height':'الطول'}" value="" style="font-size:20px;height:52px">
+      <span class="mut" style="flex:0 0 auto;white-space:nowrap">${en?'cm':'سم'}</span>
+    </div>`:''}
+    <div class="tiny mut" style="margin-bottom:10px">${p.weight?(en?'Current weight: '+kg(p.weight)+' kg':'الوزن الحالي: '+kg(p.weight)+' كجم'):(en?'No weight saved yet':'لسه مفيش وزن محفوظ')}</div>
     <div class="row" style="gap:10px;align-items:center">
-      <input class="inp num" id="wIn" inputmode="decimal" value="${kg(p.weight)}" style="font-size:24px;height:56px">
-      <span class="mut" style="flex:0 0 auto;white-space:nowrap">${LANG==='en'?'kg':'كجم'}</span>
+      <input class="inp num" id="wIn" inputmode="decimal" placeholder="${en?'weight':'الوزن'}" value="${p.weight?kg(p.weight):''}" style="font-size:24px;height:56px">
+      <span class="mut" style="flex:0 0 auto;white-space:nowrap">${en?'kg':'كجم'}</span>
     </div>
+    <div class="tiny" id="wErr" style="display:none;color:#FF6C86;margin-top:9px;font-weight:700;line-height:1.4"></div>
     <div class="row" style="gap:8px;margin-top:12px">
       ${[-0.5,0.5,1].map(d=>`<button class="chip" data-d="${d}">${d>0?'+':''}${d}</button>`).join('')}
     </div>
-    <button class="btn wide" id="wSave" style="margin-top:16px">احفظ الوزن</button>`);
+    <button class="btn wide" id="wSave" style="margin-top:16px">${en?'Save weight':'احفظ الوزن'}</button>`);
+  const errBox=$('#wErr',body);
+  const fail=m=>{ if(errBox){errBox.textContent=m;errBox.style.display='block'} };
   $$('[data-d]',body).forEach(b=>b.onclick=()=>{
-    const i=$('#wIn',body);i.value=String(Math.max(30,Math.round((+i.value+ +b.dataset.d)*10)/10));
+    const i=$('#wIn',body); const base=+String(i.value).replace(',','.')||0;
+    i.value=String(Math.max(30,Math.round((base+ +b.dataset.d)*10)/10));
+    if(errBox)errBox.style.display='none';
   });
   $('#wSave',body).onclick=()=>{
-    const v=+$('#wIn',body).value||0;
-    if(!setWeight(v)){toast(LANG==='en'?'Type a weight between 30 and 300':'اكتب وزن بين 30 و 300');return}
-    closeSheet();renderTab('account');
+    const raw=String($('#wIn',body).value||'').trim();
+    if(!raw){ fail(en?'Enter a weight':'اكتب الوزن'); $('#wIn',body).focus(); return; }
+    const v=+raw.replace(',','.');
+    if(!(v>=30&&v<=300)){ fail(en?'Type a weight between 30 and 300':'اكتب وزن بين 30 و 300'); return; }
+    if(needH){
+      const rawH=String($('#hIn',body).value||'').trim();
+      if(!rawH){ fail(en?'Enter your height in cm':'اكتب طولك بالسنتيمتر'); $('#hIn',body).focus(); return; }
+      const h=+rawH.replace(',','.');
+      if(!(h>=120&&h<=230)){ fail(en?'Type a height between 120 and 230 cm':'اكتب طول بين 120 و 230 سم'); return; }
+      S.profile.height=h; S.profile.hSet=true;
+    }
+    if(!setWeight(v)){ fail(en?'Type a weight between 30 and 300':'اكتب وزن بين 30 و 300'); return; }
+    save(); closeSheet(); renderTab('account');
     try{ if(typeof BODY_HOST!=='undefined'&&BODY_HOST)renderBody() }catch(e){}
-    toast((LANG==='en'?'Weight updated · ':'الوزن اتحدّث · ')+'BMI '+bmi());
+    toast((en?'Weight updated · ':'الوزن اتحدّث · ')+'BMI '+(bmi()==null?'—':bmi()));
   };
 }
 
