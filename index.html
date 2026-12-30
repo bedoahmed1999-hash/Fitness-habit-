@@ -162,6 +162,9 @@ html[dir="rtl"] .tiny,html[dir="rtl"] .mut{line-height:1.55}
 .demo2{position:relative;height:190px}
 .demo2 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .demo2 .f1{animation:flipA 2.4s steps(1,end) infinite}
+/* a still with no second frame and no clip gets the slow pan instead of the flip, which has nothing to flip to */
+.demo2 .f1.stillmv{animation:stillpan 7.5s ease-in-out infinite alternate;opacity:1}
+@media (prefers-reduced-motion:reduce){.demo2 .f1.stillmv{animation:none}}
 .demo2 .f2{animation:flipB 2.4s steps(1,end) infinite}
 @keyframes flipA{0%,49.9%{opacity:1}50%,100%{opacity:0}}
 @keyframes flipB{0%,49.9%{opacity:0}50%,100%{opacity:1}}
@@ -294,6 +297,14 @@ input,select{font-family:inherit;color:inherit}
 .chips.fx-l.fx-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent)}
 .pill{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:999px;
   background:var(--card2);font-size:11.5px;font-weight:700;color:var(--tx2)}
+@keyframes stillpan{0%{transform:scale(1.03) translate3d(0,0,0)}100%{transform:scale(1.11) translate3d(-2%,-1.5%,0)}}
+.stillmv{animation:stillpan 7.5s ease-in-out infinite alternate;will-change:transform;transform-origin:50% 50%}
+.ovrvid,.ovrimg{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 50%;background:#E9ECF2}
+.demo2 .ovrvid,.demo2 .ovrimg{position:absolute;inset:0}
+.tile .ovrvid,.tile .ovrimg{object-fit:cover;object-position:50% 50%;background:transparent}
+.ovrcred{font-size:11px;line-height:1.4;color:var(--mu);margin:5px 2px 0;text-align:center}
+.ovrcred a{color:var(--mu);text-decoration:none}
+@media (prefers-reduced-motion:reduce){.stillmv{animation:none}}
 .tile{width:62px;height:62px;border-radius:13px;background:#0E1322;display:grid;place-items:center;flex:0 0 auto;overflow:hidden;border:1px solid rgba(255,255,255,.06)}
 .tile img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block}
 .tile.sm{width:50px;height:50px;border-radius:12px}
@@ -1129,6 +1140,46 @@ const ANATOMY_SVG="<svg xmlns=\"http://www.w3.org/2000/svg\"   xmlns:xlink=\"htt
 /* looping demos: openly licensed clips, embedded in media.bundle.js */
 const WIDELOOPS=new Set(['st-hamstring', 'st-quad', 'st-calf', 'st-triceps', 'st-side', 'st-adductor', 'st-chest', 'st-hipflexor', 'pause-squat', 'barbell-banded-back-squat', 'barbell-box-squats', 'bodyweight-box-squat', 'barbell-hack-squat', 'barbell-thruster', 'belt-squat', 'bodyweight-squat-to-stand', 'dumbbell-squat', 'dumbbell-front-squat', 'dumbbell-front-squat-tempo', 'heel-elevated-dumbbell-front-squat', 'kettlebell-goblet-squat', 'goblet-squat-prying-hold', 'dumbbell-overhead-squat', 'kettlebell-thruster', 'dumbbell-thruster', 'zercher-squat', 'smith-machine-squat', 'smith-machine-front-squat', 'squat-to-calf-raise', 'wall-sit', 'prying-goblet-squat', 'backward-treadmill-walk', 'assault-bike', 'cable-rear-delt-row', 'cable-high-row', 'cable-lateral-pulldown', 'squat-thrust', 'box-drop-landing', 'sumo-crab-walk', 'step-back-push', 'hopping-knee-drive', 'hip-switch-90-90', 'side-knee-tuck', 'cross-body-situp', 'heel-touchers', 'single-leg-vertical-jump', 'side-shuffle-swing', 'seated-cable-row', 'treadmill', 'elliptical', 'stairclimber', 'stairclimb', 'band-hip-extension', 'band-adduction', 'band-triceps-kickback', 'cable-hip-flexion', 'full-planche', 'kneeling-reach-thread', 'wide-stance-thoracic-rotation', 'kneeling-chest-stretch', 'bent-over-scap-adduction', 'side-plank-adduction', 'side-lying-adduction', 'band-triceps-extension', 'band-lat-pulldown', 'band-row', 'ball-adductor-stretch', 'squat-to-press','st-lying-quad','st-allfours-quad','st-seated-side','st-lat-wall','st-ceiling-look','st-step-calf','st-pigeon','st-assisted-adductor','seated-overhead-triceps-chair','kneeling-triceps-extension','wall-squat-slide','cable-hip-extension','band-one-arm-overhead-triceps','band-one-arm-twist-row','band-speed-step','band-one-arm-kickback','cable-low-row','cable-supine-grip-row','jump-squat-hands-on-hips','jumping-jack-toe-touch','slider-mountain-climber','pushup-mountain-climber','tightrope-walk','band-cross-body-chest-press','band-low-chest-press','wall-cross-mountain-climber','band-kneeling-chest-press','band-kneeling-shoulder-press','seated-chest-press-chair','clamshell','side-lying-leg-raise','side-lying-ball-squeeze','band-antirotation-chop','jump-squat','alternating-barbell-forward-lunges','band-curl','barbell-squat','close-grip-barbell-curl','dumbbell-alternating-forward-lunge','dumbbell-goblet-forward-lunge','dumbbell-goblet-squat','dumbbell-seated-full-lateral-raise','dumbbell-sumo-squat','forward-lunge','incline-machine-chest-press','machine-45-degree-back-extension','machine-45-degree-single-leg-press','power-clean-no-overhead-press','suspension-row','wide-grip-barbell-bench-press','wide-push-up','assisted-pistol-squat','barbell-bulgarian-split-squat','barbell-front-rack-step-up-knee-drive','barbell-reverse-lunge','barbell-split-squat','barbell-step-up-knee-drive','barbell-walking-lunge','bodyweight-alternating-lateral-lunge','bodyweight-alternating-reverse-lunges','bodyweight-deficit-reverse-lunge','bodyweight-reverse-lunge','bodyweight-step-up','calf-press','cossack-squat','dumbbell-bulgarian-split-squat','dumbbell-cossack-squat','dumbbell-goblet-alternating-curtsy-lunge','dumbbell-goblet-bulgarian-split-squat','dumbbell-goblet-reverse-lunge','dumbbell-goblet-split-squat','dumbbell-lateral-lunge','dumbbell-reverse-lunge','dumbbell-step-up-high','dumbbell-step-up-low','dumbbell-walking-lunges','front-foot-elevated-split-squat','kettlebell-alternating-curtsy-lunge','kettlebell-assisted-bulgarian-split-squat','kettlebell-walking-lunges','machine-horizontal-leg-press','machine-leg-press','pistol-squat','single-leg-barbell-squat-low-box','single-leg-press','single-leg-step-down','smith-machine-bulgarian-split-squat','split-squat-isometric-hold','step-up-with-knee-drive','walking-lunge-with-twist','barbell-rack-pull','barbell-spinal-jefferson-curl','barbell-stiff-leg-deadlifts','bodyweight-deadlift','bodyweight-spinal-jefferson-curl','bulgarian-split-squat','cable-single-leg-laying-leg-curl','deficit-barbell-romanian-deadlift','deficit-deadlift','deficit-dumbbell-romanian-deadlift','dumbbell-cross-body-romanian-deadlift','dumbbell-deadlift','dumbbell-leg-curl','dumbbell-spinal-jefferson-curl','dumbbell-stiff-leg-deadlift','eccentric-nordic-assisted','hamstring-curl','hip-hinge-speed-romanian-deadlift','kettlebell-romanian-deadlift','kettlebell-spinal-jefferson-curl','kickstand-dumbbell-romanian-deadlift','machine-goblet-sissy-squat','machine-hack-squat','machine-leg-extension','machine-plate-loaded-leg-extension','nordic-hamstring-curl','pendulum-squat-v-squat','plate-forward-lunge','reverse-hack-squat','single-leg-dumbbell-romanian-deadlift','single-leg-dumbbell-romanian-deadlift-deficit','single-legged-romanian-deadlifts','sissy-squat','smith-machine-sumo-romanian-deadlift','snatch-grip-deadlift','towel-slide-leg-curl']);
 function demoAspect(id){return WIDELOOPS.has(id)?'600/338':'1/1'}
+/* v129: free-media override. A GIF or MP4 dropped into ovr/ and named after the exercise id
+   (machine-row.gif) replaces the still and the pan-and-zoom on that exercise's big cards.
+   The list lives in ovr/index.json (or index.txt) so the app never probes 115 urls on load;
+   with no list nothing changes and every card behaves exactly as before. */
+const OVR_VER='1';
+const OVR={};
+function ovrGet(id){return (id&&OVR[id])||null}
+function ovrUse(id){
+  if(!id||!OVR[id])return false;
+  try{ if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return false; }catch(e){}
+  return true;
+}
+function ovrUrl(o){return o.f+'?v='+OVR_VER}
+function ovrTag(id){
+  const o=ovrGet(id); if(!o)return '';
+  if(o.k==='gif')return '<img class="ovrimg" src="'+ovrUrl(o)+'" alt="">';
+  return '<video class="ovrvid" src="'+ovrUrl(o)+'" muted loop playsinline webkit-playsinline autoplay preload="metadata"></video>';
+}
+function ovrCred(){
+  return '<div class="ovrcred" data-nol10n>&copy; Gym visual &mdash; <a href="https://gymvisual.com/" target="_blank" rel="noopener">https://gymvisual.com/</a></div>';
+}
+function ovrList(list){
+  let n=0;
+  (list||[]).forEach(it=>{
+    const raw=(typeof it==='string')?it:String((it&&(it.f||it.file||it.src))||'');
+    const f=raw.trim().replace(/^\.?\//,'').replace(/^anim-free\//,'');
+    const m=/^(.+)\.(gif|mp4|webm)$/i.exec(f.split('/').pop()); if(!m)return;
+    const id=(it&&typeof it==='object'&&it.id)?String(it.id):m[1];
+    OVR[id]={f:f,k:m[2].toLowerCase()}; n++;
+  });
+  return n;
+}
+function hydrateOvr(){
+  document.querySelectorAll('video.ovrvid').forEach(v=>{
+    if(v.paused){ try{ const p=v.play(); if(p&&p.catch)p.catch(()=>{}); }catch(e){} }
+  });
+}
+/* every animated picture that ships with the app, flat at the root: <exercise-id>.gif */
+const OVR_LIST=["ab-wheel.gif","back-squat.gif","band-adduction.gif","band-antirotation-chop.gif","band-calf.gif","band-chest-press.gif","band-cross-body-chest-press.gif","band-hip-extension.gif","band-kneeling-chest-press.gif","band-kneeling-shoulder-press.gif","band-lateral-walk.gif","band-one-arm-kickback.gif","band-one-arm-overhead-triceps.gif","band-one-arm-twist-row.gif","band-rdl.gif","band-triceps-extension.gif","band-triceps.gif","band-upright-row.gif","bandrun.gif","bike.gif","box-drop-landing.gif","burpees.gif","bw-airbike.gif","bw-chinup.gif","bw-flutter.gif","bw-handstand-pushup.gif","bw-kickback.gif","bw-lunge.gif","bw-tricep-press.gif","cable-crossover.gif","cable-high-row.gif","cable-hip-extension.gif","cable-lateral-pulldown.gif","cable-lateral.gif","cable-low-row.gif","cable-rear-delt-row.gif","cable-supine-grip-row.gif","chest-dips.gif","cross-body-situp.gif","db-rdl.gif","double-calf.gif","forearm-finger-curl.gif","forearm-rev-wrist.gif","full-planche.gif","goblet-squat.gif","hack-squat.gif","heel-touchers.gif","highknees.gif","inverted-row-close.gif","jump-squat-hands-on-hips.gif","kneeling-triceps-extension.gif","leg-extension.gif","leg-press-calf.gif","leg-press.gif","machine-adduction.gif","machine-row.gif","pushup-mountain-climber.gif","seated-chest-press-chair.gif","seated-overhead-triceps-chair.gif","side-crunch.gif","side-lying-adduction.gif","side-lying-leg-raise.gif","side-plank-adduction.gif","single-leg-rdl.gif","slider-mountain-climber.gif","squat-to-press.gif","st-allfours-quad.gif","st-assisted-adductor.gif","st-calf.gif","st-lying-quad.gif","st-quad.gif","st-step-calf.gif","st-triceps.gif","step-up.gif","sumo-squat.gif","treadmill.gif","triceps-dips.gif","wall-cross-mountain-climber.gif","weighted-crunch.gif"];
+ovrList(OVR_LIST);
 const LOOPS={"2-to-1-landing":1,"90-90-hip-switches":1,"abdominals-stretch-variation-four":1,"abdominals-stretch-variation-one":1,"abdominals-stretch-variation-three":1,"abdominals-stretch-variation-two":1,"adductor-groin-stretch":1,"alternating-barbell-forward-lunges":1,"alternating-hammer-curl":1,"anti-gravity-press":1,"arc-trainer":1,"archer-push-up":1,"arm-circles-front-back":1,"arnold-press":1,"assault-bike":1,"assisted-pistol-squat":1,"b-stance-back-extension":1,"b-stance-hip-thrust":1,"back-extension":1,"backpack-curls":1,"backpack-row":1,"backstroke-swim":1,"band-assisted-pull-up":1,"band-curl":1,"band-external-rotation":1,"band-face-pull":1,"band-glute-bridge":1,"band-good-morning":1,"band-hamcurl":1,"band-high-face-pull":1,"band-hip-abduction":1,"band-internal-rotation-endurance-test":1,"band-lat-pulldown":1,"band-lateral":1,"band-lateral-raise":1,"band-leg-curl":1,"band-overhead-press":1,"band-press":1,"band-pullover":1,"band-romanian-deadlift":1,"band-row":1,"band-seated-pulldown":1,"band-shoulder-dislocates":1,"band-shrug":1,"band-squat":1,"band-tricep-kickbacks":1,"band-triceps-kickback":1,"band-wood-chopper":1,"banded-ankle-dorsiflexion-mobilization":1,"banded-clamshell":1,"banded-eccentric-tibialis-raise":1,"banded-monster-walk":1,"bar-pushdown":1,"barbell-banded-back-squat":1,"barbell-behind-the-back-30-degree-shrug":1,"barbell-bench-press":1,"barbell-bent-over-row":1,"barbell-box-squats":1,"barbell-bulgarian-split-squat":1,"barbell-clean-and-jerk":1,"barbell-clean-and-press":1,"barbell-close-grip-bench-press":1,"barbell-curl":1,"barbell-deadlift":1,"barbell-drag-curl":1,"barbell-floor-press":1,"barbell-front-rack-step-up-knee-drive":1,"barbell-front-raise":1,"barbell-glute-bridge":1,"barbell-hack-squat":1,"barbell-high-incline-bench-press":1,"barbell-hip-thrust":1,"barbell-incline-bench-press":1,"barbell-muscle-snatch":1,"barbell-overhead-press":1,"barbell-power-snatch":1,"barbell-pullover":1,"barbell-rack-pull":1,"barbell-rear-delt-row":1,"barbell-reverse-lunge":1,"barbell-romanian-deadlift":1,"barbell-row":1,"barbell-shrug":1,"barbell-skullcrusher":1,"barbell-snatch":1,"barbell-spinal-jefferson-curl":1,"barbell-split-squat":1,"barbell-squat":1,"barbell-step-up-knee-drive":1,"barbell-stiff-leg-deadlifts":1,"barbell-thruster":1,"barbell-upright-row":1,"barbell-walking-lunge":1,"barbell-wrist-curl":1,"battle-ropes":1,"bayesian-curl":1,"bear-crawl":1,"behind-the-neck-press":1,"belt-squat":1,"bench-dips":1,"bench-dragon-flag":1,"bench-press":1,"bent-knee-soleus-raise":1,"bicycle-crunches":1,"bird-dog":1,"body-saw":1,"bodyweight-alternating-lateral-lunge":1,"bodyweight-alternating-reverse-lunges":1,"bodyweight-box-squat":1,"bodyweight-deadlift":1,"bodyweight-deficit-reverse-lunge":1,"bodyweight-donkey-calf-raise":1,"bodyweight-hip-abduction":1,"bodyweight-knee-push-ups":1,"bodyweight-reverse-lunge":1,"bodyweight-spinal-jefferson-curl":1,"bodyweight-squat":1,"bodyweight-squat-to-stand":1,"bodyweight-step-up":1,"bounds":1,"box-jump":1,"bradford-press":1,"breaststroke-swim":1,"broad-jump":1,"broomstick-pass-throughs":1,"bulgarian-split-squat":1,"burpee":1,"butterfly-swim":1,"bw-bridge":1,"bw-incline-pushup":1,"bw-squat":1,"cable-30-degree-shrug":1,"cable-adduction":1,"cable-bar-curl":1,"cable-bar-pushdown":1,"cable-bar-reverse-grip-curl":1,"cable-bench-chest-fly":1,"cable-bench-press":1,"cable-bench-straight-leg-kickback":1,"cable-chest-press":1,"cable-crossover-rear-delt-fly":1,"cable-curl":1,"cable-decline-bench-press":1,"cable-external-rotation":1,"cable-front-raise":1,"cable-high-to-low-fly":1,"cable-hip-abduction":1,"cable-incline-bench-press":1,"cable-kickback":1,"cable-low-single-arm-lateral-raise":1,"cable-low-to-high-fly":1,"cable-overhead-press":1,"cable-overhead-straight-bar-extensions":1,"cable-pallof-press":1,"cable-pec-fly":1,"cable-pull-through":1,"cable-rope-face-pulls":1,"cable-rope-hammer-curl":1,"cable-rope-kneeling-face-pull":1,"cable-rope-overhead-tricep-extension":1,"cable-rope-pullover":1,"cable-rope-pushdown":1,"cable-rope-upright-row":1,"cable-row-bar-standing-row":1,"cable-seated-rope-face-pull":1,"cable-seated-single-arm-row":1,"cable-side-bend":1,"cable-single-arm-high-row-bench-supported":1,"cable-single-arm-neutral-grip-row":1,"cable-single-arm-rear-delt-row":1,"cable-single-arm-underhand-grip-row":1,"cable-single-leg-laying-leg-curl":1,"cable-standing-low-to-high-wood-chopper":1,"cable-standing-single-arm-chest-press":1,"cable-supinating-row":1,"cable-tricep-kickback":1,"cable-upright-row":1,"cable-wood-chopper":1,"cable-wrist-curl":1,"calf-press":1,"captain-chair":1,"captains-chair-knee-raise":1,"cat-camel":1,"chest-press-machine":1,"chest-supported-dumbbell-row":1,"chest-supported-t-bar-row":1,"chin-ups":1,"close-grip-barbell-curl":1,"close-grip-bench":1,"close-grip-incline-push-up":1,"concentration-curl":1,"controlled-forearm-pronation-supination":1,"copenhagen-plank":1,"cossack-squat":1,"cross-body-cable-tricep-extension":1,"cross-body-hammer-curl":1,"crunch":1,"crunches":1,"cuban-press":1,"cycling-cooldown":1,"cycling-intervals":1,"cycling-sprint":1,"cycling-warmup":1,"db-curl":1,"db-fly":1,"db-row":1,"db-shoulder-press":1,"dead-bug":1,"dead-bug-weighted":1,"dead-hang":1,"deadlift":1,"decline-barbell-bench-press":1,"decline-bench":1,"decline-crunch":1,"decline-machine-chest-press":1,"decline-push-up":1,"decline-sit-up":1,"deficit-barbell-romanian-deadlift":1,"deficit-deadlift":1,"deficit-dumbbell-romanian-deadlift":1,"devil-press":1,"diamond-push-ups":1,"dip-bar-knee-raise":1,"double-kettlebell-clean-and-press":1,"dumbbell-alternating-forward-lunge":1,"dumbbell-back-extension":1,"dumbbell-bench-press":1,"dumbbell-bulgarian-split-squat":1,"dumbbell-chest-fly":1,"dumbbell-close-grip-push-up":1,"dumbbell-concentration-curl":1,"dumbbell-cossack-squat":1,"dumbbell-cross-body-romanian-deadlift":1,"dumbbell-curl":1,"dumbbell-deadlift":1,"dumbbell-decline-bench-press":1,"dumbbell-decline-chest-fly":1,"dumbbell-decline-crunch-behind-head":1,"dumbbell-decline-skullcrusher":1,"dumbbell-farmer-carry":1,"dumbbell-feet-elevated-glute-bridge":1,"dumbbell-figure-four-heels-elevated-hip-thrust":1,"dumbbell-front-raise":1,"dumbbell-front-squat":1,"dumbbell-front-squat-tempo":1,"dumbbell-goblet-alternating-curtsy-lunge":1,"dumbbell-goblet-bulgarian-split-squat":1,"dumbbell-goblet-forward-lunge":1,"dumbbell-goblet-reverse-lunge":1,"dumbbell-goblet-split-squat":1,"dumbbell-goblet-squat":1,"dumbbell-good-morning":1,"dumbbell-halo":1,"dumbbell-hammer-preacher-curl":1,"dumbbell-heels-elevated-hip-thrust":1,"dumbbell-incline-bench-press":1,"dumbbell-incline-chest-fly":1,"dumbbell-incline-curl":1,"dumbbell-incline-front-raise":1,"dumbbell-incline-hammer-curl":1,"dumbbell-incline-row-elbows-in":1,"dumbbell-lateral-lunge":1,"dumbbell-lateral-raise":1,"dumbbell-laying-reverse-fly":1,"dumbbell-leg-curl":1,"dumbbell-lying-single-arm-rear-lateral-raise":1,"dumbbell-neutral-high-incline-bench-press":1,"dumbbell-overhead-squat":1,"dumbbell-preacher-curl":1,"dumbbell-pullover":1,"dumbbell-push-press":1,"dumbbell-rear-delt-fly":1,"dumbbell-reverse-lunge":1,"dumbbell-row-bilateral":1,"dumbbell-russian-twist":1,"dumbbell-seated-full-lateral-raise":1,"dumbbell-seated-overhead-press":1,"dumbbell-seated-overhead-tricep-extension":1,"dumbbell-seated-rear-delt-fly":1,"dumbbell-seated-shrug":1,"dumbbell-shrug":1,"dumbbell-side-bend":1,"dumbbell-side-plank":1,"dumbbell-single-arm-chest-press":1,"dumbbell-single-arm-clean-and-press":1,"dumbbell-single-arm-incline-bench-preacher-curl":1,"dumbbell-single-arm-neutral-overhead-press":1,"dumbbell-single-arm-row":1,"dumbbell-single-arm-upright-row":1,"dumbbell-single-leg-calf-raise":1,"dumbbell-single-leg-hip-thrust":1,"dumbbell-situp":1,"dumbbell-skullcrusher":1,"dumbbell-spinal-jefferson-curl":1,"dumbbell-squat":1,"dumbbell-standing-single-arm-curl":1,"dumbbell-standing-single-arm-hammer-curl":1,"dumbbell-step-up-high":1,"dumbbell-step-up-low":1,"dumbbell-stiff-leg-deadlift":1,"dumbbell-suitcase-carry":1,"dumbbell-sumo-squat":1,"dumbbell-superman":1,"dumbbell-thruster":1,"dumbbell-tibialis-raise":1,"dumbbell-tricep-kickback":1,"dumbbell-turkish-get-up":1,"dumbbell-upright-row":1,"dumbbell-walking-lunges":1,"dumbbell-windmill":1,"dumbbell-wrist-curl":1,"dumbbell-wrist-extension":1,"eccentric-calf-lowers":1,"eccentric-nordic-assisted":1,"elbow-side-plank":1,"elliptical":1,"ez-bar-curl":1,"ez-bar-preacher-curl":1,"ez-bar-reverse-preacher-curl":1,"ez-bar-upright-row":1,"face-pull":1,"fire-hydrants":1,"floor-press":1,"foot-assisted-pull-up":1,"forearm-carry":1,"forearm-pinch":1,"forearm-reverse-curl":1,"forearm-roller":1,"forearm-wrist-curl":1,"forward-lunge":1,"freestyle-swim":1,"frog-pump":1,"frog-rock-backs":1,"front-foot-elevated-split-squat":1,"front-plank-on-elbows":1,"front-raise":1,"front-raise-and-pullover":1,"front-squat":1,"glute-bridge":1,"glute-kickback-machine":1,"goblet-squat-prying-hold":1,"good-morning":1,"good-mornings":1,"half-kneeling-hip-flexor-rock":1,"hammer-curl":1,"hammer-strength-high-row":1,"hammer-strength-iso-lateral-row":1,"hammer-strength-single-arm-high-row":1,"hammer-strength-single-arm-iso-lateral-row":1,"hamstring-curl":1,"hand-plank":1,"hang-clean":1,"hang-power-clean":1,"hang-snatch":1,"hanging-knee-raises":1,"hanging-leg-raise":1,"heel-and-toe-walks":1,"heel-elevated-dumbbell-front-squat":1,"high-knees-running":1,"hiking":1,"hill-climb-repeats":1,"hip-abduction":1,"hip-circles":1,"hip-hinge-drill":1,"hip-hinge-speed-romanian-deadlift":1,"hip-thrust":1,"hollow-body-hold":1,"hollow-hold":1,"incline-db-curl":1,"incline-db-press":1,"incline-dumbbell-fly-with-twist":1,"incline-machine-chest-press":1,"incline-push-up":1,"incline-push-up-depth-jump":1,"incline-treadmill-walk":1,"indoor-cycling-spin-bike":1,"inverted-row":1,"jm-press":1,"jump-rope":1,"jump-squat":1,"jump-squats":1,"jumping-jack":1,"jumpingjacks":1,"kettlebell-alternating-curtsy-lunge":1,"kettlebell-assisted-bulgarian-split-squat":1,"kettlebell-bench-press":1,"kettlebell-calf-raise":1,"kettlebell-curl":1,"kettlebell-farmers-carry":1,"kettlebell-floor-press":1,"kettlebell-front-raise":1,"kettlebell-goblet-curl":1,"kettlebell-goblet-squat":1,"kettlebell-gorilla-row":1,"kettlebell-halo":1,"kettlebell-hip-thrust":1,"kettlebell-incline-bench-press":1,"kettlebell-push-press":1,"kettlebell-renegade-rows":1,"kettlebell-romanian-deadlift":1,"kettlebell-row":1,"kettlebell-seated-overhead-press":1,"kettlebell-shrug":1,"kettlebell-single-arm-row":1,"kettlebell-spinal-jefferson-curl":1,"kettlebell-suitcase-carry":1,"kettlebell-sumo-deadlift":1,"kettlebell-swing":1,"kettlebell-thruster":1,"kettlebell-turkish-get-up":1,"kettlebell-walking-lunges":1,"kettlebell-windmill":1,"kickstand-dumbbell-romanian-deadlift":1,"knee-flexion-extension-range-of-motion":1,"knee-to-wall-ankle-dorsiflexion-test":1,"kneeling-cable-crunch":1,"l-sit-hold-parallel-bars":1,"l-sit-pull-up":1,"landmine-press":1,"landmine-t-bar-rows":1,"lat-pulldown":1,"lateral-raise":1,"lateral-raise-to-front-raise":1,"leaning-cable-lateral-raise":1,"leaning-single-arm-dumbbell-lateral-raise":1,"leg-swings-front-to-back":1,"lever-incline-single-arm-chest-press":1,"lever-lateral-wide-pulldown":1,"lever-lying-chest-press-plate-loaded":1,"lever-romanian-deadlift-plate-loaded":1,"loaded-wrist-extensor-eccentric":1,"loaded-wrist-flexor-eccentric":1,"long-run":1,"lunge-sprint":1,"lying-cambered-barbell-row":1,"lying-leg-curl":1,"lying-single-arm-lateral-raise":1,"lying-straight-leg-raise":1,"machine-45-degree-back-extension":1,"machine-45-degree-single-leg-press":1,"machine-assisted-pull-up":1,"machine-chest-press":1,"machine-crunch":1,"machine-dips":1,"machine-goblet-sissy-squat":1,"machine-hack-squat":1,"machine-hip-abduction":1,"machine-hip-adduction":1,"machine-hip-thrust":1,"machine-horizontal-leg-press":1,"machine-lat-pullover":1,"machine-lateral-raise":1,"machine-leg-extension":1,"machine-leg-press":1,"machine-neutral-row":1,"machine-pec-fly":1,"machine-plate-loaded-front-military-press":1,"machine-plate-loaded-leg-extension":1,"machine-plate-loaded-t-bar-row":1,"machine-preacher-curl":1,"machine-pulldown":1,"machine-seated-cable-row":1,"machine-seated-calf-raise":1,"machine-shoulder-press":1,"machine-tricep-extension":1,"machine-underhand-row":1,"man-maker":1,"mclimbers":1,"meadows-row":1,"medicine-ball-throw":1,"mountain-climber":1,"muscle-up":1,"narrow-pulldown":1,"neck-curl":1,"neck-extension":1,"neutral-grip-dumbbell-bench-press":1,"neutral-grip-lat-pulldown":1,"neutral-grip-pull-up":1,"nordic-hamstring-curl":1,"ohp":1,"open-book-rotation":1,"overhead-db-ext":1,"overhead-hold-with-load":1,"pallof-press":1,"parallel-bar-support-hold":1,"pause-squat":1,"pec-deck":1,"pendlay-row":1,"pendulum-squat-v-squat":1,"pike-push-up":1,"pilates-mermaid":1,"pistol-squat":1,"plank":1,"plate-forward-lunge":1,"plate-front-raise":1,"plate-pinch":1,"plyometric-kettlebell-push-up":1,"plyometric-push-up-test":1,"pogo-hops":1,"power-clean-no-overhead-press":1,"preacher-curl":1,"press-sit-up":1,"prone-press-up-spinal-extension":1,"prying-goblet-squat":1,"pull-up":1,"pull-ups":1,"push-jerk":1,"push-up":1,"push-up-plus":1,"quadruped-bent-knee-hip-extension":1,"quadruped-thoracic-rotation":1,"rdl":1,"rear-delt-fly":1,"reverse-crunch":1,"reverse-grip-barbell-bench-press":1,"reverse-grip-barbell-curl":1,"reverse-grip-incline-push-up":1,"reverse-grip-tricep-pushdown":1,"reverse-hack-squat":1,"reverse-hyperextension":1,"reverse-pec-deck":1,"rkc-plank":1,"roman-chair-45-degree-side-bend":1,"romanian-deadlift-hamstring-sweeps":1,"rope-pushdown":1,"rowing-intervals":1,"rowing-sprint":1,"running-cooldown":1,"running-intervals":1,"russian-twist":1,"scapular-pull-up":1,"seal-row":1,"seated-ankle-circles":1,"seated-barbell-military-press":1,"seated-cable-row":1,"seated-calf":1,"seated-chin-tuck-neck-retraction":1,"seated-hip-rotation-range-test":1,"seated-lateral-neck-flexion-hold":1,"seated-leg-curl":1,"seated-pelvic-tilt-anterior-posterior":1,"seated-shoulder-rolls-scapular-retraction":1,"seated-thoracic-extension-chest-opener":1,"seated-wrist-extensor-stretch":1,"seated-wrist-flexor-stretch":1,"selectorized-overhead-press-machine":1,"selectorized-torso-rotation-machine":1,"shadow-boxing":1,"shrug":1,"side-plank-lateral-raise":1,"single-arm-cable-fly":1,"single-arm-dumbbell-overhead-press":1,"single-arm-dumbbell-snatch":1,"single-arm-incline-lateral-raise":1,"single-arm-kettlebell-military-press-to-side":1,"single-arm-landmine-press":1,"single-arm-landmine-row":1,"single-arm-lat-pulldown":1,"single-arm-overhead-cable-extension":1,"single-arm-tri-ext":1,"single-arm-tricep-extension":1,"single-calf":1,"single-leg-balance":1,"single-leg-balance-reach":1,"single-leg-barbell-squat-low-box":1,"single-leg-bound":1,"single-leg-dumbbell-romanian-deadlift":1,"single-leg-dumbbell-romanian-deadlift-deficit":1,"single-leg-glute-bridge":1,"single-leg-hip-thrust":1,"single-leg-hop":1,"single-leg-press":1,"single-leg-slider-leg-curl":1,"single-leg-standing-calf-raise":1,"single-leg-step-down":1,"single-legged-romanian-deadlifts":1,"sissy-squat":1,"sit-up":1,"skater-bound":1,"ski-erg":1,"skullcrusher":1,"sled-pull":1,"sled-push-pull":1,"slider-adductor-slide":1,"smith-machine-bench-press":1,"smith-machine-bent-over-row":1,"smith-machine-bulgarian-split-squat":1,"smith-machine-calf-raise":1,"smith-machine-close-grip-bench-press":1,"smith-machine-decline-bench-press":1,"smith-machine-front-squat":1,"smith-machine-incline-bench-press":1,"smith-machine-seated-overhead-press":1,"smith-machine-single-arm-shoulder-press-seated-side-on":1,"smith-machine-squat":1,"smith-machine-standing-shrugs":1,"smith-machine-sumo-romanian-deadlift":1,"snap-down-landing":1,"snatch-grip-deadlift":1,"snatch-grip-high-pull":1,"snatch-pull":1,"spider-curl":1,"spiderman-stretch":1,"split-jerk":1,"split-squat-isometric-hold":1,"squat-thrusts":1,"squat-to-calf-raise":1,"st-chest":1,"st-hamstring":1,"st-hipflexor":1,"stability-ball-feet-elevated-push-up":1,"stability-ball-leg-curl":1,"stair-climber":1,"standing-alternating-dumbbell-overhead-press":1,"standing-calf":1,"standing-calf-raise-machine":1,"standing-calf-raise-machine-shrug":1,"standing-dumbbell-overhead-press":1,"standing-high-to-low-cable-chop":1,"standing-neutral-grip-dumbbell-overhead-press":1,"standing-wall-shoulder-opening-stretch":1,"steady-state-ride":1,"steady-state-rowing-machine":1,"step-up-with-knee-drive":1,"straight-arm-lat-pulldown":1,"straight-arm-pulldown":1,"straight-bar-bench-mid-row":1,"sumo-deadlift":1,"superman":1,"supermans":1,"supine-overhead-shoulder-flexion-test":1,"suspension-assisted-hip-hinge":1,"suspension-assisted-jump-squat":1,"suspension-assisted-lateral-lunge":1,"suspension-assisted-reverse-lunge":1,"suspension-assisted-single-leg-hinge":1,"suspension-assisted-single-leg-squat":1,"suspension-atomic-push-up":1,"suspension-biceps-curl":1,"suspension-burpee":1,"suspension-chest-fly":1,"suspension-chest-press":1,"suspension-chest-stretch":1,"suspension-clock-press":1,"suspension-crossing-balance-lunge":1,"suspension-face-pull":1,"suspension-feet-elevated-push-up":1,"suspension-half-kneeling-hip-flexor-stretch":1,"suspension-hamstring-curl":1,"suspension-hamstring-stretch":1,"suspension-high-plank":1,"suspension-hip-press":1,"suspension-i-raise":1,"suspension-inverted-biceps-curl":1,"suspension-inverted-shoulder-press":1,"suspension-knee-tuck":1,"suspension-kneeling-rollout":1,"suspension-kneeling-triceps-extension":1,"suspension-lunge":1,"suspension-mountain-climber":1,"suspension-pike":1,"suspension-power-pull":1,"suspension-resisted-rotation":1,"suspension-reverse-biceps-curl":1,"suspension-row":1,"suspension-shoulder-scarecrow":1,"suspension-side-plank":1,"suspension-single-arm-biceps-curl":1,"suspension-single-arm-chest-press":1,"suspension-single-arm-row":1,"suspension-single-leg-chest-press":1,"suspension-split-fly":1,"suspension-sprinter-start":1,"suspension-squat":1,"suspension-squat-row":1,"suspension-standing-triceps-extension":1,"suspension-t-fly":1,"suspension-w-fly":1,"suspension-y-raise":1,"swim-kick-drill":1,"swim-pull-drill":1,"swim-sprint-intervals":1,"tate-press":1,"tbar-row":1,"tempo-run":1,"thomas-test-hip-extension":1,"thoracic-extension-over-foam-roller":1,"tibialis-raise":1,"timed-side-hop-test":1,"toes-to-bar":1,"towel-doorframe-row":1,"towel-hang":1,"towel-isometric-curls":1,"towel-slide-leg-curl":1,"trail-run":1,"trap-bar-carry":1,"trap-bar-deadlift":1,"trap-bar-shrug":1,"treadmill-run":1,"tuck-jump":1,"two-arm-kettlebell-military-press":1,"underhand-barbell-row":1,"upright-stationary-bike":1,"v-up":1,"versaclimber":1,"vertical-jump":1,"walking-knee-hugs":1,"walking-lunge":1,"walking-lunge-with-twist":1,"wall-ball":1,"wall-sit":1,"weighted-parallel-bar-straight-leg-raise":1,"weighted-pull-ups":1,"wide-grip-barbell-bench-press":1,"wide-grip-barbell-curl":1,"wide-grip-lat-pulldown":1,"wide-grip-pull-up":1,"wide-incline-push-up":1,"wide-push-up":1,"worlds-greatest-stretch":1,"wrist-roller":1,"yates-row":1,"z-press":1,"zercher-squat":1,"zottman-curl":1};
 /* ---------- muscle map (inline vector anatomy, works offline) ---------- */
 const MM={
@@ -1960,6 +2011,14 @@ const iso=t=>'\u2066'+t+'\u2069';
 const kg=n=>{const v=Math.round(Number(n||0)*10)/10;return (v%1===0?String(v):v.toFixed(1))};
 function timeOpts(cur){let o='';for(let h=0;h<24;h++)for(const m of['00','30']){const v=String(h).padStart(2,'0')+':'+m;o+=`<option value="${v}"${cur===v?' selected':''}>${v}</option>`}return o}
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2100)}
+function clearToast(){const t=document.getElementById('toast'); if(t&&t.classList.contains('on')){t.classList.remove('on');clearTimeout(t._t)}}
+/* every tap and every back gesture starts from a clean slate: if the action that follows shows a
+   message it sets its own, and if it does not, the old one cannot linger and describe it wrongly */
+try{
+  document.addEventListener('click',()=>{clearToast()},true);
+  window.addEventListener('popstate',()=>{clearToast()},true);
+  window.addEventListener('hashchange',()=>{clearToast()},true);
+}catch(e){}
 function haptic(ms=12){try{if(typeof S!=='undefined'&&S.haptics===false)return;navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 
 /* ---------- icons ---------- */
@@ -2400,11 +2459,15 @@ function renderProgress(){
   const t=document.querySelector('#tab-account'); if(!t)return;
   const old=document.querySelector('#progCard'); if(old)old.remove();
   const en=LANG==='en', P=progData();
-  const last=P.w.length?P.w[P.w.length-1]:null;
-  const prev=P.w.length>1?P.w[P.w.length-2]:null;
+  /* one weight store: the same S.weights the BMI, the profile and the Progress screen read, so the
+     number he types in the sheet is the number this card shows */
+  const wl=(S.weights||[]).slice().sort((a,b)=>a.d<b.d?-1:1);
+  const last=wl.length?wl[wl.length-1]:null;
+  const prev=wl.length>1?wl[wl.length-2]:null;
   const diff=(last&&prev)?Math.round((last.kg-prev.kg)*10)/10:null;
-  const rows=P.w.slice(-6).reverse().map(x=>`<div class="row" style="justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)">
-      <span class="tiny mut">${new Date(x.ts).toLocaleDateString(en?'en-GB':'ar-EG',{day:'2-digit',month:'short'})}</span>
+  const dLabel=d=>{ try{ const p=String(d||'').split('-'); return new Date(+p[0],(+p[1]||1)-1,+p[2]||1).toLocaleDateString(en?'en-GB':'ar-EG',{day:'2-digit',month:'short'}) }catch(e){ return d||'' } };
+  const rows=wl.slice(-6).reverse().map(x=>`<div class="row" style="justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)">
+      <span class="tiny mut">${dLabel(x.d)}</span>
       <span class="num" style="font-weight:700">${x.kg} kg</span></div>`).join('');
   const photos=P.photos.slice(0,6).map(p=>`<span style="position:relative;display:block"><img src="${p.data}" style="width:64px;height:64px;object-fit:cover;border-radius:10px;display:block">
       <button data-delph="${p.id||''}" style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:none;background:#1b2233;color:#fff;font-size:12px;line-height:1">×</button></span>`).join('');
@@ -2436,20 +2499,7 @@ function renderProgress(){
     </div>`;
   t.appendChild(el);
   const redo=()=>{save();renderProgress()};
-  el.querySelector('#progW').onclick=()=>{
-    const b=openSheet(en?'Log your weight':'سجّل وزنك',`
-      <div class="card tight" style="margin:0">
-        <div class="tiny mut" style="margin-bottom:8px">${en?'Same time of day, before food, gives the cleanest trend.':'نفس الوقت من اليوم، قبل الأكل، بيطلع أنضف رقم.'}</div>
-        <input id="progIn" class="inp" inputmode="decimal" placeholder="kg" value="${last?last.kg:''}" style="font-size:22px;text-align:center">
-      </div>
-      <button class="btn wide go" id="progOk" style="margin-top:12px">${en?'Save':'احفظ'}</button>`);
-    b.querySelector('#progOk').onclick=()=>{
-      const v=progKg(b.querySelector('#progIn').value);
-      if(v===null){toast(en?'Enter a weight':'اكتب الوزن');return}
-      P.w.push({ts:Date.now(),kg:v}); closeSheet(); redo();
-      toast(en?'Weight saved':'الوزن اتسجل');
-    };
-  };
+  el.querySelector('#progW').onclick=()=>{updateWeight()};
   el.querySelector('#progP').onclick=()=>el.querySelector('#progFile').click();
   el.querySelector('#progFile').onchange=(ev)=>{
     const f=ev.target.files&&ev.target.files[0]; if(!f)return;
@@ -2581,6 +2631,7 @@ function renderRoutines(){
   $$('[data-cstart]',t).forEach(b=>b.onclick=e=>{e.stopPropagation();startSession('c:'+b.dataset.cstart)});
   $$('[data-ppick]',t).forEach(b=>b.onclick=e=>{e.stopPropagation();openProgram(b.dataset.ppick)});
   const sp2=$('#stopProg',t); if(sp2)sp2.onclick=stopProg;
+  $$('[data-stop-prog]',t).forEach(b=>b.onclick=e=>{e.stopPropagation();stopProg()});
   const os1=$('#openSched',t); if(os1)os1.onclick=()=>openSchedule();
   const os2=$('#openSched2',t); if(os2)os2.onclick=()=>openSchedule();
   $$('[data-env]',t).forEach(b=>b.onclick=e=>{e.stopPropagation();setEnv(b.dataset.env)});
@@ -2588,7 +2639,7 @@ function renderRoutines(){
 function routinesMine(sp){
   const mine=(S.custom||[]).map(r=>r.id).filter(id=>DB.sessions[id]);
   const all=sp.sess.concat(mine.filter(id=>sp.sess.indexOf(id)<0));
-  return all.map((sid,i)=>{
+  return progBanner()+all.map((sid,i)=>{
     const s=DB.sessions[sid];
     const ord=orderOf(sid);
     const mus=[...new Set(ord.map(id=>EX[id]?EX[id].m:null).filter(Boolean))];
@@ -2747,6 +2798,22 @@ function openDayEditor(day){
   $('#dayDone',body).onclick=closeSheet;
 }
 function weekPlan(){
+  const pr=activeProg();
+  /* a running program owns the week: showing the free split beside it made the two screens disagree */
+  if(pr&&S.prog&&S.prog.id){
+    const en=LANG==='en', cur=Math.floor(Number(S.prog.day)||0);
+    const rows=pr.days.map((day,i)=>{
+      const sid='p:'+pr.id+':'+i, ord=orderOf(sid);
+      return `<div class="dayrow ${i===cur?'today':''}" data-day="${i}">
+        <div class="dn">${en?'Day':'يوم'} ${i+1}</div>
+        <div class="grow"><div style="font-size:15.5px;font-weight:700">${en?day.en:day.ar}</div>
+        <div class="tiny mut">${nEx(ord.length)} · ${en?'part of the program':'من البرنامج'}</div></div>
+        <button class="iconbtn" data-start="${sid}" style="width:34px;height:34px">${IC.play.replace('viewBox','style="width:15px;height:15px" viewBox')}</button>
+      </div>`;
+    }).join('');
+    return progBanner()+`<div class="card">${rows}</div>
+      <div class="tiny mut" style="margin:10px 4px 0;line-height:1.5">${en?'Your free week is still saved. Stop the program above to go back to it.':'أسبوعك الحر لسه محفوظ. أوقف البرنامج من فوق وترجع له.'}</div>`;
+  }
   const d=new Date().getDay();
   let rows='';
   for(let i=0;i<7;i++){
@@ -2761,7 +2828,7 @@ function weekPlan(){
       <button class="iconbtn" data-day="${day}" style="width:34px;height:34px">${IC.gear}</button>
     </div>`;
   }
-  return `<div class="card">${rows}</div>`;
+  return progBanner()+`<div class="card">${rows}</div>`;
 }
 
 /* ---------- i18n ---------- */
@@ -2882,8 +2949,8 @@ const CARDIO=[
  {id:'jumprope',eq:'bodyweight',img:'images/tf_jump-rope.jpg',ar:'نط الحبل',en:'Jump Rope',grp:'none'},
  {id:'shadowbox',img:'images/tf_shadowbox.jpg',eq:'bodyweight',ar:'ملاكمة في الهوا',en:'Shadow Boxing',grp:'none'},
  {id:'stairclimb',eq:'bodyweight',img:'images/c_stairclimb_0.jpg',ar:'طلع سلم',en:'Stair Climbing',grp:'none'},
- {id:'bandcardio',eq:'band',img:'images/tf_banded-monster-walk.jpg',ar:'كارديو بالحبل المرن',en:'Band Cardio',grp:'band',lvl:1},
- {id:'bandrun',eq:'band',ar:'جري بالحبل المرن',en:'Band Sprints',grp:'band',lvl:1},
+ {id:'bandcardio',eq:'band',img:'images/tf_band-hip-abduction.jpg',ar:'كارديو بالحبل المرن',en:'Band Cardio',grp:'band',lvl:1},
+ {id:'bandrun',eq:'band',img:'images/tf_banded-monster-walk.jpg',ar:'جري بالحبل المرن',en:'Band Sprints',grp:'band',lvl:1},
  {id:'backward-treadmill-walk',eq:'cardio',img:'images/c_backward-treadmill-walk_0.jpg',ar:'مشي لورا على المشاية',en:'Backward Treadmill Walk',grp:'mach',dist:1,lvl:1},
  {id:'assault-bike',eq:'cardio',img:'images/c_assault-bike_0.jpg',ar:'عجلة هوائية (أسولت)',en:'Assault Bike',grp:'mach',dist:1,lvl:1},
  {id:'squat-thrust',eq:'bodyweight',img:'images/tf_squat-thrusts.jpg',ar:'سكوات ثرست',en:'Squat Thrust',grp:'none'},
@@ -2950,9 +3017,10 @@ function openStretch(id){
     ${ST_FIG[id]?`<div class="stfigwrap"><img class="stfig" src="${ST_FIG[id]}" alt=""></div>`
     :ST_NOMEDIA[id]?`<div class="demowrap" style="display:flex;align-items:center;justify-content:center;padding:22px 16px;background:var(--card2);border-radius:14px;margin-bottom:6px"><div class="tiny mut" style="text-align:center;line-height:1.5">${LANG==='en'?'The 3D demo for this movement is not available yet. The steps below are the movement.':'الرسم المتحرك للحركة دي لسه مش متاح. الخطوات اللي تحت هي الحركة نفسها.'}</div></div>`
     :`<div class="card" style="padding:0;overflow:hidden">
-      ${LOOPS[id]?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||x.img}" muted loop playsinline autoplay preload="none" style="width:100%;height:auto;display:block;aspect-ratio:${LOOPS[id]?'600/338':demoAspect(id)};object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`
+      ${ovrUse(id)?`<div class="demo2" style="height:210px">${ovrTag(id)}</div>`:LOOPS[id]?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||x.img}" muted loop playsinline autoplay preload="none" style="width:100%;height:auto;display:block;aspect-ratio:${LOOPS[id]?'600/338':demoAspect(id)};object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`
         :(x.img?`<img src="${x.img}" alt="" style="width:100%;display:block">`:`<div style="display:flex;align-items:center;justify-content:center;height:170px;background:var(--card2)"><span style="width:34px;height:34px;color:#7FE6D8;display:block">${IC.play}</span></div>`)}
     </div>`}
+    ${ovrUse(id)?ovrCred():''}
     <div class="row" style="justify-content:center;gap:8px;margin:14px 0 4px">
       <div class="num" id="stClock" style="font-size:44px;font-weight:800">00:${String(x.hold||30).padStart(2,'0')}</div>
     </div>
@@ -3103,7 +3171,7 @@ function renderExercises(){
   const nameOf=x=>LANG==='en'?(x.en||x.ar):(x.ar||x.en);
   const subOf=x=>x.mus.length?x.mus.map(m=>LANG==='en'?mus(m):mAr(m)).join(' · '):(LANG==='en'?'Cardio':'كارديو');
   const row=x=>`<div class="exrow" data-lib="${x.id}">
-      <div class="tile">${x.img?`<img src="${x.img}" alt="">`:`<span style="width:26px;height:26px;color:#7FE6D8;display:block;margin:auto">${typeIcon(x.kind)}</span>`}</div>
+      <div class="tile">${x.img?`<img class="${OVR[x.id]?'ovrkeep':'stillmv'}" src="${x.img}" alt="">`:`<span style="width:26px;height:26px;color:#7FE6D8;display:block;margin:auto">${typeIcon(x.kind)}</span>`}</div>
       <div class="grow" style="min-width:0">
         <div class="nm ell">${nameOf(x)}</div>
         <div class="sub ell">${subOf(x)}</div>
@@ -3161,9 +3229,10 @@ function openCardioDetail(id){
   if(c.id==='treadmill')fields.push(en?'Incline':'الميل');
   const el=mkScreen({title:en?c.en:c.ar,body:`
     <div class="card" style="padding:0;overflow:hidden;margin-bottom:12px">
-      ${loop?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||c.img}" muted loop playsinline autoplay preload="none" style="width:100%;display:block;aspect-ratio:${LOOPS[id]?'600/338':demoAspect(id)};object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`
-        :`<div class="demo2" style="height:210px"><img class="f1" src="${c.img}" alt="">${has2(c)?`<img class="f2" src="${img2(c)}" alt="">`:''}</div>`}
+      ${ovrUse(id)?`<div class="demo2" style="height:210px">${ovrTag(id)}</div>`:loop?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||c.img}" muted loop playsinline autoplay preload="none" style="width:100%;display:block;aspect-ratio:${LOOPS[id]?'600/338':demoAspect(id)};object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`
+        :`<div class="demo2" style="height:210px"><img class="f1 stillmv" src="${c.img}" alt="">${has2(c)?`<img class="f2" src="${img2(c)}" alt="">`:''}</div>`}
     </div>
+    ${ovrUse(id)?ovrCred():''}
     <div class="tiny mut" style="margin:0 2px 10px">${grpLabel(c.grp)} · ${en?c.ar:c.en}</div>
     <div class="sec"><h2>${en?'How to log it':'إزاي تسجله'}</h2></div>
     <div class="card">${fields.map((f,i)=>`<div class="row" style="gap:10px;padding:8px 0;align-items:flex-start;border-top:${i?'1px solid var(--line)':'none'}">
@@ -3886,9 +3955,9 @@ function renderAccount(){
        <span style="width:20px;height:20px;flex:0 0 auto;color:#45DFC7;display:block">${IC.plus}</span>
        <span class="grow" style="min-width:0">
          <span style="display:block;font-size:15px;font-weight:800">${LANG==='en'?'Weight':'الوزن'}</span>
-         <span class="tiny mut num" style="display:block;line-height:1.4">${p.weight?((LANG==='en'?'Current: ':'الحالي: ')+kg(p.weight)+' '+(LANG==='en'?'kg':'كجم')):(LANG==='en'?'Not saved yet':'لسه متسجلش')}</span>
+         <span class="tiny mut num" style="display:block;line-height:1.4">${curWeightKg()?((LANG==='en'?'Current: ':'الحالي: ')+kg(curWeightKg())+' '+(LANG==='en'?'kg':'كجم')):(LANG==='en'?'Not saved yet':'لسه متسجلش')}</span>
        </span>
-       <span style="font-size:14px;font-weight:800;color:var(--blue2);flex:0 0 auto">${p.weight?(LANG==='en'?'Change':'غيّر'):(LANG==='en'?'Add weight':'ضيف وزن')}</span>
+       <span style="font-size:14px;font-weight:800;color:var(--blue2);flex:0 0 auto">${curWeightKg()?(LANG==='en'?'Change':'غيّر'):(LANG==='en'?'Add weight':'ضيف وزن')}</span>
        <span style="width:16px;height:16px;flex:0 0 auto;color:var(--mu2);transform:scaleX(-1);display:block">${IC.back}</span>
      </button>
      ${(()=>{const pl=GOAL_PLANS[goalKey(p.goal)];if(!pl)return '';
@@ -4125,7 +4194,11 @@ function progDaySession(){
   return {pr:p,idx:idx,day:day,sid:'p:'+p.id+':'+idx};
 }
 function startProg(pid){
-  S.prog={id:pid,week:1,day:0,started:new Date().toISOString()};
+  /* S.prog carries the program AND the weigh-in/photo store, so starting a program must not wipe
+     the records that live in the same object */
+  const old=S.prog||{};
+  S.prog={id:pid,week:1,day:0,started:new Date().toISOString(),
+    w:old.w||[],photos:old.photos||[],fri:old.fri!==false};
   save();toast(LANG==='en'?'Program started':'البرنامج بدأ');
   renderTab(curTab);
 }
@@ -4135,7 +4208,25 @@ function advanceProg(){
   if(S.prog.day>=p.days.length){S.prog.day=0;S.prog.week=Math.min(p.weeks||8,(S.prog.week||1)+1)}
   save();
 }
-function stopProg(){S.prog=null;save();renderTab(curTab)}
+function stopProg(){
+  const old=S.prog||{};
+  S.prog={w:old.w||[],photos:old.photos||[],fri:old.fri!==false};
+  save();toast(LANG==='en'?'Program stopped':'البرنامج وقف');renderTab(curTab);
+}
+function progBanner(){
+  const p=activeProg(); if(!p||!S.prog||!S.prog.id)return '';
+  const en=LANG==='en';
+  return `<div class="card" style="margin-bottom:12px;border-color:rgba(18,194,168,.35);background:linear-gradient(160deg,rgba(18,194,168,.14),rgba(21,26,40,.9))">
+    <div class="row" style="justify-content:space-between;gap:10px;align-items:flex-start">
+      <div style="min-width:0">
+        <div class="tiny" style="color:var(--blue2);font-weight:800;letter-spacing:.4px">${en?'PROGRAM RUNNING':'برنامج شغال'}</div>
+        <div style="font-size:17px;font-weight:800;margin-top:3px">${en?p.en:p.ar}</div>
+        <div class="tiny mut" style="margin-top:4px">${en?'Week':'أسبوع'} ${S.prog.week||1} · ${en?'Day':'يوم'} ${(S.prog.day||0)+1} / ${p.days.length} · ${en?'it sets your workouts':'هو اللي بيحدد تمرينك'}</div>
+      </div>
+      <button class="btn sm soft" data-stop-prog="1" style="flex:0 0 auto">${en?'Stop':'أوقف'}</button>
+    </div>
+  </div>`;
+}
 
 function collView(){
   const keys=(typeof COLL!=='undefined')?Object.keys(COLL):[];
@@ -4237,8 +4328,11 @@ function mkScreen({title,body,foot,onBack}){
 /* ---------- sheet ---------- */
 function openSheet(title,body){
   if(!$('#sheet').classList.contains('on')) navPush();
-  $('#sheetHead').innerHTML=`<div style="font-size:17px;font-weight:800">${title}</div>
+  const st=(title==null?'':String(title)).trim();
+  $('#sheetHead').innerHTML=`<div style="font-size:17px;font-weight:800">${st}</div>
     <button class="iconbtn" id="sheetClose" style="width:34px;height:34px">${IC.close}</button>`;
+  $('#sheetHead').style.minHeight=st?'':'0';
+  $('#sheetHead').style.paddingTop=st?'':'6px';
   $('#sheetBody').innerHTML=body;
   $('#sheet').classList.add('on');$('#scrim').classList.add('on');
   $('#sheetClose').onclick=closeSheet;
@@ -4278,23 +4372,27 @@ function mountVideo(v){
 function openMedia(id){
   const e=EX[id]; if(!e)return;
   if(LOOPS[id])loadClipChunk(id);
-  const has=!!LOOPS[id];
+  const o=OVR[id]?ovrGet(id):null;
+  const has=!!LOOPS[id]||!!o;
   const el=mkScreen({title:LANG==='en'?e.en:e.ar, body:`
     <div class="mstage">
-      ${has?`<video class="mvideo" muted loop playsinline webkit-playsinline autoplay preload="none" poster="${picUrl(e)}"></video>`
+      ${o?(o.k==='gif'?`<img class="mimg" src="${ovrUrl(o)}" alt="">`:`<video class="mvideo" src="${ovrUrl(o)}" muted loop playsinline webkit-playsinline autoplay preload="metadata"></video>`):has?`<video class="mvideo" muted loop playsinline webkit-playsinline autoplay preload="none" poster="${picUrl(e)}"></video>`
            :`<img class="mimg" src="${picUrl(e)}" alt="">`}
     </div>
+    ${o?ovrCred():''}
     <div class="mhint">${has?(LANG==='en'?'Looping animation':'\u0623\u0646\u064a\u0645\u064a\u0634\u0646 \u0645\u062a\u0643\u0631\u0631'):(LANG==='en'?'Target muscles':'\u0627\u0644\u0639\u0636\u0644\u0627\u062a \u0627\u0644\u0645\u0633\u062a\u0647\u062f\u0641\u0629')}</div>`});
   const sb=el.querySelector('.sbody'); if(sb)sb.classList.add('mediabody');
   openScreen(el);
   if(has){
     const v=el.querySelector('video.mvideo');
-    const u=loopUrl(id,'v');
-    if(u){ v.src=u; const p=loopUrl(id,'p'); if(p)v.poster=p; }
-    v.muted=true; v.defaultMuted=true; v.playsInline=true;
-    v.setAttribute('playsinline',''); v.setAttribute('webkit-playsinline','');
-    const go=()=>{ try{ const pr=v.play(); if(pr&&pr.catch)pr.catch(()=>{}); }catch(err){} };
-    go(); v.addEventListener('loadeddata',go,{once:true});
+    if(v){
+      const u=o?'':loopUrl(id,'v');
+      if(u){ v.src=u; const p=loopUrl(id,'p'); if(p)v.poster=p; }
+      v.muted=true; v.defaultMuted=true; v.playsInline=true;
+      v.setAttribute('playsinline',''); v.setAttribute('webkit-playsinline','');
+      const go=()=>{ try{ const pr=v.play(); if(pr&&pr.catch)pr.catch(()=>{}); }catch(err){} };
+      go(); v.addEventListener('loadeddata',go,{once:true});
+    }
   }
 }
 /* any touch unlocks muted clip playback on phones that block autoplay.
@@ -4302,7 +4400,7 @@ function openMedia(id){
    started by a running session, so opening the app never takes audio focus from his music. */
 ['touchstart','touchend','click','keydown'].forEach(ev=>{
   document.addEventListener(ev,()=>{
-    document.querySelectorAll('video.demo,video.mvideo').forEach(v=>{
+    document.querySelectorAll('video.demo,video.mvideo,video.ovrvid').forEach(v=>{
       if(v.paused){ try{ const pr=v.play(); if(pr&&pr.catch)pr.catch(()=>{}); }catch(e){} }
     });
   },{capture:true,passive:true});
@@ -4317,6 +4415,7 @@ function demoFor(id){return DEMO_MAP[id]||null}
 function picUrl(e){if(!e)return '';const i=e.img;if(typeof i==='string'&&i&&i.indexOf('data:')!==0)return i;const p=loopUrl(e.id,'p');if(p)return p;return (typeof i==='string'?i:'');}
 function hasPic(e){if(!e)return false;if(e.imgName&&typeof FH_IMG!=='undefined'&&FH_IMG[e.imgName])return true;return !!picUrl(e)&&picUrl(e).indexOf('data:')!==0}
 function demoBlock(id){
+  if(ovrUse(id))return null;
   const cid=demoFor(id);
   const en=LANG==='en';
   /* demo.html is not shipped, so that embed only ever painted an empty 340px box.
@@ -4381,14 +4480,15 @@ function openExercise(id){
       </div>
       ${EX_FIG[id]?`<div class="stfigwrap"><img class="stfig" src="${EX_FIG[id]}" alt=""></div>`
       :(demoBlock(id)||`<div class="demowrap" data-openmedia="${id}">
-        ${LOOPS[id]?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||e.img}" muted loop playsinline webkit-playsinline autoplay preload="none"></video>`
-        :`<div class="demo2"><img class="f1" src="${picUrl(e)}" alt=""><img class="f2" src="${img2(e)}" alt="" onerror="this.style.display='none'"></div>`}
+        ${ovrUse(id)?`<div class="demo2">${ovrTag(id)}</div>`:LOOPS[id]?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||e.img}" muted loop playsinline webkit-playsinline autoplay preload="none"></video>`
+        :`<div class="demo2"><img class="f1 stillmv" src="${picUrl(e)}" alt=""><img class="f2" src="${img2(e)}" alt="" onerror="this.style.display='none'"></div>`}
         <span class="expand"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></span>
       </div>`)}
+      ${ovrUse(id)?ovrCred():''}
       ${LOOPS[id]?`<div class="mmwrap">${muscleMap([e.m],(e.sec||[]),{w:176})}</div>`:''}
       <div class="row" style="gap:8px;margin-top:10px">
         <button class="btn grow" id="exStart">${IC.play}<span>${LANG==='en'?'Start Workout':'ابدأ التمرين'}</span></button>
-        ${(hasPic(e)||LOOPS[id])?`<button class="btn soft" id="exAnim" style="width:46px;padding:0">${IC.play}</button>`:''}
+        ${(hasPic(e)||LOOPS[id]||OVR[id])?`<button class="btn soft" id="exAnim" style="width:46px;padding:0">${IC.play}</button>`:''}
       </div>
     </div>
 
@@ -4682,7 +4782,7 @@ function openMove(id){
   const el=mkScreen({title:nmv,body:`
     ${WU_FIG[id]?`<div class="stfigwrap"><img class="stfig" src="${WU_FIG[id]}" alt=""></div>`
     :`<div class="card" style="padding:0;overflow:hidden">
-      ${LOOPS[id]?`<video class="demo" data-loop="${id}" muted loop playsinline autoplay preload="none" style="width:100%;aspect-ratio:${LOOPS[id]?'600/338':demoAspect(id)};object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`:`<img src="${(EX[id]||{}).img||''}" alt="" style="width:100%">`}
+      ${ovrUse(id)?`<div class="demo2" style="height:210px">${ovrTag(id)}</div>`:LOOPS[id]?`<video class="demo" data-loop="${id}" muted loop playsinline autoplay preload="none" style="width:100%;aspect-ratio:${LOOPS[id]?'600/338':demoAspect(id)};object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`:`<img src="${(EX[id]||{}).img||''}" alt="" style="width:100%">`}
     </div>`}
     <div class="tiny mut" style="margin-top:12px;line-height:1.6">${LANG==='en'?'Move slowly through the whole range, keep breathing, and do not rush it.':'تحرك بهدوء على المدى كله، واتنفس، ومتستعجلش.'}</div>`,
     foot:`<button class="btn wide" id="mvDone">${LANG==='en'?'Done':'تمام'}</button>`});
@@ -5041,8 +5141,8 @@ function paintHero(){
   box.dataset.id=cur.id;
   const e=EX[cur.id]||{img:''};
   box.innerHTML=`<div class="demowrap rhero" data-openmedia="${cur.id}">
-      ${LOOPS[cur.id]?`<video class="demo" data-loop="${cur.id}" poster="${loopUrl(cur.id,'p')||e.img}" muted loop playsinline webkit-playsinline autoplay preload="none"></video>`
-      :`<div class="demo2"><img class="f1" src="${picUrl(e)}" alt=""><img class="f2" src="${img2(e)}" alt="" onerror="this.style.display='none'"></div>`}
+      ${ovrUse(cur.id)?`<div class="demo2" style="height:100%">${ovrTag(cur.id)}</div>`:LOOPS[cur.id]?`<video class="demo" data-loop="${cur.id}" poster="${loopUrl(cur.id,'p')||e.img}" muted loop playsinline webkit-playsinline autoplay preload="none"></video>`
+      :`<div class="demo2"><img class="f1 stillmv" src="${picUrl(e)}" alt=""><img class="f2" src="${img2(e)}" alt="" onerror="this.style.display='none'"></div>`}
       <span class="expand"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></span>
     </div>`;
   const dw=box.querySelector('[data-openmedia]'); if(dw)dw.onclick=()=>openMedia(cur.id);
@@ -5836,7 +5936,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v125';
+const BUILD='fh-v129';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -5909,6 +6009,11 @@ function openLicences(){
       <div style="font-size:15px;font-weight:800;margin-bottom:6px">Open Muscle Map</div>
       <div class="tiny mut" style="line-height:1.6">${en?'The muscle map on the Recovery screen. MIT licence.':'خريطة العضلات في شاشة الاستشفاء. رخصة MIT.'}</div>
       <div class="tiny mut" style="margin-top:6px" data-nol10n>github.com/PerspicaciousGuy/Open-Muscle-Map</div>
+    </div>
+    <div class="card tight" style="margin:0 0 12px">
+      <div style="font-size:15px;font-weight:800;margin-bottom:6px">Exercise animation GIFs</div>
+      <div class="tiny mut" style="line-height:1.6" data-nol10n>&copy; Gym visual &mdash; <a href="https://gymvisual.com/" target="_blank" rel="noopener">https://gymvisual.com/</a></div>
+      <div class="tiny mut" style="line-height:1.6;margin-top:4px">${en?'The animated exercise pictures, from the public exercises-dataset. Shown at 180x180 with the credit above.':'الصور المتحركة للتمارين، من مجموعة exercises-dataset العامة. معروضة بمقاس 180x180 مع ذكر المصدر أعلاه.'}</div>
     </div>
     <div class="card tight" style="margin:0">
       <div class="tiny mut" style="line-height:1.6">${en?'Full licence texts travel with the app as LICENSE-talktofit.txt, LICENSE-gym3d.txt and LICENSE-musclemap.txt.':'نصوص التراخيص كاملة مرفقة مع التطبيق في ملفات LICENSE.'}</div>
@@ -6277,8 +6382,14 @@ function setWeight(v,date){
   save();
   return true;
 }
+function curWeightKg(){
+  const p=S.profile||{};
+  if(p.weight)return p.weight;
+  const wl=(S.weights||[]).slice().sort((a,b)=>a.d<b.d?-1:1);
+  return wl.length?wl[wl.length-1].kg:'';
+}
 function updateWeight(){
-  const p=S.profile, en=LANG==='en';
+  const p=S.profile, en=LANG==='en', cur=curWeightKg();
   /* BMI needs a height as well, so when it is missing the height is asked for in this same sheet
      instead of sending him to the profile form, where there is no weight field at all */
   const needH=!p.height;
@@ -6288,9 +6399,9 @@ function updateWeight(){
       <input class="inp num" id="hIn" inputmode="numeric" placeholder="${en?'height':'الطول'}" value="" style="font-size:20px;height:52px">
       <span class="mut" style="flex:0 0 auto;white-space:nowrap">${en?'cm':'سم'}</span>
     </div>`:''}
-    <div class="tiny mut" style="margin-bottom:10px">${p.weight?(en?'Current weight: '+kg(p.weight)+' kg':'الوزن الحالي: '+kg(p.weight)+' كجم'):(en?'No weight saved yet':'لسه مفيش وزن محفوظ')}</div>
+    <div class="tiny mut" style="margin-bottom:10px">${cur?(en?'Current weight: '+kg(cur)+' kg':'الوزن الحالي: '+kg(cur)+' كجم'):(en?'No weight saved yet':'لسه مفيش وزن محفوظ')}</div>
     <div class="row" style="gap:10px;align-items:center">
-      <input class="inp num" id="wIn" inputmode="decimal" placeholder="${en?'weight':'الوزن'}" value="${p.weight?kg(p.weight):''}" style="font-size:24px;height:56px">
+      <input class="inp num" id="wIn" inputmode="decimal" placeholder="${en?'weight':'الوزن'}" value="${cur?kg(cur):''}" style="font-size:24px;height:56px">
       <span class="mut" style="flex:0 0 auto;white-space:nowrap">${en?'kg':'كجم'}</span>
     </div>
     <div class="tiny" id="wErr" style="display:none;color:#FF6C86;margin-top:9px;font-weight:700;line-height:1.4"></div>
@@ -6552,7 +6663,10 @@ function showOnboarding(){
     el.innerHTML=`<div class="fe-in">
       <div class="fe-top">
         <div class="fe-brand"><span class="fe-dot">FH</span><span>${l?'fitness habit':'فيتنس هابيت'}</span></div>
-        <button class="fe-pill" id="feLang">${l?'AR':'EN'}</button>
+        <div style="display:flex;align-items:center;gap:8px">
+          <button class="fe-pill" id="feLang">${l?'AR':'EN'}</button>
+          <button class="fe-pill" id="feClose" aria-label="${l?'Close':'اقفل'}" style="width:38px;padding:0;font-size:17px;line-height:1">✕</button>
+        </div>
       </div>
       <h1>${l?'Build your plan':'ابنِ خطتك'}</h1>
       <div class="fe-sub">${l?'Takes 30 seconds. No login. No email.':'٣٠ ثانية. من غير تسجيل ولا إيميل.'}</div>
@@ -6618,6 +6732,7 @@ function showOnboarding(){
     ['feName','feAge','feH','feW'].forEach(id=>{const n=$('#'+id,el); if(!n)return; n.oninput=()=>{
       st.name=$('#feName',el).value; st.age=$('#feAge',el).value; st.height=$('#feH',el).value; st.weight=$('#feW',el).value;};});
     $('#feSkip',el).onclick=()=>{el.remove();try{go('workout')}catch(e){}};
+    const fc=$('#feClose',el); if(fc)fc.onclick=()=>{el.remove();try{go('workout')}catch(e){}};
     $('#feGo',el).onclick=async()=>{
       const l2=L();
       if(!st.goal){toast(l2?'Pick a goal first':'اختار هدف الأول');return}
@@ -8462,10 +8577,77 @@ function ensureNoEquipPull(){
     if(typeof CARDIO!=='undefined'&&Array.isArray(CARDIO))CARDIO.forEach(c=>{if(c&&c.id===id)animApply(c,id)});
   });
 }
+function prefetchChunks(){
+  /* offline completeness: only the first chunk is in the precache, so the rest are pulled down in
+     the background after the app is usable - one at a time, only what is not already cached, and
+     never on a metered connection. The page has to be under the worker's control or the fetches are
+     not stored, so the loop waits for that instead of guessing a delay. */
+  try{
+    if(!('caches' in window)||!navigator.serviceWorker)return;
+    if(navigator.connection&&navigator.connection.saveData)return;
+    /* the chunk list lives in media.bundle.js, which may still be parsing when init runs */
+    let i=0, waits=0, lookups=0;
+    const names=()=>Object.keys(window.CLIP_VER||{});
+    const step=async()=>{
+      const list=names();
+      if(!list.length){
+        if(++lookups>40)return;
+        setTimeout(step,500);
+        return;
+      }
+      if(i>=list.length||!navigator.onLine)return;
+      if(!navigator.serviceWorker.controller){
+        if(++waits>20)return;
+        setTimeout(step,600);
+        return;
+      }
+      const n=list[i++];
+      const u=n+'.js?v='+((window.CLIP_VER&&window.CLIP_VER[n])||BUILD);
+      try{ const hit=await caches.match(u); if(!hit) await fetch(u,{cache:'default'}); }catch(e){}
+      setTimeout(step,900);
+    };
+    setTimeout(step,2500);
+  }catch(e){}
+}
+const DUP_MERGE={'jump-rope':'jumprope','incline-treadmill-walk':'briskwalk','stair-climber':'stairclimber','ski-erg':'skierg','shadow-boxing':'shadowbox'};
+function applyMerges(){
+  try{
+    window.ALIAS=window.ALIAS||{};
+    /* band-press has its own seated clip; the old alias sent it to the standing overhead press */
+    if(window.ALIAS['band-press'])delete window.ALIAS['band-press'];
+    /* v129: the manifest's alias-existing-clip rows - the same movement is already in the 3D catalogue */
+    const ALIAS_3D={'bulgarian-split':'bulgarian-split-squat','db-hip-thrust':'barbell-hip-thrust','prone-ytw':'prone-y-t-raises','hip-switch-90-90':'90-90-hip-switches','single-leg-vertical-jump':'vertical-jump','clamshell':'banded-clamshell','jumping-jack-toe-touch':'jumping-jack','tightrope-walk':'heel-and-toe-walks','jog':'long-run','stairclimb':'stair-climber','squat-thrust':'squat-thrusts','st-adductor':'adductor-groin-stretch'};
+    Object.keys(ALIAS_3D).forEach(id=>{
+      window.ALIAS[id]=ALIAS_3D[id];
+      if(typeof LOOPS!=='undefined'&&(LOOPS[ALIAS_3D[id]]||(window.MEDIA_B64&&window.MEDIA_B64[ALIAS_3D[id]]&&window.MEDIA_B64[ALIAS_3D[id]].v)||(window.CLIP_CHUNK&&window.CLIP_CHUNK[ALIAS_3D[id]])))LOOPS[id]=1;
+    });
+    Object.keys(DUP_MERGE).forEach(drop=>{
+      const keep=DUP_MERGE[drop];
+      /* the survivor is the cardio card: it keeps the cardio log flow, and it now plays the clip */
+      if(typeof LOOPS!=='undefined'&&LOOPS[drop])LOOPS[keep]=1;
+      window.ALIAS[keep]=drop;
+    });
+    /* the catalogue twins leave the library, and anything that pointed at them points at the survivor */
+    try{ DB.exercises=DB.exercises.filter(e=>!DUP_MERGE[e.id]); }catch(e){}
+    Object.keys(DUP_MERGE).forEach(d=>{ try{ delete EX[d] }catch(e){} });
+    try{
+      Object.keys(DB.sessions||{}).forEach(sid=>{
+        const s=DB.sessions[sid];
+        if(s&&Array.isArray(s.ex))s.ex=s.ex.filter(x=>x&&!DUP_MERGE[x.id]);
+      });
+      if(S.sched&&S.sched.order)Object.keys(S.sched.order).forEach(k=>{
+        if(Array.isArray(S.sched.order[k]))S.sched.order[k]=S.sched.order[k].filter(id=>!DUP_MERGE[id]);
+      });
+    }catch(e){}
+  }catch(e){}
+}
 function init(){
   try{history.pushState({fh:0},'')}catch(e){}
   registerPlans();
   registerCustom();
+  applyMerges();
+  /* media.bundle.js may land after init and replace window.ALIAS: run the merge again once it is there */
+  try{ setTimeout(applyMerges,1200); setTimeout(applyMerges,3000); }catch(e){}
   aiLoad();
   try{(S.customEx||[]).forEach(e=>{if(e&&e.id&&!EX[e.id]){DB.exercises.push(e);EX[e.id]=e}})}catch(e){}
   ensureNoEquipPull();
@@ -8514,6 +8696,7 @@ function init(){
       }
     }catch(e){}
   }
+  try{ prefetchChunks() }catch(e){}
   try{ if(SYNC.loadCfg()) SYNC.boot().then(ok=>{ if(ok) SYNC.pull() }) }catch(e){}
 }
 function resumeRunner(){
