@@ -2,8 +2,9 @@
    Rule: the page always comes from the network when there is one, so a new upload shows up on the
    next open. The cache is only a fallback for being offline, and for assets whose URL carries the
    version. Installing must never be able to fail, so nothing big is fetched during install. */
-const C='fh-v114';
-const CORE=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
+const C='fh-v121';
+const CORE=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png',
+  './images.bundle.js?v=111cfe6c30d87858421c816ef33fe202','./media.bundle.js?v=82981040e3253b697da9d81a9f57d980'];
 
 self.addEventListener('install',e=>{
   e.waitUntil((async()=>{
@@ -30,16 +31,17 @@ self.addEventListener('fetch',e=>{
   let url; try{ url=new URL(req.url); }catch(err){ return }
   if(url.origin!==self.location.origin) return;
 
-  /* the document: network first, cache only when the network is gone */
+  /* the document: from the cache at once when it is there, refreshed in the background, so a
+     second open transfers almost nothing. The refresh means a new upload shows on the next open. */
   if(req.mode==='navigate'){
     e.respondWith((async()=>{
-      try{
-        const res=await fetch(req.url,{cache:'no-store',credentials:'same-origin'});
-        if(res&&res.ok) keep(req,res.clone());
-        return res;
-      }catch(err){
-        return (await caches.match(req)) || (await caches.match('./index.html')) || Response.error();
-      }
+      const hit=(await caches.match(req))||(await caches.match('./index.html'));
+      const net=fetch(req.url,{cache:'no-store',credentials:'same-origin'})
+        .then(res=>{ if(res&&res.ok) keep(req,res.clone()); return res; })
+        .catch(()=>null);
+      if(hit){ e.waitUntil(net.then(()=>{})); return hit; }
+      const res=await net;
+      return res || Response.error();
     })());
     return;
   }
