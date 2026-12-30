@@ -96,7 +96,7 @@ if(l==='en'){d.className=(d.className?d.className+' ':'')+'i18n-pending';
 /* ---------- exercise page (reference-app layout) ---------- */
 .exhero{background:#F2F4F8;border-radius:20px;padding:14px 14px 12px;margin-bottom:12px;position:relative;overflow:hidden}
 .exhero .lvl{background:#E4E8F1;color:#39405A;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:800}
-.exhero .mmwrap{display:flex;justify-content:center;padding:6px 0 2px}
+.exhero .mmwrap{display:flex;justify-content:center;padding:8px 0 6px;margin:6px 2px 2px;background:#121A27;border-radius:14px}
 .exhero .btn{background:#111726;color:#fff;border:0}
 .exhero .btn.soft{background:#E4E8F1;color:#111726}
 .iconbtn.light{background:#E4E8F1;border:0;color:#39405A;width:34px;height:34px;border-radius:11px}
@@ -780,7 +780,7 @@ body{background-attachment:fixed}
 #tab-coach #aiMsgs>.empty{margin:auto 0}
 html[dir="rtl"] #aiSend svg{transform:scaleX(-1)}
 </style>
-<script defer src="images.bundle.js?v=111cfe6c30d87858421c816ef33fe202"></script>
+<script defer src="images.bundle.js?v=111cfe6c30d87858421c816ef33fe202-2"></script>
 <script defer src="media.bundle.js?v=82981040e3253b697da9d81a9f57d980"></script>
 </head>
 <body>
@@ -2858,26 +2858,26 @@ function initLang(){
 
 /* ---------- cardio ---------- */
 const CARDIO=[
- {id:'treadmill',eq:'cardio',img:'images/c_treadmill_0.jpg',ar:'مشاية كهربائية',en:'Treadmill',grp:'mach',dist:1,lvl:1},
+ {id:'treadmill',eq:'cardio',img:'images/tf_treadmill-run.jpg',ar:'مشاية كهربائية',en:'Treadmill',grp:'mach',dist:1,lvl:1},
  {id:'bike',eq:'cardio',img:'images/tf_bike.jpg',ar:'عجلة ثابتة',en:'Stationary Bike',grp:'mach',dist:1,lvl:1},
  {id:'rower',eq:'cardio',img:'images/c_rower_0.jpg',ar:'جهاز تجديف',en:'Rowing Machine',grp:'mach',dist:1,lvl:1},
  {id:'elliptical',eq:'cardio',img:'images/tf_elliptical.jpg',ar:'إليبتيكال',en:'Elliptical',grp:'mach',dist:1,lvl:1},
- {id:'stairclimber',eq:'cardio',img:'images/c_stairclimber_0.jpg',ar:'جهاز سلم',en:'Stair Climber',grp:'mach',lvl:1},
- {id:'skierg',img:'images/tf_skierg.jpg',eq:'cardio',ar:'سكي إرج',en:'Ski Erg',grp:'mach',dist:1,lvl:1},
+ {id:'stairclimber',eq:'cardio',img:'images/tf_stair-climber.jpg',ar:'جهاز سلم',en:'Stair Climber',grp:'mach',lvl:1},
+ {id:'skierg',img:'images/tf_ski-erg.jpg',eq:'cardio',ar:'سكي إرج',en:'Ski Erg',grp:'mach',dist:1,lvl:1},
  {id:'briskwalk',eq:'cardio',ar:'مشي بميل على المشاية',en:'Incline Treadmill Walk',grp:'none',dist:1},
- {id:'jog',eq:'bodyweight',img:'images/c_jog_0.jpg',ar:'جري خفيف',en:'Jogging',grp:'none',dist:1},
+ {id:'jog',eq:'bodyweight',img:'images/tf_tempo-run.jpg',ar:'جري خفيف',en:'Jogging',grp:'none',dist:1},
  {id:'jumpingjacks',img:'images/tf_jumpingjacks.jpg',eq:'bodyweight',ar:'جاك',en:'Jumping Jacks',grp:'none'},
  {id:'highknees',img:'images/tf_highknees.jpg',eq:'bodyweight',ar:'رفع الركب',en:'High Knees',grp:'none'},
  {id:'burpees',img:'images/tf_burpees.jpg',eq:'bodyweight',ar:'بيربي',en:'Burpees',grp:'none'},
  {id:'mclimbers',eq:'bodyweight',img:'images/c_mclimbers_0.jpg',ar:'ماونتن كلايمبر',en:'Mountain Climbers',grp:'none'},
- {id:'jumprope',eq:'bodyweight',img:'images/c_jumprope_0.jpg',ar:'نط الحبل',en:'Jump Rope',grp:'none'},
+ {id:'jumprope',eq:'bodyweight',img:'images/tf_jump-rope.jpg',ar:'نط الحبل',en:'Jump Rope',grp:'none'},
  {id:'shadowbox',img:'images/tf_shadowbox.jpg',eq:'bodyweight',ar:'ملاكمة في الهوا',en:'Shadow Boxing',grp:'none'},
  {id:'stairclimb',eq:'bodyweight',img:'images/c_stairclimb_0.jpg',ar:'طلع سلم',en:'Stair Climbing',grp:'none'},
- {id:'bandcardio',eq:'band',img:'images/c_bandcardio_0.jpg',ar:'كارديو بالحبل المرن',en:'Band Cardio',grp:'band',lvl:1},
+ {id:'bandcardio',eq:'band',img:'images/tf_banded-monster-walk.jpg',ar:'كارديو بالحبل المرن',en:'Band Cardio',grp:'band',lvl:1},
  {id:'bandrun',eq:'band',ar:'جري بالحبل المرن',en:'Band Sprints',grp:'band',lvl:1},,
  {id:'backward-treadmill-walk',eq:'cardio',img:'images/c_backward-treadmill-walk_0.jpg',ar:'مشي لورا على المشاية',en:'Backward Treadmill Walk',grp:'mach',dist:1,lvl:1},
  {id:'assault-bike',eq:'cardio',img:'images/c_assault-bike_0.jpg',ar:'عجلة هوائية (أسولت)',en:'Assault Bike',grp:'mach',dist:1,lvl:1},
- {id:'squat-thrust',eq:'bodyweight',img:'images/c_squat-thrust_0.jpg',ar:'سكوات ثرست',en:'Squat Thrust',grp:'none'},
+ {id:'squat-thrust',eq:'bodyweight',img:'images/tf_squat-thrusts.jpg',ar:'سكوات ثرست',en:'Squat Thrust',grp:'none'},
  {id:'hopping-knee-drive',eq:'bodyweight',img:'images/c_hopping-knee-drive_0.jpg',ar:'نط مع رفع الركبة',en:'Hopping Knee Drive',grp:'none'},
  {id:'side-shuffle-swing',eq:'bodyweight',img:'images/c_side-shuffle-swing_0.jpg',ar:'خطوات جانبية مع تمرير الإيد',en:'Side Shuffle with Arm Swing',grp:'none'}
 ];
@@ -2942,7 +2942,7 @@ function openStretch(id){
     :ST_NOMEDIA[id]?`<div class="demowrap" style="display:flex;align-items:center;justify-content:center;padding:22px 16px;background:var(--card2);border-radius:14px;margin-bottom:6px"><div class="tiny mut" style="text-align:center;line-height:1.5">${LANG==='en'?'The 3D demo for this movement is not available yet. The steps below are the movement.':'الرسم المتحرك للحركة دي لسه مش متاح. الخطوات اللي تحت هي الحركة نفسها.'}</div></div>`
     :`<div class="card" style="padding:0;overflow:hidden">
       ${LOOPS[id]?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||x.img}" muted loop playsinline autoplay preload="none" style="width:100%;height:auto;display:block;aspect-ratio:${LOOPS[id]?'600/338':demoAspect(id)};object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`
-        :`<img src="${x.img}" alt="" style="width:100%;display:block">`}
+        :(x.img?`<img src="${x.img}" alt="" style="width:100%;display:block">`:`<div style="display:flex;align-items:center;justify-content:center;height:170px;background:var(--card2)"><span style="width:34px;height:34px;color:#7FE6D8;display:block">${IC.play}</span></div>`)}
     </div>`}
     <div class="row" style="justify-content:center;gap:8px;margin:14px 0 4px">
       <div class="num" id="stClock" style="font-size:44px;font-weight:800">00:${String(x.hold||30).padStart(2,'0')}</div>
@@ -3146,7 +3146,7 @@ function openCardioDetail(id){
   const el=mkScreen({title:en?c.en:c.ar,body:`
     <div class="card" style="padding:0;overflow:hidden;margin-bottom:12px">
       ${loop?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||c.img}" muted loop playsinline autoplay preload="none" style="width:100%;display:block;aspect-ratio:${LOOPS[id]?'600/338':demoAspect(id)};object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`
-        :`<div class="demo2" style="height:210px"><img class="f1" src="${c.img}" alt=""><img class="f2" src="${img2(c)}" alt="" onerror="this.style.display='none'"></div>`}
+        :`<div class="demo2" style="height:210px"><img class="f1" src="${c.img}" alt="">${has2(c)?`<img class="f2" src="${img2(c)}" alt="">`:''}</div>`}
     </div>
     <div class="tiny mut" style="margin:0 2px 10px">${grpLabel(c.grp)} · ${en?c.ar:c.en}</div>
     <div class="sec"><h2>${en?'How to log it':'إزاي تسجله'}</h2></div>
@@ -4529,7 +4529,7 @@ function suggestW(id){
 
 /* ---------- warm-up and cool-down stages ---------- */
 const WARMS=[
- {id:'treadmill',ar:'مشاية',en:'Walk',mins:5,imgName:'images/c_treadmill_0.jpg',
+ {id:'treadmill',ar:'مشاية',en:'Walk',mins:5,imgName:'images/tf_incline-treadmill-walk.jpg',
   steps:{ar:['5 دقايق مشي سريع','سرعة 5-6 كم/س، ميل من 0 لـ2','ده تسخين مش تمرين، متتعبش نفسك'],
          en:['5 minutes of brisk walking','Speed 5-6 km/h, incline 0-2','This is a warm-up, do not tire yourself out']}},
  {id:'stretch',ar:'حركة',en:'Dynamic',mins:5,imgName:'images/st-hamstring.jpg',
@@ -5744,7 +5744,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v121';
+const BUILD='fh-v123';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -8461,6 +8461,7 @@ function loopUrl(id,kind){
   return '';
 }
 function img2(e){const n=e.imgName||'';return FH_IMG[n.replace('_0.','_1.')]||FH_PH;}
+function has2(e){const n=(e&&e.imgName)||'';const a=n.replace('_0.','_1.');return a!==n&&!!FH_IMG[a];}
 function hydrateVideos(){
   document.querySelectorAll('video[data-loop]').forEach(v=>{
     if(v.__m)return;
@@ -8474,7 +8475,7 @@ function fhSwapImgs(){
   if(!n)return true;
   DB.exercises.forEach(e=>{ if(e.imgName&&FH_IMG[e.imgName]) e.img=FH_IMG[e.imgName]; });
   CARDIO.forEach(c=>{ if(c.imgName&&FH_IMG[c.imgName]) c.img=FH_IMG[c.imgName]; });
-  if(typeof STRETCH!=='undefined') STRETCH.forEach(x=>{ if(x.img&&FH_IMG[x.img]) x.img=FH_IMG[x.img]; });
+  if(typeof STRETCH!=='undefined') STRETCH.forEach(x=>{ if(x.img&&FH_IMG[x.img]) x.img=FH_IMG[x.img]; else if(!x.img){ const _p=(typeof loopUrl==='function')?loopUrl(x.id,'p'):''; if(_p)x.img=_p; } });
   try{
     if(typeof curTab!=='undefined'&&curTab&&$('#tab-'+curTab)){
       const st=$('#tab-'+curTab).scrollTop;
