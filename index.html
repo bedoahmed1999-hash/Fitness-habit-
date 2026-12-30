@@ -1960,7 +1960,7 @@ const iso=t=>'\u2066'+t+'\u2069';
 const kg=n=>{const v=Math.round(Number(n||0)*10)/10;return (v%1===0?String(v):v.toFixed(1))};
 function timeOpts(cur){let o='';for(let h=0;h<24;h++)for(const m of['00','30']){const v=String(h).padStart(2,'0')+':'+m;o+=`<option value="${v}"${cur===v?' selected':''}>${v}</option>`}return o}
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2100)}
-function haptic(ms=12){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+function haptic(ms=12){try{if(typeof S!=='undefined'&&S.haptics===false)return;navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 
 /* ---------- icons ---------- */
 const IC={
@@ -2071,7 +2071,7 @@ const DEF={
     days:{0:'rest',1:'legs',2:'rest',3:'rest',4:'rest',5:'push',6:'pull'},
     order:{}, targets:{}, envByDay:{}},
   aiUrl:'https://fitness-habit.drabdelrahmananter.workers.dev', custom:[], names:{},
-  history:[], notif:{on:false,time:'18:00',lastFired:''}, favs:[], recent:[], seen:false, lang:'en', env:'gym', envToday:{date:'',env:''}
+  history:[], notif:{on:false,time:'18:00',lastFired:''}, favs:[], recent:[], seen:false, lang:'en', env:'gym', envToday:{date:'',env:''}, voice:true, haptics:true
 };
 let S=load();
 function load(){
@@ -2233,10 +2233,19 @@ function envMapPairs(ids){
       if(['lats','back','biceps','reardelt'].indexOf(m)>=0)pool=['prone-ytw','superman'].filter(x=>free(EX[x]));
       fam.forEach(mm=>{envPool(mm).forEach(x=>{if(free(EX[x])&&pool.indexOf(x)<0)pool.push(x)})});
       /* two of the same movement in one session is fine, six is not */
-      pick=pool.filter(x=>!used[x])[0]||pool.filter(x=>(used[x]||0)<2)[0]||null;
+      pick=pool.filter(x=>!used[x])[0]||null;
     }
-    if(!pick||!free(EX[pick]))return;
-    used[pick]=(used[pick]||0)+1;out.push({raw:id,id:pick});
+    if(pick&&free(EX[pick])&&used[pick]){
+      /* the movement the swap picked is already in this session: take a different free one for the
+         same muscle, and if there is none the movement is dropped instead of shown twice */
+      const fam2=FAMILY[m]||[m];
+      let pool2=[];
+      if(['lats','back','biceps','reardelt'].indexOf(m)>=0)pool2=['prone-ytw','superman'].filter(x=>free(EX[x]));
+      fam2.forEach(mm=>{envPool(mm).forEach(x=>{if(free(EX[x])&&pool2.indexOf(x)<0)pool2.push(x)})});
+      pick=pool2.filter(x=>!used[x])[0]||null;
+    }
+    if(!pick||!free(EX[pick])||used[pick])return;
+    used[pick]=1;out.push({raw:id,id:pick});
   });
   return out;
 }
@@ -2283,7 +2292,7 @@ function ibwList(h,sex){
 }
 function bmi(){const p=S.profile;const h=p.height/100;if(!h)return null;const v=p.weight/(h*h);return Math.round(v*10)/10}
 function bmiCat(v){
-  if(v==null) return {ar:LANG==='en'?'No weight yet':'مفيش وزن',c:'#7C8798'};
+  if(v==null) return {ar:(S.profile&&!S.profile.height)?(LANG==='en'?'Add your height':'ضيف طولك'):(LANG==='en'?'No weight yet':'مفيش وزن'),c:'#7C8798'};
   if(v<18.5) return {ar:'نقص وزن',c:'#3B82F6'};
   if(v<25) return {ar:'وزن طبيعي',c:'#12C2A8'};
   if(v<26) return {ar:'أعلى قليلاً من وزنك الصحي',c:'#EAB308'};
@@ -2789,7 +2798,7 @@ function buildDMAP(){
   Object.keys(DB.sessions||{}).forEach(k=>{const s=DB.sessions[k];if(s.ar&&s.en)DMAP[s.ar]=s.en});
   Object.keys(DB.muscles||{}).forEach(m=>{const o=DB.muscles[m];if(o.ar&&o.en){DMAP[o.ar]=o.en}});
   (DB.splits||[]).forEach(sp=>{if(sp.ar&&sp.en)DMAP[sp.ar]=sp.en});
-  if(typeof CARDIO!=='undefined')CARDIO.forEach(c=>{if(c.ar&&c.en)DMAP[c.ar]=c.en});
+  if(typeof CARDIO!=='undefined')CARDIO.forEach(c=>{if(c&&c.ar&&c.en)DMAP[c.ar]=c.en});
   if(typeof CGRP!=='undefined')Object.keys(CGRP).forEach(g=>{DMAP[CGRP[g]]=({mach:'Gym machines',none:'No equipment',band:'Resistance bands'})[g]});
 }
 function seg(t){const k=String(t).trim();return DMAP[k]||EN[k]||null}
@@ -2874,7 +2883,7 @@ const CARDIO=[
  {id:'shadowbox',img:'images/tf_shadowbox.jpg',eq:'bodyweight',ar:'ملاكمة في الهوا',en:'Shadow Boxing',grp:'none'},
  {id:'stairclimb',eq:'bodyweight',img:'images/c_stairclimb_0.jpg',ar:'طلع سلم',en:'Stair Climbing',grp:'none'},
  {id:'bandcardio',eq:'band',img:'images/tf_banded-monster-walk.jpg',ar:'كارديو بالحبل المرن',en:'Band Cardio',grp:'band',lvl:1},
- {id:'bandrun',eq:'band',ar:'جري بالحبل المرن',en:'Band Sprints',grp:'band',lvl:1},,
+ {id:'bandrun',eq:'band',ar:'جري بالحبل المرن',en:'Band Sprints',grp:'band',lvl:1},
  {id:'backward-treadmill-walk',eq:'cardio',img:'images/c_backward-treadmill-walk_0.jpg',ar:'مشي لورا على المشاية',en:'Backward Treadmill Walk',grp:'mach',dist:1,lvl:1},
  {id:'assault-bike',eq:'cardio',img:'images/c_assault-bike_0.jpg',ar:'عجلة هوائية (أسولت)',en:'Assault Bike',grp:'mach',dist:1,lvl:1},
  {id:'squat-thrust',eq:'bodyweight',img:'images/tf_squat-thrusts.jpg',ar:'سكوات ثرست',en:'Squat Thrust',grp:'none'},
@@ -2882,7 +2891,7 @@ const CARDIO=[
  {id:'side-shuffle-swing',eq:'bodyweight',img:'images/c_side-shuffle-swing_0.jpg',ar:'خطوات جانبية مع تمرير الإيد',en:'Side Shuffle with Arm Swing',grp:'none'}
 ];
 /* id -> cardio entry, and the group labels used by the log sheet and the picker */
-const CAR={}; CARDIO.forEach(c=>CAR[c.id]=c);
+const CAR={}; CARDIO.forEach(c=>{if(c)CAR[c.id]=c});
 const CGRP={mach:'أجهزة الجيم',none:'بدون أداة',band:'استيك'};
 const CGRP_EN={mach:'Gym machine',none:'No equipment',band:'Resistance band'};
 const grpLabel=g=>(LANG==='en'?(CGRP_EN[g]||g):(CGRP[g]||g));
@@ -2984,7 +2993,7 @@ function openStretch(id){
   paint();
 }
 /* ---------- the exercise library: one list, three filters ---------- */
-let exFilter='all', exQ='', exKind='all', exEq='all';
+let exFilter='all', exQ='', exKind='all', exEq='all', exFav=false;
 const EXTYPE=[['strength','Strength','قوة'],['cardio','Cardio','كارديو'],['stretch','Stretching','استرتش'],['mobility','Mobility','حركة']];
 const EXEQ=[['bodyweight','Body Weight','وزن الجسم'],['dumbbell','Dumbbell','دامبل'],['cable','Cable Machine','كابل'],['barbell','Barbell','بار'],['machine','Leverage Machine','أجهزة'],['cardio','Cardio Machine','جهاز كارديو'],['bands','Band','استيك'],['kettlebell','Kettlebell','كيتل بل'],['bench','Bench','بنش'],['weighted','Weighted','بأوزان'],['trx','TRX Suspension','TRX']];
 const _svg=b=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+b+'</svg>';
@@ -3008,7 +3017,7 @@ const MOBILITY=new Set(['hip-switch-90-90','ball-adductor-stretch','kneeling-che
 function libAll(){
   const out=[];
   DB.exercises.forEach(e=>out.push({id:e.id,kind:(MOBILITY.has(e.id)?'mobility':'strength'),en:e.en,ar:e.ar,mus:[e.m].concat(e.sec||[]).filter(Boolean),eq:e.eq||'bodyweight',img:e.img}));
-  CARDIO.forEach(c=>out.push({id:c.id,kind:'cardio',en:c.en,ar:c.ar,mus:[],eq:c.eq||'bodyweight',img:FH_IMG[c.imgName||'']||c.img,imgName:c.imgName}));
+  CARDIO.forEach(c=>{if(!c)return;out.push({id:c.id,kind:'cardio',en:c.en,ar:c.ar,mus:[],eq:c.eq||'bodyweight',img:FH_IMG[c.imgName||'']||c.img,imgName:c.imgName})});
   STRETCH.forEach(x=>out.push({id:x.id,kind:'stretch',en:x.en,ar:x.ar,mus:[x.m].filter(Boolean),eq:'bodyweight',img:x.img}));
   return out;
 }
@@ -3019,6 +3028,7 @@ function libList(){
     if(exKind!=='all'&&x.kind!==exKind)return false;
     if(exEq!=='all'&&x.eq!==exEq)return false;
     if(exFilter!=='all'&&x.mus.indexOf(exFilter)<0)return false;
+    if(exFav&&!isFav(x.id))return false;
     if(q&&!(String(x.en||'').toLowerCase().includes(q)||String(x.ar||'').includes(exQ)))return false;
     return true;
   });
@@ -3111,9 +3121,14 @@ function renderExercises(){
       <span style="width:16px;height:16px;display:block;flex:0 0 auto">${kind==='type'?IC.list:(kind==='eq'?IC.dumbbell:IC.user)}</span>
       <span class="ell" style="font-size:12.5px">${label}</span></button>`;
   t.innerHTML=`
-   <div style="position:relative;margin:6px 0 10px">
+   <div class="row" style="gap:8px;margin:6px 0 10px">
+    <div style="position:relative;flex:1;min-width:0">
      <span style="position:absolute;inset-inline-start:14px;top:13px;width:20px;height:20px;color:var(--mu)">${IC.search}</span>
      <input id="exSearch" class="inp" placeholder="${LANG==='en'?'Search exercises':'دوّر على تمرين'}" style="text-align:start;padding-inline-start:44px;font-weight:600;font-size:15px" value="${esc(exQ)}">
+   </div>
+    <button class="btn sm ${exFav?'':'soft'}" data-favtoggle="1" aria-label="${LANG==='en'?'Favourites':'المفضلة'}" style="flex:0 0 auto;width:48px;justify-content:center;height:48px;padding:0">
+      <span style="width:19px;height:19px;display:block;color:${exFav?'#F5B93A':'var(--mu)'}"><svg viewBox="0 0 24 24" fill="${exFav?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" style="width:19px;height:19px"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.9z"/></svg></span>
+    </button>
    </div>
    <div class="row" style="gap:8px;margin:0 0 12px">
      ${fbtn('type',exKind==='all'?(LANG==='en'?'Type':'النوع'):typeLabel(exKind),exKind!=='all')}
@@ -3122,11 +3137,12 @@ function renderExercises(){
    </div>
    ${recents.length&&!exQ?`<div class="sec"><h2>${LANG==='en'?'Recent exercises':'آخر تمارين'}</h2><span class="link" id="clearRecent">${LANG==='en'?'Clear':'مسح'}</span></div>
      <div class="card" style="padding:4px 14px">${recents.map(row).join('')}</div>`:''}
-   <div class="sec"><h2>${LANG==='en'?'All exercises':'كل التمارين'}</h2><span class="link" id="exCustom">+ ${LANG==='en'?'Custom Exercise':'تمرين جديد'}</span></div>
+   <div class="sec"><h2>${exFav?(LANG==='en'?'Favourites':'المفضلة'):(LANG==='en'?'All exercises':'كل التمارين')}</h2><span class="link" id="exCustom">+ ${LANG==='en'?'Custom Exercise':'تمرين جديد'}</span></div>
    <div class="card" style="padding:4px 14px">${list.length?list.map(row).join(''):`<div class="empty">${LANG==='en'?'Nothing matches these filters':'مفيش تمرين بالفلاتر دي'}</div>`}</div>`;
   const si=$('#exSearch');
   si.oninput=()=>{exQ=si.value.trim();const pos=si.selectionStart;renderExercises();const n=$('#exSearch');n.focus();n.setSelectionRange(pos,pos)};
   $$('[data-fs]',t).forEach(b=>b.onclick=()=>exPickSheet(b.dataset.fs));
+  const ft=$('[data-favtoggle]',t); if(ft)ft.onclick=()=>{exFav=!exFav;renderExercises()};
   $$('[data-lib]',t).forEach(r=>r.onclick=e=>{if(e.target.closest('[data-favx]'))return;libOpen(r.dataset.lib)});
   $$('[data-favx]',t).forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFav(b.dataset.favx)});
   const cr=$('#clearRecent'); if(cr)cr.onclick=()=>{S.recent=[];save();renderExercises()};
@@ -3960,7 +3976,7 @@ function renderAccount(){
      <div class="row" style="justify-content:space-between">
        <span class="tiny mut">14</span><span class="tiny mut">18.5</span><span class="tiny mut">25</span><span class="tiny mut">30</span><span class="tiny mut">42</span>
      </div>
-     <button class="btn soft wide" id="updWeight" style="margin-top:14px;height:46px">${IC.plus}<span>حدّث الوزن</span></button>
+     <button class="btn soft wide" id="updWeight" style="margin-top:14px;height:46px">${IC.plus}<span>${!p.height?(LANG==='en'?'Add your height':'ضيف طولك'):'حدّث الوزن'}</span></button>
      ${wl.length>1?`<div class="divider"></div>
        <div class="tiny mut" style="margin-bottom:8px">آخر ${wl.length} قياسات</div>
        <div class="row" style="align-items:flex-end;gap:6px;height:70px">
@@ -3975,7 +3991,7 @@ function renderAccount(){
      ${menuRow('hist','السجل','كل التمارين اللي خلصتها','history')}
      ${menuRow('fire',LANG==='en'?'Calories':'السعرات',LANG==='en'?'How the number is worked out':'الرقم بيتحسب إزاي','calories')}
      ${menuRow('cal','الجدول','التقسيم وأيام الأسبوع','schedule')}
-     ${menuRow('bell','الإشعارات','تذكير يومي بالتمرين','settings')}
+     ${menuRow('bell','الإشعارات','تذكير يومي بالتمرين','notif')}
      ${menuRow('chart','البيانات','تصدير واسترجاع','data',true)}
      ${menuRow('doc',LANG==='en'?'Licences':'التراخيص',LANG==='en'?'Libraries and credits':'المكتبات والاعتمادات','licences')}
    </div>
@@ -3985,11 +4001,12 @@ function renderAccount(){
     if(k==='history')openHistory();
     if(k==='calories')openBody();
     if(k==='schedule')openSchedule();
+    if(k==='notif')openNotif();
     if(k==='settings')openSettings();
     if(k==='data')openData();
     if(k==='licences')openLicences();
   });
-  $('#updWeight').onclick=()=>updateWeight();
+  $('#updWeight').onclick=()=>{ if(!S.profile.height) return openProfile(); updateWeight(); };
   $('#editProfile').onclick=()=>openProfile();
   const op=$('#openProgress'); if(op)op.onclick=()=>openProgress();
   const gr=$('#goalRebuild',t); if(gr)gr.onclick=()=>applyGoalPlan(S.profile.goal);
@@ -4865,6 +4882,7 @@ const VOICE=(function(){
   }
   function speak(txt,opts){
     if(!txt)return;
+    if(typeof S!=='undefined'&&S.voice===false)return;
     opts=opts||{};
     const now=Date.now(); if(!opts.force&&now-last<500)return; last=now;
     beep(1,880);                                  /* the tone always rides with the words */
@@ -5309,7 +5327,7 @@ function sessionListSheet(){
 }
 function openCardioPick(){
   const body=openSheet(LANG==='en'?'Cardio':'كارديو',['mach','none','band'].map(g=>`<div class="sec"><h2>${grpLabel(g)}</h2></div>
-    <div class="card" style="padding:4px 14px">${CARDIO.filter(c=>c.grp===g).map(c=>`<div class="exrow" data-cp="${c.id}">
+    <div class="card" style="padding:4px 14px">${CARDIO.filter(c=>c&&c.grp===g).map(c=>`<div class="exrow" data-cp="${c.id}">
       ${c.img?`<div class="tile sm"><img src="${c.img}" alt=""></div>`:''}
       <div class="grow"><div class="nm ell">${LANG==='en'?c.en:c.ar}</div>${LANG==='en'?'':`<div class="sub ell" data-nol10n>${c.en}</div>`}</div>
       <span class="tiny mut">${c.dist?(LANG==='en'?'distance':'مسافة'):''}${c.dist&&c.lvl?' · ':''}${c.lvl?(LANG==='en'?'level':'مستوى'):''}</span></div>`).join('')}</div>`).join(''));
@@ -5654,8 +5672,8 @@ function openAddExercise(sid,after){
 }
 
 /* ---------- settings / notifications ---------- */
-function openSettings(){
-  const el=mkScreen({title:'الإشعارات',body:'',foot:''});
+function openNotif(){
+  const el=mkScreen({title:LANG==='en'?'Notifications':'الإشعارات',body:'',foot:''});
   const draw=()=>{
     const n=S.notif;
     const perm=(typeof Notification!=='undefined')?Notification.permission:'unsupported';
@@ -5700,13 +5718,83 @@ function openSettings(){
       draw();renderTab(curTab);
     };
     $('#nTime',el).onchange=e=>{S.notif.time=e.target.value||'18:00';save();scheduleNotif();draw();renderTab(curTab);toast('اتحفظ الوقت')};
-    $('#nTest',el).onclick=()=>{
+    $('#nTest',el).onclick=async()=>{
+      const got=await askNotif();
+      const perm=(typeof Notification!=='undefined')?Notification.permission:'unsupported';
+      if(!got||perm!=='granted'){
+        toast(perm==='denied'
+          ?(LANG==='en'?'Notifications are blocked for this site. Allow them in the browser settings.':'الإشعارات مقفولة للموقع ده. اسمح بيها من إعدادات المتصفح.')
+          :(LANG==='en'?'Notifications are not allowed yet - tap the switch above and allow them.':'الإشعارات لسه مش مسموح بيها - دوس الزرار اللي فوق واسمح بيها.'));
+        draw();
+        return;
+      }
       const sid=todaySess()||(nextSess()||{sid:'push'}).sid;
       fireNotif(LANG==='en'?'fitness habit · Today':'fitness habit · النهاردة',
         (LANG==='en'?'Today: ':'النهاردة: ')+(LANG==='en'?(DB.sessions[sid].en||DB.sessions[sid].ar):DB.sessions[sid].ar)+' — '+motiv());
-      toast('اتبعت');
+      toast(LANG==='en'?'Sent':'اتبعت');
     };
     $('#nIcs',el).onclick=downloadIcs;
+  };
+  openScreen(el);draw();
+}
+function openSettings(){
+  const el=mkScreen({title:LANG==='en'?'Settings':'الإعدادات',body:'',foot:''});
+  const draw=()=>{
+    const n=S.notif||{}, voice=S.voice!==false, hap=S.haptics!==false;
+    const perm=(typeof Notification!=='undefined')?Notification.permission:'unsupported';
+    const permTxt=perm==='granted'?(LANG==='en'?'on':'مفعّل'):perm==='denied'?(LANG==='en'?'blocked':'مقفول'):(LANG==='en'?'not allowed yet':'لسه مش مسموح');
+    const rowBtn=(id,ic,t,sub)=>`<button class="row" id="${id}" style="width:100%;gap:12px;padding:14px 16px;background:none;border:0;align-items:center;text-align:start">
+      <span style="width:20px;height:20px;flex:0 0 auto;color:#45DFC7;display:block">${ic}</span>
+      <span class="grow" style="min-width:0"><span style="display:block;font-size:15px;font-weight:800">${t}</span><span class="tiny mut" style="display:block;line-height:1.4">${sub}</span></span>
+      <span style="width:16px;height:16px;flex:0 0 auto;color:var(--mu2);transform:scaleX(-1);display:block">${IC.back}</span>
+    </button>`;
+    el.querySelector('.sbody').innerHTML=`
+      <div class="card" style="margin-top:6px;padding:0">
+        ${rowBtn('setNotif',IC.bell,(LANG==='en'?'Notifications':'الإشعارات'),(LANG==='en'?'Daily reminder at ':'تذكير يومي الساعة ')+(n.time||'18:00')+' · '+permTxt)}
+      </div>
+      <div class="card" style="padding:0">
+        <div class="row" style="justify-content:space-between;padding:14px 16px">
+          <div><div style="font-size:15px;font-weight:800">${LANG==='en'?'Language':'اللغة'}</div><div class="tiny mut">${LANG==='en'?'App and notifications':'التطبيق والإشعارات'}</div></div>
+          <button class="btn sm soft" id="setLang" style="min-width:66px;font-weight:800">${LANG==='en'?'AR':'EN'}</button>
+        </div>
+        <div class="divider"></div>
+        <div class="row" style="justify-content:space-between;padding:14px 16px">
+          <div><div style="font-size:15px;font-weight:800">${LANG==='en'?'Voice cues':'الصوت'}</div><div class="tiny mut">${LANG==='en'?'Says Go, Rest and the last three seconds':'بيقول ابدأ وارتاح وآخر تلات ثواني'}</div></div>
+          <button class="switch ${voice?'on':''}" id="setVoice"><i></i></button>
+        </div>
+        <div class="divider"></div>
+        <div class="row" style="justify-content:space-between;padding:14px 16px">
+          <div><div style="font-size:15px;font-weight:800">${LANG==='en'?'Vibration':'الاهتزاز'}</div><div class="tiny mut">${LANG==='en'?'A short buzz on every set':'رجة قصيرة مع كل مجموعة'}</div></div>
+          <button class="switch ${hap?'on':''}" id="setHap"><i></i></button>
+        </div>
+      </div>
+      <div class="card" style="padding:0">
+        ${rowBtn('setData',IC.chart||IC.heart,(LANG==='en'?'Data and backup':'البيانات والنسخ'),(LANG==='en'?'Export, restore, saved copies':'تصدير واسترجاع ونسخ محفوظة'))}
+        <div class="divider"></div>
+        ${rowBtn('setLic',IC.doc,(LANG==='en'?'Licences':'التراخيص'),(LANG==='en'?'Libraries and credits':'المكتبات والاعتمادات'))}
+      </div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between;gap:10px">
+          <div style="min-width:0"><div style="font-size:14px;font-weight:800">${LANG==='en'?'Version':'الإصدار'}</div><div class="tiny mut num" data-nol10n>${BUILD}</div></div>
+          <button class="btn sm soft" id="setCache" style="flex:0 0 auto">${LANG==='en'?'Clear cache':'امسح الكاش'}</button>
+        </div>
+        <div class="tiny mut" style="margin-top:10px;line-height:1.6">${LANG==='en'
+          ?'Clearing the cache reloads the app from the network. Your data stays on the phone.'
+          :'مسح الكاش بيعيد تحميل التطبيق من النت. بياناتك على التليفون مش بتتمسح.'}</div>
+      </div>`;
+    $('#setNotif',el).onclick=()=>{closeScreen(el);openNotif()};
+    $('#setData',el).onclick=()=>{closeScreen(el);openData()};
+    $('#setLic',el).onclick=()=>{closeScreen(el);openLicences()};
+    $('#setLang',el).onclick=()=>{setLang(LANG==='en'?'ar':'en')};
+    $('#setVoice',el).onclick=()=>{S.voice=!(S.voice!==false);save();draw()};
+    $('#setHap',el).onclick=()=>{S.haptics=!(S.haptics!==false);save();haptic(12);draw()};
+    $('#setCache',el).onclick=async()=>{
+      toast(LANG==='en'?'Clearing…':'بيمسح…');
+      try{
+        if(window.caches&&caches.keys){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}
+      }catch(e){}
+      setTimeout(()=>{location.reload()},350);
+    };
   };
   openScreen(el);draw();
 }
@@ -5744,7 +5832,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v123';
+const BUILD='fh-v124';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -8362,6 +8450,13 @@ function init(){
   if(S.notif.on)scheduleNotif();
   setTimeout(()=>{try{weeklyWeighIn()}catch(e){}},1500);
   if(needsOnboarding())setTimeout(()=>{try{if(needsOnboarding())showOnboarding()}catch(e){}},500);
+  /* one cache name per build: anything else is an old copy sitting on the phone */
+  try{
+    if(window.caches&&caches.keys&&!sessionStorage.getItem('fh-purge-'+BUILD)){
+      sessionStorage.setItem('fh-purge-'+BUILD,'1');
+      caches.keys().then(ks=>{ks.forEach(k=>{if(k!==BUILD){try{caches.delete(k)}catch(e){}}});}).catch(()=>{});
+    }
+  }catch(e){}
   if('serviceWorker' in navigator){
     /* a new upload must take over by itself: ask for an update on every open, and reload once when
        a new worker actually takes control, so the person never has to clear a cache by hand */
@@ -8474,7 +8569,7 @@ function fhSwapImgs(){
   for(const k in window.IMG_B64){ if(!FH_IMG[k]){ FH_IMG[k]=URL.createObjectURL(fhBlob(window.IMG_B64[k],'image/jpeg')); n++; } }
   if(!n)return true;
   DB.exercises.forEach(e=>{ if(e.imgName&&FH_IMG[e.imgName]) e.img=FH_IMG[e.imgName]; });
-  CARDIO.forEach(c=>{ if(c.imgName&&FH_IMG[c.imgName]) c.img=FH_IMG[c.imgName]; });
+  CARDIO.forEach(c=>{ if(c&&c.imgName&&FH_IMG[c.imgName]) c.img=FH_IMG[c.imgName]; });
   if(typeof STRETCH!=='undefined') STRETCH.forEach(x=>{ if(x.img&&FH_IMG[x.img]) x.img=FH_IMG[x.img]; else if(!x.img){ const _p=(typeof loopUrl==='function')?loopUrl(x.id,'p'):''; if(_p)x.img=_p; } });
   try{
     if(typeof curTab!=='undefined'&&curTab&&$('#tab-'+curTab)){
@@ -8490,7 +8585,7 @@ function fhSwapImgs(){
 DB.exercises.forEach(e=>{e.imgName=e.img;e.img=FH_PH;});
 DB.exercises.filter(x=>x.m==='adductors').forEach(function(_ad){_ad.imgName='';_ad.img='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 100" width="60" height="100"><rect width="60" height="100" fill="#0b0f18"/><g fill="#3E4759" stroke="#3E4759" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="30" cy="11" r="7" stroke="none"/><path d="M30 18v4"/><path d="M20 23h20l2 20H18z" stroke-width="2"/><path d="M19 26l-5.5 14 1 11" fill="none"/><path d="M41 26l5.5 14-1 11" fill="none"/><path d="M25 45l-2 25 1 22" fill="none" stroke-width="8"/><path d="M35 45l2 25-1 22" fill="none" stroke-width="8"/></g><g fill="#2DD4BF" stroke="none"><ellipse cx="27" cy="57" rx="3" ry="7"/><ellipse cx="33" cy="57" rx="3" ry="7"/></g></svg>')});
 
-CARDIO.forEach(c=>{if(c.img){c.imgName=c.img;c.img=FH_PH;}});
+CARDIO.forEach(c=>{if(c&&c.img){c.imgName=c.img;c.img=FH_PH;}});
 let fhTries=0;
 (function fhPump(){ if(fhSwapImgs())return; if(++fhTries>80)return; setTimeout(fhPump,50); })();
 let fhMTries=0;

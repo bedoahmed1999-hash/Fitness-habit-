@@ -2,9 +2,9 @@
    Rule: the page always comes from the network when there is one, so a new upload shows up on the
    next open. The cache is only a fallback for being offline, and for assets whose URL carries the
    version. Installing must never be able to fail, so nothing big is fetched during install. */
-const C='fh-v121';
+const C='fh-v124';
 const CORE=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png',
-  './images.bundle.js?v=111cfe6c30d87858421c816ef33fe202','./media.bundle.js?v=82981040e3253b697da9d81a9f57d980'];
+  './images.bundle.js?v=111cfe6c30d87858421c816ef33fe202-2','./media.bundle.js?v=82981040e3253b697da9d81a9f57d980'];
 
 self.addEventListener('install',e=>{
   e.waitUntil((async()=>{
