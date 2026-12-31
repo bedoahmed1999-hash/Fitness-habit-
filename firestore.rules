@@ -2,14 +2,18 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // The app reads and writes exactly one document per account:
-    //   fitness/{uid}
-    // Every setting, the schedule, the log, the profile and the weights live
-    // inside that one document. There are no subcollections and no other
-    // collections. A signed-in user reaches their own document and nothing else.
+    // Per account: fitness/{uid} (settings, schedule, log, profile, weights)
+    // and fitness/{uid}/photos (progress photos).
+    // A signed-in user reaches their own data and nothing else.
     match /fitness/{uid} {
       allow get, list, create, update, delete:
         if request.auth != null && request.auth.uid == uid;
+
+      // Progress photos: one document per photo.
+      match /photos/{photoId} {
+        allow get, list, create, update, delete:
+          if request.auth != null && request.auth.uid == uid;
+      }
     }
 
     // Anything else is closed.
