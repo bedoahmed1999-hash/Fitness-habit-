@@ -91,9 +91,9 @@
 @media (max-width:379px){
   .row:has(#goalWeek){flex-wrap:wrap!important}
   .row:has(#goalWeek)>.grow{flex:1 1 100%!important;min-width:0!important;order:-1}
-  #tabbar{--tabfs:9.5px}
-  #tabbar .tab,#tabbar .tab span,#tabbar .lb{font-size:9.5px!important;letter-spacing:-.02em!important;line-height:1.15!important}
-  #tabbar .tab{padding-left:2px!important;padding-right:2px!important;min-width:0!important}
+  #tabbar{--tabfs:8.5px}
+  #tabbar .tab,#tabbar .tab span,#tabbar .lb{font-size:8.5px!important;letter-spacing:-.03em!important;line-height:1.1!important;white-space:nowrap!important}
+  #tabbar .tab{padding-left:1px!important;padding-right:1px!important;min-width:0!important;flex:1 1 0!important}
 }
 </style>
 <script>/* resolve language before the first paint: no Arabic flash in English mode */
@@ -289,7 +289,7 @@ input,select{font-family:inherit;color:inherit}
 .tiny{font-size:12px}
 .why{font-size:12.5px;line-height:1.55;color:var(--tx2);background:rgba(18,194,168,.09);border:1px solid rgba(18,194,168,.22);border-radius:12px;padding:10px 12px}
 .envrow{display:flex;gap:8px;margin:6px 0 12px}
-.envchip{flex:1 1 0;min-width:0;text-align:center;padding:9px 6px;border-radius:999px;font-size:13px;font-weight:800;background:var(--card2);color:var(--mu);border:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.envchip{flex:1 1 0;min-width:0;text-align:center;padding:9px 6px;border-radius:999px;font-size:12px;font-weight:800;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2;background:var(--card2);color:var(--mu);border:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .envchip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
 .h1{font-size:26px;font-weight:800;letter-spacing:-.3px;margin:0}
 .h2{font-size:19px;font-weight:800;margin:0}
@@ -846,6 +846,12 @@ html[dir="rtl"] #aiSend svg{transform:scaleX(-1)}
 .gifbox .ovrimg,.gifbox .ovrvid{width:180px!important;height:180px!important;max-width:180px;object-fit:contain;display:block;border-radius:12px;background:#E9ECF2;box-shadow:0 8px 22px -12px rgba(0,0,0,.6)}
 .demo2gif .ovrimg,.demo2gif .ovrvid{width:180px!important;height:180px!important;max-width:180px;object-fit:contain;display:block;
   border-radius:12px;background:#E9ECF2;box-shadow:0 8px 22px -12px rgba(0,0,0,.6)}
+@media (max-width:400px){.envrow{gap:6px}.envchip{padding:9px 4px;font-size:11.5px;letter-spacing:-0.1px}}
+@media (min-width:760px){
+  body{background:#070A10}
+  #app{max-width:560px;margin:0 auto;box-shadow:0 0 0 1px rgba(255,255,255,.05),0 30px 80px -30px rgba(0,0,0,.8);min-height:100vh}
+  #tabbar{max-width:560px;left:50%!important;right:auto!important;transform:translateX(-50%)}
+}
 </style>
 <script defer src="images.bundle.js?v=e1f267a4aca3b98aca99620d51a45811-6"></script>
 <script defer src="media.bundle.js?v=154d897caa626e50d60ce2fcc75d5133"></script>
@@ -2073,7 +2079,21 @@ const DAYS_SHORT_EN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const monName=d=>LANG==='en'?MON_EN[d.getMonth()]:MON[d.getMonth()];
 const dayLong=d=>LANG==='en'?DAYS_EN[d.getDay()]:DAYS[d.getDay()];
 const dayShort=d=>LANG==='en'?DAYS_SHORT_EN[d.getDay()]:DAYS_SHORT[d.getDay()];
-const histName=x=>{const s=x.sid&&DB.sessions[x.sid];return s?(LANG==='en'?(s.en||s.ar):(s.ar||s.en)):(x.name||x.sid||'')};
+function clockTxt(d){
+  const hh=d.getHours(), mm=String(d.getMinutes()).padStart(2,'0');
+  if(LANG!=='en') return String(hh).padStart(2,'0')+':'+mm;
+  const ap=hh<12?'AM':'PM'; const h12=hh%12===0?12:hh%12;
+  return h12+':'+mm+' '+ap;
+}
+const histName=x=>{const s=x.sid&&DB.sessions[x.sid];return s?(LANG==='en'?(s.en||(typeof trText==='function'&&trText(s.ar))||s.ar):(s.ar||s.en)):(LANG==='en'&&typeof trText==='function'?(trText(x.name)||x.name):(x.name||x.sid||''))};
+/* v160: the muscle line of a logged session comes from the exercises in it, never from the day template */
+const recMus=x=>{ if(!x)return [];
+  const ids=(x.ex||[]).map(e=>typeof e==='string'?e:(e&&e.id)).filter(Boolean);
+  const src=ids.filter(id=>(x.ex||[]).some(e=>e&&e.id===id&&(e.sets||[]).length))||[];
+  const use=src.length?src:ids; const seen={},out=[];
+  use.forEach(id=>{const m=(EX[id]||{}).m; if(m&&!seen[m]){seen[m]=1;out.push(m)}});
+  return out.length?out:(x.mus||[])};
+const recMusLine=(x,en)=>{const l=recMus(x);return l.map(m=>en?mus(m):mAr(m)).join(' · ')};
 const MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const dkey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 const todayKey=()=>dkey(new Date());
@@ -2160,6 +2180,7 @@ function EXIMG(e){
   if(!e)return '';
   const _p=picUrl(e);
   if(_p)return '<img src="'+_p+'" alt="" onerror="this.style.display=\'none\';if(this.parentNode&&!this.parentNode.querySelector(\'.fallback\')){var d=document.createElement(\'div\');d.className=\'fallback\';d.style.cssText=\'width:100%;height:100%;display:grid;place-items:center\';d.innerHTML=mmThumb('+(JSON.stringify(e.m||'')||"''")+',\'100%\',\'#C3D3EF\');this.parentNode.appendChild(d)}">';
+  if(!e.m)return '<div style="width:100%;height:100%;display:grid;place-items:center;background:var(--card2);color:#8A93A6;font-size:22px;line-height:1">+</div>';
   return '<div style="width:100%;height:100%;display:grid;place-items:center;background:#0b0f18">'+mmThumb(e.m,'100%','#C3D3EF')+'</div>';
 }
 function bodyIcon(m,size,color){
@@ -2388,7 +2409,8 @@ function remapRunnerEnv(){
     const tg=targetsOf(R.sid,p.id);
     const rr=String(tg.reps).split('-')[0].replace(/[^\d]/g,'')||'10';
     const want=old?Math.max(1,old.sets.length):SETS_DEFAULT;
-    let sets=old?old.sets.map(s=>({w:s.w,r:s.r,done:s.done})):[];
+    const _same=old&&String(p.id)===String(p.raw);
+     let sets=old?old.sets.map(s=>({w:(_same?s.w:(suggestW(p.id)||'')),r:s.r,done:false})):[];
     sets=sets.map(s=>s.done?s:({w:s.w,r:rr,done:false}));
     while(sets.length>want){ if(sets[sets.length-1].done)break; sets.pop(); }
     while(sets.length<want) sets.push({w:sets.length?sets[sets.length-1].w:suggestW(p.id),r:rr,done:false});
@@ -2396,6 +2418,7 @@ function remapRunnerEnv(){
   });
   R.pair=pairs;
   R.dropped=envDropped(raw);
+  R.warm=null; R.cool=null;   /* v160: the plans are rebuilt for the new place */
   if(R.i>R.ex.length-1)R.i=Math.max(0,R.ex.length-1);
 }
 
@@ -2463,9 +2486,9 @@ function orderOf(sid){
 function targetsOf(sid,eid){
   const t=(S.sched.targets&&S.sched.targets[sid]||{})[eid];
   const base=(DB.sessions[sid]?DB.sessions[sid].ex.find(e=>e.id===eid):null)||{sets:3,reps:'10-12',rest:75};
-  const rs=(t&&t.rest)||REST_SET;
+  const rs=(t&&t.rest)||base.rest||REST_SET;
   const cap=(DB.sessions[sid]&&DB.sessions[sid].noEquip)?6:SETS_DEFAULT;
-  return {sets:Math.min(t&&t.sets||base.sets,cap),reps:t&&t.reps||base.reps,rest:Math.min(REST_SET_MAX,Math.max(REST_SET_MIN,rs))};
+  return {sets:Math.min(t&&t.sets||base.sets,cap),reps:t&&t.reps||base.reps,rest:Math.min(300,Math.max(REST_SET,Math.round(Number(rs)||REST_SET)))};
 }
 const EQEN={barbell:'Barbell',dumbbell:'Dumbbell',machine:'Machine',cable:'Cable',bodyweight:'Bodyweight',bands:'Bands',band:'Bands',body:'Bodyweight',kettlebell:'Kettlebell',ezbar:'EZ bar'};
 function nEx(n){return LANG==='en'?(n+' exercise'+(n===1?'':'s')):(n+' تمارين')}
@@ -2529,7 +2552,13 @@ function lastFor(eid){
   }
   return null;
 }
-function exMuscles(sid){const s=DB.sessions[sid];return s?s.mus:[]}
+/* v160: the session's muscle list comes from the exercises actually in it, not the day template */
+function sesMus(sid){const s=(sid&&typeof sid==='object')?sid:DB.sessions[sid];if(!s)return[];const seen=new Set(),out=[];
+  (s.ex||[]).forEach(id=>{const e=EX[id]||(S.customEx||[]).find(x=>x&&x.id===id);if(!e)return;
+    const list=[].concat(e.mus||e.muscles||e.m||[],(e.muscle?[e.muscle]:[]),(typeof e.grp==='string'&&FE_MUS[e.grp])||[]);
+    list.forEach(m=>{if(typeof m==='string'&&m&&!seen.has(m)){seen.add(m);out.push(m)}})});
+  return out.length?out:(s.mus||[])}
+function exMuscles(sid){return sesMus(sid)}
 
 /* ---------- tabbar ---------- */
 const TABS=[
@@ -2821,7 +2850,7 @@ function routinesMine(sp){
         ${ord.length>7?`<div class="more">+${ord.length-7}</div>`:''}</div>
       <div class="row" style="margin-top:12px;gap:8px">
         <span class="pill">${IC.clock.replace('<svg','<svg style="width:13px;height:13px;stroke:currentColor;fill:none"')} ${nEx(ord.length)}</span>
-        <span class="pill">${s.mus.map(m=>mAr(m)).slice(0,2).join(' · ')}</span>
+        <span class="pill">${sesMus(s).map(m=>mAr(m)).slice(0,2).join(' · ')}</span>
       </div>
     </div>`;
   }).join('')+`<div class="card tight" style="margin-top:2px"><div class="row"><span class="grow tiny mut">${LANG==='en'?'Routine set: '+SPLIT(S.sched.split).en:'التقسيم: '+SPLIT(S.sched.split).ar}</span>
@@ -2992,7 +3021,9 @@ function weekPlan(){
     rows+=`<div class="dayrow ${day===today?'today':''}" data-day="${day}">
       <div class="dn">${lab}</div>
       <div class="grow"><div style="font-size:15.5px;font-weight:700;color:${s?'var(--tx)':'var(--mu)'}">${s?nm(s):(LANG==='en'?'Rest day':'يوم راحة')}</div>
-      <div class="tiny mut">${s?s.mus.map(m=>LANG==='en'?mus(m):mAr(m)).join(' · ')+' · '+envName(ev):(LANG==='en'?'Nothing planned':'مفيش حاجة')}</div></div>
+      <div class="tiny mut">${s?(()=>{const title=nm(s);const names=sesMus(s).map(m=>LANG==='en'?mus(m):mAr(m));
+        const rest=names.filter(n=>String(title).indexOf(n)<0);
+        return (rest.length?rest.join(' · ')+' · ':'')+envName(ev)})():(LANG==='en'?'Nothing planned':'مفيش حاجة')}</div></div>
       ${s?`<button class="iconbtn" data-start="${v}" data-sday="${day}" style="width:34px;height:34px">${IC.play.replace('viewBox','style="width:15px;height:15px" viewBox')}</button>`:'<span></span>'}
       <button class="iconbtn" data-day="${day}" style="width:34px;height:34px">${IC.gear}</button>
     </div>`;
@@ -3009,7 +3040,7 @@ function weekPlan(){
 /* ---------- i18n ---------- */
 let LANG=(S.lang==='en'?'en':'ar');
 const NAMES=[];
-function nm(e){return !e? '' : (LANG==='en'?(e.en||e.ar):(e.ar||e.en))}
+function nm(e){return !e? '' : (LANG==='en'?(e.en||(typeof trText==='function'&&trText(e.ar))||e.ar):(e.ar||e.en))}
 function mus(m){return LANG==='en'?((DB.muscles[m]||{}).en||m):((DB.muscles[m]||{}).ar||m)}
 const RULES=[
  [/^(\d+)\s+تمرين · (\d+)\s+دقيقة · ([\d,.]+)\s+كجم$/,m=>`${m[1]} exercises · ${m[2]} min · ${m[3]} kg`],
@@ -3548,7 +3579,7 @@ function openCardioDetail(id){
     <div class="card" style="padding:0;overflow:hidden;margin-bottom:12px">
       ${(loop||hasClip(id))?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||c.img}" muted loop playsinline autoplay preload="none" style="width:100%;display:block;aspect-ratio:${LOOPS[id]?'600/338':demoAspect(id)};object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`:ovrUse(id)?`<div class="gifbox" style="height:210px">${ovrTag(id)}</div>`
         :ovrUse(id)?`<div class="gifbox" style="width:fit-content;margin:0 auto;padding:0">${ovrTag(id)}</div>`
-        :`<div class="demo2" style="height:210px"><img class="f1 stillmv" src="${c.img}" alt="">${has2(c)?`<img class="f2" src="${img2(c)}" alt="">`:''}</div>`}
+        :(isBlankPic(c.img)&&!has2(c))?`<div class="demowrap" style="display:flex;align-items:center;justify-content:center;padding:22px 16px;background:var(--card2)"><div class="tiny mut" style="text-align:center;line-height:1.5">${LANG==='en'?'No picture for this one yet. The steps below are the movement.':'مفيش صورة للتمرين ده لسه. الخطوات اللي تحت هي الحركة نفسها.'}</div></div>`:`<div class="demo2" style="height:210px"><img class="f1 stillmv" src="${c.img}" alt="">${has2(c)?`<img class="f2" src="${img2(c)}" alt="">`:''}</div>`}
     </div>
     ${(!hasClip(id)&&ovrUse(id))?ovrCred():''}
     <div class="tiny mut" style="margin:0 2px 10px">${grpLabel(c.grp)} · ${en?c.ar:c.en}</div>
@@ -3662,7 +3693,7 @@ function renderWorkoutProg(){
    <div class="stats" style="margin-bottom:14px">
      <div class="stat"><div class="v num">${S.history.length}</div><div class="k">${lbl(S.history.length,'session','sessions','تمرين','تمارين')}</div></div>
      <div class="stat"><div class="v num">${num(setsDone())}</div><div class="k">${lbl(setsDone(),'set','sets','مجموعة','مجموعات')}</div></div>
-     <div class="stat"><div class="v num">${kg(S.history.reduce((a,h)=>a+h.vol,0)/1000)}</div><div class="k">${LANG==='en'?'tons lifted':'طن مرفوعة'}</div></div>
+     <div class="stat"><div class="v num">${kg(S.history.reduce((a,h)=>a+(isFinite(h.vol)?h.vol:0),0)/1000)}</div><div class="k">${LANG==='en'?'tons lifted':'طن مرفوعة'}</div></div>
    </div>`;
   $$('[data-start]',t).forEach(b=>b.onclick=()=>startSession(b.dataset.start));
   $$('[data-ex]',t).forEach(r=>r.onclick=()=>openExercise(r.dataset.ex));
@@ -3702,8 +3733,8 @@ function renderWorkout(){
      <div class="row" style="justify-content:space-between;align-items:flex-start">
        <div class="grow">
          <div class="lab">${sid?(LANG==='en'?"Today's workout":'تمرين النهاردة'):(LANG==='en'?'Next workout':'التمرين الجاي')}${!sid&&ns.days?(ns.days===1?(LANG==='en'?' · tomorrow':' · بكرة'):(LANG==='en'?' · in '+L(ns.days)+' days':' · بعد '+L(ns.days)+' أيام')):''}</div>
-         <div class="ttl">${LANG==='en'?(s.en||s.ar):s.ar}</div>
-         <div class="mut tiny">${LANG==='en'?SPLIT(S.sched.split).en:SPLIT(S.sched.split).ar} · ${s.mus.map(m=>LANG==='en'?mus(m):mAr(m)).join(' · ')}</div>
+         <div class="ttl">${nm(s)}</div>
+         <div class="mut tiny">${(()=>{const ttl=String(LANG==="en"?(s.en||s.ar):s.ar);const names=s.mus.map(m=>LANG==="en"?mus(m):mAr(m));const rest=names.filter(n=>ttl.indexOf(n)<0);const lab=LANG==="en"?SPLIT(S.sched.split).en:SPLIT(S.sched.split).ar;return rest.length?lab+" · "+rest.join(" · "):lab})()}</div>
          <div style="margin-top:8px"><span class="pill" style="background:rgba(18,194,168,.14);color:#45DFC7">${envName(envOf(new Date().getDay()))}</span></div>
        </div>
        <button class="iconbtn" id="planBtn">${IC.list}</button>
@@ -3726,7 +3757,7 @@ function renderWorkout(){
    <div class="stats" style="margin-bottom:14px">
      <div class="stat"><div class="v num">${S.history.length}</div><div class="k">${lbl(S.history.length,'session','sessions','تمرين','تمارين')}</div></div>
      <div class="stat"><div class="v num">${num(setsDone())}</div><div class="k">${lbl(setsDone(),'set','sets','مجموعة','مجموعات')}</div></div>
-     <div class="stat"><div class="v num">${kg(S.history.reduce((a,h)=>a+h.vol,0)/1000)}</div><div class="k">${LANG==='en'?'tons lifted':'طن مرفوعة'}</div></div>
+     <div class="stat"><div class="v num">${kg(S.history.reduce((a,h)=>a+(isFinite(h.vol)?h.vol:0),0)/1000)}</div><div class="k">${LANG==='en'?'tons lifted':'طن مرفوعة'}</div></div>
    </div>
 `;
   $$('[data-start]',t).forEach(b=>b.onclick=()=>startSession(b.dataset.start));
@@ -4057,7 +4088,7 @@ function recRows(){
   const now=Date.now();
   return Object.keys(DB.muscles).filter(m=>MUS_LEGACY.indexOf(m)<0).map(m=>{
     let last=null;
-    for(const h of S.history){       for(const e of h.ex){         if(!e||!Array.isArray(e.sets)||!e.sets.length)continue;   /* v159: skipped is not trained */         const ex=EX[e.id]; if(!ex) continue;
+    for(const h of S.history){       for(const e of h.ex){         if(!e||!Array.isArray(e.sets)||!e.sets.length)continue;   /* v159: skipped is not trained */         const ex=EX[e.id]||(S.customEx||[]).find(x=>x&&x.id===e.id); if(!ex) continue;
         if(ex.m===m||(ex.sec||[]).includes(m)){
           const ts=new Date(h.ts).getTime();
           if(!last||ts>last) last=ts;
@@ -4790,6 +4821,7 @@ function picUrl(e){
 function hasPic(e){if(!e)return false;if(e.imgName&&typeof FH_IMG!=='undefined'&&FH_IMG[e.imgName])return true;return !!picUrl(e)&&picUrl(e).indexOf('data:')!==0}
 function demoBlock(id){
   if(ovrUse(id))return null;
+  const _cx=EX[id]; if(_cx&&_cx.custom)return null;   /* v160: a custom exercise has no demo - fall through to the no-picture panel */
   const cid=demoFor(id);
   const en=LANG==='en';
   /* demo.html is not shipped, so that embed only ever painted an empty 340px box.
@@ -4855,6 +4887,7 @@ function openExercise(id){
       ${EX_FIG[id]?`<div class="stfigwrap"><img class="stfig" src="${EX_FIG[id]}" alt=""></div>`
       :(demoBlock(id)||`<div class="demowrap" data-openmedia="${id}">
         ${hasClip(id)?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||e.img}" muted loop playsinline webkit-playsinline autoplay preload="none"></video>`:ovrUse(id)?`<div class="gifbox">${ovrTag(id)}</div>`
+        :(isBlankPic(picUrl(e))&&!img2(e))?`<div class="demowrap" style="display:flex;align-items:center;justify-content:center;padding:26px 16px;background:var(--card2)"><div class="tiny mut" style="text-align:center;line-height:1.6">${LANG==='en'?'No picture for this one yet. The steps below are the movement.':'مفيش صورة للتمرين ده لسه. الخطوات اللي تحت هي الحركة نفسها.'}</div></div>`
         :`<div class="demo2"><img class="f1 stillmv" src="${picUrl(e)}" alt=""><img class="f2" src="${img2(e)}" alt="" onerror="this.style.display='none'"></div>`}
         <span class="expand"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></span>
       </div>`)}
@@ -5080,16 +5113,28 @@ function sessionPrim(){
   ((R&&R.ex)||[]).forEach(x=>{const e=EX[x.id];const m=e&&e.m;if(m&&out.indexOf(m)<0)out.push(m)});
   return out;
 }
+/* v160: the warm-up follows the session as it is NOW, in the place it is being done. It used to read
+   the day template, so a bands session still warmed up with a barbell press. */
+function curPrim(){
+  const seen={},out=[];
+  ((R&&R.ex)||[]).forEach(x=>{const m=(EX[x.id]||{}).m; if(m&&!seen[m]){seen[m]=1;out.push(m)}});
+  return out.length?out:sessionPrim();
+}
+function envEqOk(eq){
+  if(curEnv()==='gym')return true;
+  const allow=curEnv()==='band'?['bodyweight','body','bands','band']:['bodyweight','body'];
+  return allow.indexOf(eq)>=0;
+}
 function warmPlan(){
-  const prim=sessionPrim(), out=[], used={};
+  const prim=curPrim(), out=[], used={};
   prim.forEach(m=>{ if(out.length>=3)return;
-    const mv=WARM_MOVES.find(w=>w.mus.indexOf(m)>=0&&warmEnvOk(w)&&!used[w.id]&&EX[w.id]);
+    const mv=WARM_MOVES.find(w=>w.mus.indexOf(m)>=0&&warmEnvOk(w)&&!used[w.id]&&EX[w.id]&&envEqOk((EX[w.id]||{}).eq));
     if(mv){used[mv.id]=1;out.push({id:mv.id,secs:mv.secs})}});
   return out;
 }
 const ST_MAP={'back':['lats','traps','lowerback'],'quads':['quads','glutes'],'hams':['hams','glutes'],'calves':['calves'],'chest':['chest'],'triceps':['triceps']};
 function coolPlan(){
-  const prim=sessionPrim(), out=[], used={};
+  const prim=curPrim(), out=[], used={};
   prim.forEach(m=>{ if(out.length>=3)return;
     const st=STRETCH.find(x=>!used[x.id]&&(ST_MAP[x.m]||[x.m]).indexOf(m)>=0);
     if(st){used[st.id]=1;out.push({id:st.id,secs:st.hold||30})}});
@@ -5099,6 +5144,15 @@ function planInit(list){return {plan:list||[],i:0,left:list&&list[0]?list[0].sec
 function planImg(id){const e=EX[id];if(e&&e.img)return e.img;const st=STX[id];if(st)return st.id==='st-quad'?(loopUrl(st.id,'p')||st.img):st.img;return ''}
 function planName(id){const st=STX[id];if(st)return LANG==='en'?st.en:st.ar;return EX[id]?nm(EX[id]):id}
 function pad2(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
+/* v160: the fixed footer used to cover the bottom card (the warm-up Start / Reset). The scroll area
+   now gets padding equal to the footer's real height, measured after it is on screen. */
+function fitFoot(){
+  const box=document.getElementById('rBody'), foot=document.getElementById('rFoot');
+  if(!box||!foot)return;
+  const inner=box.firstElementChild||box;
+  const hgt=Math.round(foot.getBoundingClientRect().height||0);
+  inner.style.paddingBottom=Math.max(112,hgt+26)+'px';
+}
 function warmTick(){
   if(!R||!R.warm||!R.warm.run)return;
   R.warm.left=Math.max(0,R.warm.left-1);
@@ -5158,7 +5212,9 @@ function drawWarm(){
   $('#wReset',box).onclick=()=>{R.warm.run=false;R.warm.left=R.warm.total;drawWarm()};
   $('#wSkip',foot).onclick=()=>{VOICE.speak(LANG==='en'?'Go':'يلا');goWork()};
   $$('[data-wmove]',box).forEach(r=>r.onclick=()=>openMove(r.dataset.wmove));
+  try{fitFoot()}catch(e){}
 }
+
 function openMove(id){
   const nmv=wuName(id);
   const el=mkScreen({title:nmv,body:`
@@ -5190,6 +5246,7 @@ function startCool(){
   drawCool();
 }
 const WALK_KMH=5;
+const WALK_MAX_MIN=240, WALK_MAX_KM=40, RT_MAX_MIN=180;   /* v160 caps */
 function walkNote(){
   const w=R&&R.walk;
   if(!w||!(w.mins||w.km))return LANG==='en'
@@ -5207,11 +5264,11 @@ function walkSet(which,val){
   R.walk=R.walk||{mins:'',km:'',from:''};
   const n=parseFloat(String(val).replace(',','.'));
   if(which==='mins'){
-    R.walk.mins=isFinite(n)&&n>0?Math.round(n):'';
+    R.walk.mins=isFinite(n)&&n>0?Math.min(WALK_MAX_MIN,Math.round(n)):'';
     if(R.walk.mins!==''){R.walk.km=Math.round((R.walk.mins/60*WALK_KMH)*10)/10;R.walk.from='mins'}
     else if(R.walk.from==='mins'){R.walk.km='';R.walk.from=''}
   } else {
-    R.walk.km=isFinite(n)&&n>0?Math.round(n*10)/10:'';
+    R.walk.km=isFinite(n)&&n>0?Math.min(WALK_MAX_KM,Math.round(n*10)/10):'';
     if(R.walk.km!==''){R.walk.mins=Math.round(R.walk.km/WALK_KMH*60);R.walk.from='km'}
     else if(R.walk.from==='km'){R.walk.mins='';R.walk.from=''}
   }
@@ -5503,7 +5560,7 @@ function mountRunner(sid){
     <div class="sbar">
       <button class="iconbtn" id="rClose">${IC.close}</button>
       <div class="grow" style="text-align:center">
-        <div style="font-size:15.5px;font-weight:800">${s.ar}</div>
+        <div style="font-size:15.5px;font-weight:800">${LANG==='en'?(s.en||s.ar):(s.ar||s.en)}</div>
         <div class="tiny mut num"><span id="rClock">00:00</span><span id="rExWrap"> · <span id="rExClock">00:00</span></span></div>
       </div>
       <button class="iconbtn" id="rList">${IC.list}</button>
@@ -5532,6 +5589,7 @@ function paintHero(){
   const e=EX[cur.id]||{img:''};
   box.innerHTML=`<div class="demowrap rhero" data-openmedia="${cur.id}">
       ${hasClip(cur.id)?`<video class="demo" data-loop="${cur.id}" poster="${loopUrl(cur.id,'p')||e.img}" muted loop playsinline webkit-playsinline autoplay preload="none"></video>`:ovrUse(cur.id)?`<div class="gifbox" style="height:100%">${ovrTag(cur.id)}</div>`
+      :(isBlankPic(picUrl(e))&&!img2(e))?`<div class="demowrap" style="display:flex;align-items:center;justify-content:center;padding:26px 16px;background:var(--card2)"><div class="tiny mut" style="text-align:center;line-height:1.6">${LANG==='en'?'No picture for this one yet. The steps below are the movement.':'مفيش صورة للتمرين ده لسه. الخطوات اللي تحت هي الحركة نفسها.'}</div></div>`
       :`<div class="demo2"><img class="f1 stillmv" src="${picUrl(e)}" alt=""><img class="f2" src="${img2(e)}" alt="" onerror="this.style.display='none'"></div>`}
       <span class="expand"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></span>
     </div>`;
@@ -5637,7 +5695,8 @@ function drawRunner(){
     ${R.i<R.ex.length-1
       ? `<button class="btn wide go" id="rNextEx" style="margin-top:8px"><span>${LANG==='en'?'Next exercise':'التمرين اللي بعده'}</span>${IC.back.replace('<svg','<svg style="transform:scaleX('+(LANG==='en'?'-1':'1')+')"')}</button>`
       : `<button class="btn wide go" id="rFinish" style="margin-top:8px">${IC.check}<span>${LANG==='en'?'Done - cool-down':'خلصت التمارين · تهدئة'}</span></button>`}`;
-  $$('[data-w]',body).forEach(inp=>{inp.oninput=()=>{cur.sets[+inp.dataset.w].w=inp.value};inp.onfocus=()=>inp.select()});
+  $$('[data-w]',body).forEach(inp=>{inp.oninput=()=>{const k=+inp.dataset.w;cur.sets[k].w=inp.value;
+    if(k===0){cur.sets.forEach((s,j)=>{if(j>0&&(s.w===''||s.w==null))s.w=inp.value})}};inp.onfocus=()=>inp.select()});
   const bump=(k,field,dir)=>{
     const st=cur.sets[k]; if(!st)return;
     const box=body.querySelector('[data-'+(field==='w'?'w':'r')+'="'+k+'"]');
@@ -5674,7 +5733,9 @@ function drawRunner(){
   $('#rAdd15',foot).onclick=()=>{R.rest.left+=10;R.rest.total+=10;if(R.rest.end)R.rest.end+=10000;paintRest()};
   $('#rSkip',foot).onclick=stopRest;
   paintRest();
+  try{fitFoot()}catch(e){}
 }
+
 function openSkipped(){   const list=(R&&R.ex)||[];   const at=(R&&R.i)||0;
   /* v159: from the last exercise, back must land on the nearest unfinished one */
   for(let k=at;k<list.length;k++){if(list[k].skipped&&!list[k].skipOk)return k}
@@ -5694,6 +5755,14 @@ function guardFinish(){
 }
 function toggleSet(k){
   const cur=R.ex[R.i]; const s=cur.sets[k];
+  if(!s.done){
+    const wRaw=String(s.w==null?'':s.w).trim(), rRaw=String(s.r==null?'':s.r).trim();
+    const wv=wRaw===''?0:Number(String(wRaw).replace(',','.'));
+    const rv=rRaw===''?0:Number(String(rRaw).replace(',','.'));
+    if(!isFinite(wv)||wv<0||wv>600){ toast(LANG==='en'?'Weight has to be a number between 0 and 600':'الوزن لازم يكون رقم بين 0 و 600'); drawRunner(); return }
+    if(!isFinite(rv)||rv<1||rv>200||Math.round(rv)!==rv){ toast(LANG==='en'?'Reps have to be a whole number between 1 and 200':'العدات لازم تكون رقم صحيح بين 1 و 200'); drawRunner(); return }
+    s.w=wv; s.r=String(rv);
+  }
   s.done=!s.done;
   if(!s.done){stopRest();haptic(6);drawRunner();return}
   if(s.done){
@@ -5883,13 +5952,20 @@ function finishSession(){
   const warmSecs=R.warm?Math.max(0,(R.warm.done||0)+((R.warm.total||0)-(R.warm.left||0))):0;
   const coolSecs=R.cool?Math.max(0,(R.cool.done||0)+((R.cool.total||0)-(R.cool.left||0))):0;
   const _s=DB.sessions[R.sid]||{};
+  /* v160: the record is named and muscled by what was actually done, not by the day template */
+  const _rmus=(function(){const ids=R.ex.filter(x=>x.sets.some(s=>s.done)).map(x=>x.id);
+    const src=ids.length?ids:R.ex.map(x=>x.id); const seen={},out=[];
+    src.forEach(id=>{const m=(EX[id]||{}).m; if(m&&!seen[m]){seen[m]=1;out.push(m)}}); return out})();
+  const _rnm=(typeof musDayName==='function')?musDayName(_rmus):null;
   const rec={id:'h'+Date.now(),ts:new Date().toISOString(),sid:R.sid,
-    name:(LANG==='en'?(_s.en||_s.ar):(_s.ar||_s.en))||'',nameEn:_s.en||'',nameAr:_s.ar||'',
+    name:(LANG==='en'?((_rnm&&_rnm.en)||_s.en||_s.ar):((_rnm&&_rnm.ar)||_s.ar||_s.en))||'',
+    nameEn:(_rnm&&_rnm.en)||_s.en||'',nameAr:(_rnm&&_rnm.ar)||_s.ar||'',
     kept:(R.changed&&R.keepAnswer!=='once')?1:0,dur,vol,
     warm:warmSecs?{pick:(R.warm&&R.warm.pick)||'',secs:warmSecs}:null,
     cool:coolSecs?{secs:coolSecs}:null,
     walk:(R.walk&&(R.walk.mins||R.walk.km))?{mins:R.walk.mins||null,km:R.walk.km||null,from:R.walk.from||''}:null,
-    ex:R.ex.map(x=>({id:x.id,sets:x.sets.filter(s=>s.done).map(s=>({w:Number(s.w||0),r:Number(s.r||0)}))}))};
+    ex:R.ex.map(x=>({id:x.id,sets:x.sets.filter(s=>s.done).map(s=>({w:Number(s.w||0),r:Number(s.r||0)}))})),
+    mus:_rmus};
   S.history.unshift(rec);
   if(R.sid&&R.sid.indexOf('p:')===0)advanceProg();
   S.sched.order=S.sched.order||{};
@@ -5923,8 +5999,8 @@ function kcalFrom(met,kg,mins){return met*3.5*(Number(kg)||0)/200*Math.max(0,Num
 function sessionEnergy(rec){
   const kg=Number(S.profile.weight)||0;
   const warmMin=rec.warm?rec.warm.secs/60:0, coolMin=rec.cool?rec.cool.secs/60:0;
-  const rtMin=Math.max(0,(rec.dur/60)-warmMin-coolMin);
-  const walkMin=rec.walk&&rec.walk.mins?Number(rec.walk.mins):0;
+  const rtMin=Math.min(RT_MAX_MIN,Math.max(0,(rec.dur/60)-warmMin-coolMin));
+  const walkMin=Math.min(WALK_MAX_MIN,(rec.walk&&rec.walk.mins?Number(rec.walk.mins):0)||0);
   const rt=kcalFrom(MET_RT,kg,rtMin), walk=kcalFrom(MET_WALK,kg,walkMin);
   return {kg,rtMin,walkMin,metRT:MET_RT,metWalk:MET_WALK,rt,walk,total:rt+walk};
 }
@@ -6013,7 +6089,7 @@ function showSummary(rec){
     <div class="card" style="margin-top:14px">${rec.ex.map(x=>{const e=EX[x.id];
       return `<div class="row" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)">
         <span style="font-size:14.5px;font-weight:700">${e?e.ar:x.id}</span>
-        <span class="tiny mut num ltr">${x.sets.map(s=>kg(s.w)+'x'+s.r).join('  ·  ')}</span></div>`}).join('')}</div>`,
+        <span class="tiny mut num ltr">${x.sets.length?x.sets.map(s=>kg(s.w)+'x'+s.r).join('  ·  '):(LANG==='en'?'no sets logged':'مفيش مجموعات مسجلة')}</span></div>`}).join('')}</div>`,
     foot:`<button class="btn wide" id="sumOk">تمام</button>`});
   openScreen(el);
   setTimeout(()=>glitter($('#sumHero',el)),120);
@@ -6041,6 +6117,7 @@ function openHistory(){
             : `${L(x.ex.length)} ${LANG==='en'?'exercises':'تمارين'} · ${L(mins(x.dur))} ${LANG==='en'?'min':'دقيقة'} · ${L(num(x.vol))} ${LANG==='en'?'kg':'كجم'}`;
           return `<div class="hrow" data-h="${x.id}"><div class="d"><b class="num">${d.getDate()}</b><span>${dayShort(d)}</span></div>
             <div class="grow"><div style="font-size:15.5px;font-weight:700">${histName(x)}</div>
+            <div class="tiny mut">${recMusLine(x,LANG==='en')}</div>
             <div class="tiny mut num">${meta}</div></div>
             <span style="width:16px;height:16px;transform:scaleX(-1);color:var(--mu2);display:block">${IC.back}</span></div>`}).join('')}</div>`;
     }).join('');
@@ -6052,7 +6129,7 @@ function openHistory(){
 function openHistoryItem(id){
   const x=S.history.find(y=>y.id===id); if(!x)return;
   const d=new Date(x.ts);
-  const delFoot=`<button class="btn wide danger" id="delH">${IC.trash}<span>${LANG==='en'?'Delete this session':'امسح التمرين ده'}</span></button>`;
+  const delFoot=`<button class="btn wide danger" id="delH">${IC.trash}<span>${LANG==='en'?'Delete this whole session':'امسح الجلسة كلها'}</span></button>`;
   const askDel=(what)=>{
     const b=openSheet(LANG==='en'?'Delete it?':'تأكيد المسح',
       `<div class="tiny mut">${LANG==='en'?'This will be removed from your log for good.':'الكارديو ده هيتشال من السجل نهائي.'}</div>`);
@@ -6065,7 +6142,7 @@ function openHistoryItem(id){
     const el=mkScreen({title:histName(x),body:`
       <div class="card"><div class="row" style="justify-content:space-between">
         <div><div style="font-size:16px;font-weight:800">${dayLong(d)} ${d.getDate()} ${monName(d)}</div>
-        <div class="tiny mut num">${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</div></div>
+        <div class="tiny mut num">${clockTxt(d)}</div></div>
         <span class="pill" style="background:rgba(18,194,168,.16);color:var(--blue2)">${LANG==='en'?'Cardio':'كارديو'}</span>
       </div></div>
       <div class="stats" style="margin-bottom:12px">
@@ -6082,7 +6159,7 @@ function openHistoryItem(id){
   const el=mkScreen({title:histName(x),body:`
     <div class="card"><div class="row" style="justify-content:space-between">
       <div><div style="font-size:16px;font-weight:800">${dayLong(d)} ${d.getDate()} ${monName(d)}</div>
-      <div class="tiny mut num">${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</div></div>
+      <div class="tiny mut num">${clockTxt(d)}</div></div>
       <div style="text-align:end"><div class="num" style="font-size:18px;font-weight:800">${num(x.vol)}</div><div class="tiny mut">${LANG==='en'?'kg volume':'كجم حجم'}</div></div>
     </div></div>
     <div class="stats" style="margin-bottom:12px">
@@ -6093,7 +6170,7 @@ function openHistoryItem(id){
     ${x.ex.map(s=>{const e=EX[s.id];return `<div class="card tight">
       <div class="row" style="gap:12px"><div class="tile sm">${e?`${EXIMG(e)}`:''}</div>
       <div class="grow"><div style="font-size:15px;font-weight:800">${e?nm(e):s.id}</div>
-      <div class="tiny mut num ltr">${s.sets.map(k=>kg(k.w)+'x'+k.r).join('  ·  ')}</div></div></div></div>`}).join('')}`,
+      <div class="tiny mut num ltr">${s.sets.length?s.sets.map(k=>kg(k.w)+'x'+k.r).join('  ·  '):(LANG==='en'?'no sets logged':'مفيش مجموعات مسجلة')}</div></div></div></div>`}).join('')}`,
     foot:delFoot});
   openScreen(el);
   $('#delH',el).onclick=()=>askDel();
@@ -6364,7 +6441,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v159';
+const BUILD='fh-v160';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -6872,7 +6949,10 @@ function updateWeight(){
       S.profile.height=h; S.profile.hSet=true;
     }
     if(!setWeight(v)){ fail(en?'Type a weight between 30 and 300':'اكتب وزن بين 30 و 300'); return; }
+    /* v160: a good save clears the red line and the old current-weight text */
+    if(errBox){ errBox.textContent=''; errBox.style.display='none' }
     save(); closeSheet(); renderTab('account');
+    try{ renderBody() }catch(e){}
     try{ if(typeof BODY_HOST!=='undefined'&&BODY_HOST)renderBody() }catch(e){}
     toast((en?'Weight updated · ':'الوزن اتحدّث · ')+'BMI '+(bmi()==null?'—':bmi()));
   };
@@ -7756,6 +7836,20 @@ function fixScripts(t,lang){
   s=s.replace(/[ \t]{2,}/g,' ').replace(/\s+([،,.!?؛:])/g,'$1').replace(/\n{3,}/g,'\n\n').trim();
   return s;
 }
+/* v160: one set of numbers for the coach and the Body screen, and no total the app did not compute */
+function foodNumbersNote(){
+  const t=foodTotals(foodToday());
+  let n=null; try{ n=nutritionPlan() }catch(e){}
+  const kcal=n?n.kcal:null, prot=n?n.protein:null;
+  if(LANG==='en'){
+    return '\n\n(The only totals you may state: today logged '+fmtN(t.kcal)+' kcal and '+fmtN(t.p)+' g protein'
+      +(kcal!=null?(', and the daily target '+fmtN(kcal)+' kcal and '+fmtN(prot)+' g protein from the Body screen'):'')
+      +'. Never print any other total. If you list meals, their own numbers must add up to the target you were given.)';
+  }
+  return '\n\n(الأرقام الوحيدة اللي مسموح تقولها: النهاردة متسجل '+fmtN(t.kcal)+' سعرة و'+fmtN(t.p)+' جم بروتين'
+    +(kcal!=null?(', والهدف اليومي '+fmtN(kcal)+' سعرة و'+fmtN(prot)+' جم بروتين زي شاشة الجسم'):'')
+    +'. ممنوع تقول أي رقم تاني. ولو كتبت وجبات، أرقامها لازم تجمع للهدف اللي اتديك.)';
+}
 function langNudge(q){return !qIsArabic(q)?(q+'\n\n(Answer in English only.)')
   :(q+'\n\n(جاوب بالمصري بس. ممنوع أي كلمة إنجليزي جوه الجملة، إلا اسم التمرين نفسه. اكتب "فول بودي" زي ما هي بالعربي أو سيبها اسم تمرين.)')}
 
@@ -7889,8 +7983,8 @@ async function askCoach(q){
           const en2=qL()==='en';
           const list=noBand.slice(0,4).map(id=>{const e=EX[id]||{};return (en2?e.en:e.ar)||id}).join(en2?', ':'، ');
           AI.msgs.push({r:'note',t:en2
-            ?('No band version exists for: '+list+(noBand.length>4?' and more':'')+'. The routine above uses bands only.')
-            :('مفيش نسخة بالاستيك لـ: '+list+(noBand.length>4?' وغيرهم':'')+'. الروتين اللي فوق كله بالاستيك.')});
+            ?('No band version exists for: '+list+(noBand.length>4?' and more':'')+', so they are not in the routine above. Everything in it is done with bands.')
+            :('مفيش نسخة بالاستيك لـ: '+list+(noBand.length>4?' وغيرهم':'')+'، فمش موجودين في الروتين اللي فوق. كل اللي فيه بالاستيك.')});
         }
       }
       aiSave();renderCoach();return;
@@ -7957,7 +8051,7 @@ async function askCoach(q){
       AI.msgs.push({r:'plan',sid:made.sid,name:made.rec.name,ids:made.rec.ex});
     }else{
       const isFoodQ=/diet|nutrition|calorie|kcal|protein|meal|food|eat|macro|دايت|تغذية|سعرات|بروتين|أكل|اكل|وجب|غذائي/i.test(q);
-      const j=await postJsonRetry({question:langNudge(q)+'\n\n(Answer in three lines at most. No preamble, no restating the question, no closing question or offer.)'+(isFoodQ?(function(){const n=nutritionPlan();if(!n)return LANG==='en'?'\n\nBuild a real day of meals with amounts.':'';return LANG==='en'?('\n\nHis numbers, and the only numbers you may use: maintenance '+n.tdee+' kcal, intake '+n.kcal+' kcal, protein '+n.protein+' g, fat '+n.fat+' g, carbs '+n.carbs+' g. Give him an actual day: named meals with food and amounts that add up to those numbers, spread like a real day - breakfast about 400 kcal, lunch about 600, a snack about 300, dinner about 700. No single meal above 800 kcal. Add up your own meals before you answer: the calories must total the intake and the protein must total the protein figure, to within a few grams. Then point at the card above for the breakdown. Never state a different calorie or protein target.'):('\n\nأرقامه، وهي الأرقام الوحيدة المسموحة: ثبات '+n.tdee+' سعرة، دايت '+n.kcal+' سعرة، بروتين '+n.protein+' جم، دهون '+n.fat+' جم، كارب '+n.carbs+' جم. اعملّه يوم حقيقي: وجبات بالاسم وبكميات تجمع للأرقام دي، موزّعة زي أي يوم - فطار حوالي 400 سعرة، غدا حوالي 600، سناك حوالي 300، عشا حوالي 700. مفيش وجبة فوق 800 سعرة. اجمع وجباتك قبل ما ترد: السعرات لازم تجمع للرقم المطلوب والبروتين لازم يجمع لرقم البروتين، بفرق بسيط. وبعدها وجّهه للكارت اللي فوق للتفصيل. ممنوع تقول هدف سعرات أو بروتين مختلف.');})():''),
+      const j=await postJsonRetry({question:langNudge(q)+'\n\n(Answer in three lines at most. No preamble, no restating the question, no closing question or offer.)'+(isFoodQ?foodNumbersNote():'')+(isFoodQ?(function(){const n=nutritionPlan();if(!n)return LANG==='en'?'\n\nBuild a real day of meals with amounts.':'';return LANG==='en'?('\n\nHis numbers, and the only numbers you may use: maintenance '+n.tdee+' kcal, intake '+n.kcal+' kcal, protein '+n.protein+' g, fat '+n.fat+' g, carbs '+n.carbs+' g. Give him an actual day: named meals with food and amounts that add up to those numbers, spread like a real day - breakfast about 400 kcal, lunch about 600, a snack about 300, dinner about 700. No single meal above 800 kcal. Add up your own meals before you answer: the calories must total the intake and the protein must total the protein figure, to within a few grams. Then point at the card above for the breakdown. Never state a different calorie or protein target.'):('\n\nأرقامه، وهي الأرقام الوحيدة المسموحة: ثبات '+n.tdee+' سعرة، دايت '+n.kcal+' سعرة، بروتين '+n.protein+' جم، دهون '+n.fat+' جم، كارب '+n.carbs+' جم. اعملّه يوم حقيقي: وجبات بالاسم وبكميات تجمع للأرقام دي، موزّعة زي أي يوم - فطار حوالي 400 سعرة، غدا حوالي 600، سناك حوالي 300، عشا حوالي 700. مفيش وجبة فوق 800 سعرة. اجمع وجباتك قبل ما ترد: السعرات لازم تجمع للرقم المطلوب والبروتين لازم يجمع لرقم البروتين، بفرق بسيط. وبعدها وجّهه للكارت اللي فوق للتفصيل. ممنوع تقول هدف سعرات أو بروتين مختلف.');})():''),
         lang:AI.ql,replyLang:AI.ql,context:coachContext(),profile:aiProfile(),history:aiHistory(),catalog:aiCatalog()});
       if(j&&j.blocked){
         AI.msgs.push({r:'safe',t:String(j.answer||injuryRefusal())});
@@ -9077,13 +9171,26 @@ function energyCalc(rd){
   if(!o.move)o.need.push('move');
   o.missing=o.need.slice();
   o.rest={v:o.bmr||0,m:o.bmrSrc};
-  o.pal={use:o.palUse||0,lo:'',hi:''};
+  const _pb=(typeof PAL_BANDS!=='undefined')?(PAL_BANDS.find(b=>b.k===((bd&&bd.act)||''))||PAL_BANDS[1]):null;
+   o.pal={use:o.palUse||(_pb?_pb.use:0),lo:((o.pal&&o.pal.lo!=null&&o.pal.lo!=='')?o.pal.lo:(_pb?_pb.lo:'')),hi:((o.pal&&o.pal.hi!=null&&o.pal.hi!=='')?o.pal.hi:(_pb?_pb.hi:''))};
   return o;
 }
 /* ---------- food log (v147) ----------
    His ask: a few taps to record what he ate, today's total against the target he already sees, and
    the last days. A short list of what he actually eats, per portion, and he can correct the number
    before it is saved. No database, no scanner, no invented values. */
+/* v160: the portions were written in Arabic only, so English mode printed "14 جم 200 جم". They are
+   translated at render, and the row isolates direction so a mixed line cannot reorder. */
+function portionEN(p){
+  if(!p)return '';
+  let s=String(p);
+  const map=[['طبق صغير','small plate'],['طبق','plate'],['قرص','piece'],['رغيف','loaf'],['كوباية','cup'],
+    ['حفنة','handful'],['حبات','pieces'],['حبة','piece'],['واحدة','one'],['واحد','one'],
+    ['تفاحة أو برتقالة','an apple or an orange'],['صدر','breast'],['ملعقة','tablespoon'],['كوب','cup'],
+    ['شريحة','slice'],['علبة','can'],['جم','g'],['مل','ml']];
+  map.forEach(([a,b])=>{s=s.split(a).join(b)});
+  return s.replace(/\s+/g,' ').trim();
+}
 const FOOD_LIST=[
  ['فول','Foul medames',220,14,'طبق صغير · 200 جم'],
  ['طعمية','Taameya (one)',70,2,'قرص'],
@@ -9131,9 +9238,16 @@ function foodDayLabel(k,en){
   if(isNaN(d.getTime()))return k;
   return (en?DAYS[d.getDay()]:DAYAR[d.getDay()])+' '+d.getDate()+'/'+(d.getMonth()+1);
 }
+/* v160: say which field is actually missing */
+function missingProfileField(){
+  const p=S.profile||{};
+  if(!(Number(p.weight)>0))return 'weight';
+  return 'ageheight';
+}
 function foodCardHTML(c,en){
   const arr=foodToday(), t=foodTotals(arr), target=(c&&c.target)?c.target:null;
   const left=target!=null?target-t.kcal:null;
+  const proteinLine=t.p>0?(en?(' · '+fmtN(t.p)+' g protein'):(' · '+fmtN(t.p)+' جم بروتين')):'';
   const rows=arr.map((x,i)=>`<div class="row" style="justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);gap:8px">
       <span class="grow" style="min-width:0;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.n||'')}</span>
       <span class="num tiny mut" style="white-space:nowrap">${fmtN(x.kcal)} ${en?'kcal':'سعرة'}${x.p?' · '+x.p+(en?'g':'جم'):''}</span>
@@ -9145,11 +9259,12 @@ function foodCardHTML(c,en){
   return `<div class="card anim d2" style="margin-top:12px" id="foodCard">
     <div class="row" style="justify-content:space-between;align-items:baseline">
       <span style="font-size:15.5px;font-weight:800">${en?'Food today':'الأكل النهاردة'}</span>
-      <span class="num" style="font-size:22px;font-weight:800">${fmtN(t.kcal)}<span class="tiny mut" style="font-weight:600"> ${en?'kcal':'سعرة'}</span></span>
+      <span class="num" style="font-size:22px;font-weight:800">${fmtN(t.kcal)}<span class="tiny mut" style="font-weight:600"> ${en?'kcal':'سعرة'}${proteinLine}</span></span>
     </div>
     <div class="tiny mut" style="margin-top:2px;line-height:1.5">${target!=null
       ?(en?('of '+fmtN(target)+' · '+(left>=0?fmtN(left)+' left':fmtN(-left)+' over')):('من '+fmtN(target)+' · '+(left>=0?'فاضل '+fmtN(left)+' سعرة':'زيادة '+fmtN(-left)+' سعرة')))
-      :(en?'add your weight above to get a daily target':'حط وزنك فوق عشان يطلعلك هدف يومي')}</div>
+      :(en?(missingProfileField()==='weight'?'add your weight above to get a daily target':'add your age and height above to get a daily target')
+        :(missingProfileField()==='weight'?'حط وزنك فوق عشان يطلعلك هدف يومي':'حط سنك وطولك فوق عشان يطلعلك هدف يومي'))}</div>
     ${rows?`<div style="margin-top:10px">${rows}</div>`:`<div class="tiny mut" style="margin-top:10px">${en?'Nothing logged yet today':'لسه مسجلتش حاجة النهاردة'}</div>`}
     <button class="btn wide go" id="foodAdd" style="margin-top:12px;height:42px">${en?'Add food':'أضف أكل'}</button>
     ${days?`<details class="src" style="margin-top:10px"><summary>${en?'Last days':'آخر الأيام'}</summary><div style="margin-top:6px">${days}</div></details>`:''}
@@ -9169,7 +9284,7 @@ function openFoodSheet(){
     </div>
     <div id="fList">${FOOD_LIST.map((f,i)=>`<div class="exrow" data-food="${i}">
       <div class="grow"><div class="nm ell" style="font-size:14.5px">${en?f[1]:f[0]}</div>
-      <div class="sub">${f[4]||''}${f[3]?' · '+f[3]+(en?'g protein':'جم بروتين'):''}</div></div>
+      <div class="sub"><bdi dir="auto">${en?portionEN(f[4]):(f[4]||'')}</bdi>${f[3]?' · '+f[3]+(en?'g protein':'جم بروتين'):''}</div></div>
       <span class="num tiny" style="font-weight:800;white-space:nowrap">${fmtN(f[2])} ${en?'kcal':'سعرة'}</span></div>`).join('')}</div>
     <div class="tiny mut" style="margin-top:10px;line-height:1.5">${en?'Portion estimates. Correct any of them and the app keeps what you typed.':'أرقام تقريبية للوجبة الواحدة. عدّلها زي ما تحب، والتطبيق بيحفظ اللي كتبته.'}</div>`);
   const name=$('#fName',body), kcal=$('#fKcal',body), prot=$('#fProt',body);
@@ -9179,7 +9294,7 @@ function openFoodSheet(){
     const _raw=String(kcal.value||'').trim();
     if(_raw&&!/^[0-9]+([.,][0-9]+)?$/.test(_raw)){toast(en?'That is not a number':'دي مش رقم');kcal.focus();return}
     if(!isFinite(k)||k<0||k>5000){toast(en?'Calories have to be between 1 and 5000':'السعرات لازم تكون بين 1 و 5000');kcal.focus();return}
-    if(!k){ kcal.focus(); return }
+    if(!k){ toast(en?'Calories have to be between 1 and 5000':'السعرات لازم تكون بين 1 و 5000'); kcal.focus(); return }
     foodAdd(n,k,+prot.value||0);
     closeSheet(); renderBody(); haptic(12);
     toast(en?'Added':'اتضاف');
@@ -9741,7 +9856,7 @@ function init(){
   /* media.bundle.js may land after init and replace window.ALIAS: run the merge again once it is there */
   try{ setTimeout(applyMerges,1200); setTimeout(applyMerges,3000); }catch(e){}
   aiLoad();
-  try{(S.customEx||[]).forEach(e=>{if(e&&e.id&&!EX[e.id]){DB.exercises.push(e);EX[e.id]=e}})}catch(e){}
+  try{(S.customEx||[]).forEach(e=>{if(!e||!e.id)return;EX[e.id]=e;if(!DB.exercises.some(x=>x&&x.id===e.id))DB.exercises.push(e)})}catch(e){}
   ensureNoEquipPull();
   applyNames();
   mmSprite();

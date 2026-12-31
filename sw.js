@@ -3,7 +3,7 @@
    next open. The cache is only a fallback for being offline, and for assets whose URL carries the
    version. Installing must never be able to fail: every install fetch is guarded, and the 79 animated
    GIFs are precached here so a card whose picture was never opened still shows offline. */
-const C='fh-v159';
+const C='fh-v160b';
 const CORE=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png',
   /* v137: only the shell lives here now. Every clip, GIF and chunk is downloaded by the app's own
      download screen, which reports real bytes - so the same file is never fetched twice. */
@@ -44,14 +44,15 @@ self.addEventListener('fetch',e=>{
   /* the document: from the cache at once when it is there, refreshed in the background, so a
      second open transfers almost nothing. The refresh means a new upload shows on the next open. */
   if(req.mode==='navigate'){
+    /* v160: the cached copy used to be served first and refreshed behind the user's back, so a plain
+       navigation still showed the previous upload. The network now answers the document; the cache is
+       only the offline fallback. */
     e.respondWith((async()=>{
-      const hit=(await caches.match(req))||(await caches.match('./index.html'));
-      const net=fetch(req.url,{cache:'no-store',credentials:'same-origin'})
-        .then(res=>{ if(res&&res.ok) keep(req,res.clone()); return res; })
-        .catch(()=>null);
-      if(hit){ e.waitUntil(net.then(()=>{})); return hit; }
-      const res=await net;
-      return res || Response.error();
+      try{
+        const res=await fetch(req.url,{cache:'no-store',credentials:'same-origin'});
+        if(res&&res.ok){ keep(req,res.clone()); return res; }
+      }catch(err){}
+      return (await caches.match(req))||(await caches.match('./index.html'))||Response.error();
     })());
     return;
   }
