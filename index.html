@@ -820,6 +820,14 @@ html[dir="rtl"] #aiSend svg{transform:scaleX(-1)}
 #dlChip.app{inset-inline-end:auto;top:auto;left:50%;transform:translateX(-50%);
   bottom:calc(74px + env(safe-area-inset-bottom,0px));box-shadow:0 14px 30px -16px #000}
 #dlChip .num{color:#45DFC7;font-weight:800;font-size:12.5px}
+
+/* v139: a 180 px GIF is shown at its own size, centred, instead of being stretched to the card width */
+.demo2gif{display:grid;place-items:center;background:transparent;border-radius:14px;padding:18px 0}
+/* v140: a GIF-only movement shows at its 180 px source, centred, never stretched to the card */
+.gifbox{display:flex;align-items:center;justify-content:center;background:transparent;border-radius:14px;padding:18px 0;width:100%}
+.gifbox .ovrimg,.gifbox .ovrvid{width:180px!important;height:180px!important;max-width:180px;object-fit:contain;display:block;border-radius:12px;background:#E9ECF2;box-shadow:0 8px 22px -12px rgba(0,0,0,.6)}
+.demo2gif .ovrimg,.demo2gif .ovrvid{width:180px!important;height:180px!important;max-width:180px;object-fit:contain;display:block;
+  border-radius:12px;background:#E9ECF2;box-shadow:0 8px 22px -12px rgba(0,0,0,.6)}
 </style>
 <script defer src="images.bundle.js?v=2302352f01b1957faec441845cfd94fd-6"></script>
 <script defer src="media.bundle.js?v=154d897caa626e50d60ce2fcc75d5133"></script>
@@ -1177,6 +1185,18 @@ function demoAspect(id){return WIDELOOPS.has(id)?'600/338':'1/1'}
 const OVR_VER='1';
 const OVR={};
 function ovrGet(id){return (id&&OVR[id])||null}
+/* v139: does this id have a real 3D clip? (chunk, inline, or a root clip file that exists) */
+function hasClip(id){
+  if(!id)return false;
+  /* LOOPS is the app's own decision about which movements play a clip: side-knee-tuck is deliberately
+     out of it, so a source existing is not enough on its own. */
+  try{ if(typeof LOOPS==='undefined'||!LOOPS[id])return false }catch(e){}
+  const c=(window.ALIAS&&window.ALIAS[id])||id;
+  try{ if(window.MEDIA_B64&&window.MEDIA_B64[c]&&window.MEDIA_B64[c].v)return true }catch(e){}
+  try{ if(window.CLIP_CHUNK&&window.CLIP_CHUNK[c])return true }catch(e){}
+  try{ if(typeof ROOT_CLIPS!=='undefined'&&ROOT_CLIPS[c])return true }catch(e){}
+  return false;
+}
 function ovrUse(id){
   if(!id||!OVR[id])return false;
   try{ if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return false; }catch(e){}
@@ -2266,9 +2286,15 @@ function envOf(day){
   const t=(S.envToday&&S.envToday.date===envTodayKey())?S.envToday.env:'';
   return t||S.env||'gym';
 }
-function curEnv(){return envOf(new Date().getDay())}
+/* v143: the place follows the day being trained, not the day it happens to be today. startSession
+   sets this; anything that is not inside a session reads today. */
+let SES_DAY=null;
+let ENV_OVR=null;   /* v145: only repairOrder uses this, to ask envMapPairs for a place it is not in */
+function curEnv(){return ENV_OVR||envOf(SES_DAY!=null?SES_DAY:new Date().getDay())}
 function setEnv(e){S.env=e;S.envToday={date:envTodayKey(),env:e};
-  S.sched.envByDay=S.sched.envByDay||{};S.sched.envByDay[new Date().getDay()]=e;save();
+  S.sched.envByDay=S.sched.envByDay||{};
+  /* v143: changing the place mid-session sets it on the day being trained */
+  S.sched.envByDay[SES_DAY!=null?SES_DAY:new Date().getDay()]=e;save();
   if(typeof R!=='undefined'&&R&&R.sid){
     remapRunnerEnv();drawRunner();
     document.querySelectorAll('#runner [data-env]').forEach(b=>b.classList.toggle('on',b.dataset.env===e));
@@ -2279,6 +2305,42 @@ function envMap(id){const e=curEnv();if(e==='gym'||typeof ENV_ALT==='undefined')
 function envDropped(ids){
   if(curEnv()==='gym'||typeof ENV_ALT==='undefined')return [];
   return ids.filter(id=>{const r=ENV_ALT[id];return !!(r&&r[curEnv()]===null)});
+}
+/* v144: the session's own ids, in the order he is training them now - a slot he swapped to something
+   the session did not contain keeps his choice, everything else keeps the id the session started with */
+function rawOrder(){
+  if(typeof R==='undefined'||!R||!R.ex)return [];
+  return R.ex.map((x,k)=>{
+    const pr=R.pair&&R.pair[k];
+    return (pr&&pr.id===x.id)?pr.raw:x.id;
+  });
+}
+/* v144: a stored order that is only this session's movements in another place was written by the old
+   finish path. It is not a lineup he chose, so it is dropped and the session goes back to its own list. */
+function repairOrder(){
+  const ord=(S&&S.sched&&S.sched.order)||{};let fixed=0;
+  Object.keys(ord).forEach(sid=>{
+    const arr=ord[sid];
+    if(!Array.isArray(arr)||!arr.length)return;
+    const base=((DB.sessions[sid]||{}).ex||[]).map(e=>e.id);
+    if(!base.length)return;
+    const baseSet={};base.forEach(id=>baseSet[id]=1);
+    const foreign=arr.filter(id=>!baseSet[id]);
+    if(!foreign.length)return;                      /* every id is the session's own */
+    /* v145: the ids the old finish path could have written are exactly what the app's own mapper
+       returns for this session in another place - so ask it, instead of reading ENV_ALT's values
+       (which misses the fallbacks: a movement with no explicit mapping, or a widened muscle family) */
+    const imgs={};
+    try{
+      ['band','body'].forEach(e=>{
+        try{ ENV_OVR=e; envMapPairs(base).forEach(p=>{ if(p&&p.id)imgs[p.id]=1 }); }catch(err){}
+      });
+    }finally{ ENV_OVR=null; }
+    base.forEach(id=>{imgs[id]=1});
+    if(foreign.every(id=>imgs[id])){delete ord[sid];fixed++}
+  });
+  if(fixed){try{save()}catch(e){}}
+  return fixed;
 }
 function sessionRaw(sid){
   const o=S.sched.order&&S.sched.order[sid];
@@ -2606,21 +2668,113 @@ function renderRoutines(){
    ${routinesSub==='mine'?routinesMine(sp):routinesSub==='week'?weekPlan():routinesSub==='coll'?collView():progView()}`;
   const t=$('#tab-routines');t.innerHTML=html;
   $$('.seg',t).forEach(b=>b.onclick=()=>{routinesSub=b.dataset.sub;renderRoutines()});
-  $$('[data-start]',t).forEach(b=>b.onclick=e=>{e.stopPropagation();startSession(b.dataset.start)});
+  $$('[data-start]',t).forEach(b=>b.onclick=e=>{e.stopPropagation();startSession(b.dataset.start,b.dataset.sday!=null?{day:b.dataset.sday}:{})});
   $$('[data-open]',t).forEach(b=>b.onclick=()=>openSessionInfo(b.dataset.open));
   $$('[data-day]',t).forEach(b=>b.onclick=()=>openDayEditor(+b.dataset.day));
   $$('[data-cstart]',t).forEach(b=>b.onclick=e=>{e.stopPropagation();startSession('c:'+b.dataset.cstart)});
   $$('[data-ppick]',t).forEach(b=>b.onclick=e=>{e.stopPropagation();openProgram(b.dataset.ppick)});
+  $$('[data-edit]',t).forEach(b=>b.onclick=e=>{e.stopPropagation();openBuilder(b.dataset.edit)});
   const sp2=$('#stopProg',t); if(sp2)sp2.onclick=stopProg;
   $$('[data-stop-prog]',t).forEach(b=>b.onclick=e=>{e.stopPropagation();stopProg()});
+  const nrb=$('#newRoutine',t); if(nrb)nrb.onclick=()=>openBuilder();
   const os1=$('#openSched',t); if(os1)os1.onclick=()=>openSchedule();
   const os2=$('#openSched2',t); if(os2)os2.onclick=()=>openSchedule();
   $$('[data-env]',t).forEach(b=>b.onclick=e=>{e.stopPropagation();setEnv(b.dataset.env)});
 }
+/* v139: build a routine from scratch - name it, add movements from the library, order them, save it. */
+function openBuilder(editId){
+  const en=LANG==='en';
+  const rec=editId?((S.custom||[]).find(r=>r.id===editId)||null):null;
+  const st={name:rec?(rec.name||''):'', ex:rec?((rec.ex||[]).map(x=>typeof x==='string'?x:(x&&x.id)).filter(id=>EX[id])):[]};
+  const el=mkScreen({title:rec?(en?'Edit routine':'تعديل الروتين'):(en?'New routine':'روتين جديد'),body:`<div id="bldRoot"></div>`});
+  const root=$('#bldRoot',el);
+  const commit=()=>{
+    const nmV=String((root.querySelector('#bldName')||{}).value||'').trim()||(en?'My routine':'روتيني');
+    const mus=[...new Set(st.ex.map(id=>EX[id]&&EX[id].m).filter(Boolean))];
+    let sid=editId;
+    if(!sid){ sid='u:'+Date.now().toString(36); S.custom=(S.custom||[]).concat([{id:sid,name:nmV,mus:mus,ex:st.ex.slice()}]); }
+    else {
+      const r=(S.custom||[]).find(x=>x.id===sid);
+      if(r){r.name=nmV;r.ex=st.ex.slice();r.mus=mus}
+      else S.custom=(S.custom||[]).concat([{id:sid,name:nmV,mus:mus,ex:st.ex.slice()}]);
+    }
+    save(); registerCustom();
+    return sid;
+  };
+  const draw=()=>{
+    root.innerHTML=`
+      <div class="card" style="padding:14px">
+        <div class="tiny mut" style="margin-bottom:6px">${en?'Name':'الاسم'}</div>
+        <input class="inp" id="bldName" value="${esc(st.name)}" placeholder="${en?'e.g. My push day':'مثلاً يوم الدفع بتاعي'}" style="text-align:start;height:46px">
+      </div>
+      <div class="sec"><h2>${en?'Exercises':'التمارين'}</h2><span class="tiny mut num">${st.ex.length}</span></div>
+      <div class="card" style="padding:4px 14px">
+        ${st.ex.length?st.ex.map((id,i)=>`<div class="row" style="gap:8px;padding:9px 0;${i?'border-top:1px solid var(--line)':''}">
+            <div class="tile sm">${EX[id]&&EX[id].img?`<img src="${EX[id].img}" alt="">`:''}</div>
+            <div class="grow" style="min-width:0"><div class="nm ell" style="font-size:14px">${EX[id]?nm(EX[id]):id}</div>
+              <div class="sub ell">${EX[id]?(en?mus(EX[id].m):mAr(EX[id].m)):''}</div></div>
+            <button class="iconbtn" data-up="${i}" style="width:30px;height:30px;opacity:${i?'1':'.3'}" ${i?'':'disabled'}>↑</button>
+            <button class="iconbtn" data-dn="${i}" style="width:30px;height:30px;opacity:${i<st.ex.length-1?'1':'.3'}" ${i<st.ex.length-1?'':'disabled'}>↓</button>
+            <button class="iconbtn" data-rm="${i}" style="width:30px;height:30px;color:#FF8AA6">✕</button>
+          </div>`).join(''):`<div class="empty" style="padding:18px 0">${en?'No exercises yet - add some from the library.':'لسه مفيش تمارين - ضيف من المكتبة.'}</div>`}
+      </div>
+      <button class="btn wide soft" id="bldAdd" style="margin-top:12px">＋ ${en?'Add exercises':'ضيف تمارين'}</button>
+      <button class="btn wide go" id="bldSave" style="margin-top:10px" ${st.ex.length?'':'disabled'}>${en?'Save routine':'احفظ الروتين'}</button>
+      <button class="btn wide soft" id="bldStart" style="margin-top:8px" ${st.ex.length?'':'disabled'}>${en?'Save and start':'احفظ وابدأ'}</button>
+      ${editId?`<button class="btn wide danger" id="bldDel" style="margin-top:10px">${en?'Delete this routine':'امسح الروتين ده'}</button>`:''}
+      <div style="height:16px"></div>`;
+    const nmIn=root.querySelector('#bldName');
+    if(nmIn)nmIn.oninput=()=>{st.name=nmIn.value};
+    root.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const i=+b.dataset.up;if(i>0){const x=st.ex.splice(i,1)[0];st.ex.splice(i-1,0,x);draw()}});
+    root.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>{const i=+b.dataset.dn;if(i<st.ex.length-1){const x=st.ex.splice(i,1)[0];st.ex.splice(i+1,0,x);draw()}});
+    root.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{st.ex.splice(+b.dataset.rm,1);draw()});
+    const ad=root.querySelector('#bldAdd'); if(ad)ad.onclick=()=>addSheet();
+    const sv=root.querySelector('#bldSave'); if(sv)sv.onclick=()=>{commit();closeScreen(el);routinesSub='mine';renderRoutines();toast(en?'Routine saved':'الروتين اتحفظ')};
+    const stt=root.querySelector('#bldStart'); if(stt)stt.onclick=()=>{const sid=commit();closeScreen(el);routinesSub='mine';renderRoutines();startSession(sid,{force:true})};
+    const dl=root.querySelector('#bldDel');
+    if(dl)dl.onclick=()=>{
+      if(!dl.dataset.armed){dl.dataset.armed='1';dl.textContent=en?'Tap again to delete':'دوس تاني للمسح';return}
+      S.custom=(S.custom||[]).filter(r=>r.id!==editId);
+      try{delete DB.sessions[editId]}catch(e){}
+      save(); closeScreen(el); routinesSub='mine'; renderRoutines(); toast(en?'Routine deleted':'الروتين اتمسح');
+    };
+  };
+  const addSheet=()=>{
+    const body=openSheet(en?'Add exercises':'ضيف تمارين',`
+      <div class="grow" style="position:relative;margin-bottom:10px">
+        <input class="inp" id="bldQ" placeholder="${en?'Search the library':'دوّر في المكتبة'}" style="text-align:start;padding:0 14px">
+      </div>
+      <div id="bldList" style="max-height:52vh;overflow-y:auto"></div>
+      <button class="btn wide go" id="bldDone" style="margin-top:10px">${en?'Done':'تمام'}</button>`);
+    const listEl=$('#bldList',body), qEl=$('#bldQ',body);
+    const paint=(q)=>{
+      const qq=String(q||'').trim().toLowerCase();
+      const rows=libAll().filter(x=>!qq||String(x.en||'').toLowerCase().includes(qq)||String(x.ar||'').includes(q||'')).slice(0,80);
+      listEl.innerHTML=rows.map(x=>{const on=st.ex.indexOf(x.id)>=0;
+        return `<div class="exrow" data-add="${x.id}" style="opacity:${on?'.55':'1'}">
+          <div class="tile sm">${x.img?`<img src="${x.img}" alt="">`:''}</div>
+          <div class="grow" style="min-width:0"><div class="nm ell" style="font-size:14px">${en?(x.en||x.ar):(x.ar||x.en)}</div>
+            <div class="sub ell">${x.mus.length?(en?mus(x.mus[0]):mAr(x.mus[0])):''}</div></div>
+          <span style="width:22px;height:22px;flex:0 0 auto;color:${on?'#45DFC7':'var(--mu2)'}">${on?IC.check:IC.plus}</span>
+        </div>`}).join('');
+      listEl.querySelectorAll('[data-add]').forEach(r=>r.onclick=()=>{
+        const id=r.dataset.add; const i=st.ex.indexOf(id);
+        if(i>=0)st.ex.splice(i,1); else st.ex.push(id);
+        paint(qEl.value); draw();
+      });
+    };
+    paint('');
+    qEl.oninput=()=>paint(qEl.value);
+    const dn=$('#bldDone',body); if(dn)dn.onclick=()=>{closeSheet();draw()};
+  };
+  draw();
+  openScreen(el);
+}
 function routinesMine(sp){
   const mine=(S.custom||[]).map(r=>r.id).filter(id=>DB.sessions[id]);
   const all=sp.sess.concat(mine.filter(id=>sp.sess.indexOf(id)<0));
-  return progBanner()+all.map((sid,i)=>{
+  const newBtn=`<button class="btn wide go" id="newRoutine" style="margin:2px 0 12px;height:46px">${LANG==='en'?'+ New routine':'+ روتين جديد'}</button>`;
+  return progBanner()+newBtn+all.map((sid,i)=>{
     const s=DB.sessions[sid];
     const ord=orderOf(sid);
     const mus=[...new Set(ord.map(id=>EX[id]?EX[id].m:null).filter(Boolean))];
@@ -2628,7 +2782,8 @@ function routinesMine(sp){
     return `<div class="rcard anim d${Math.min(i+1,5)}" style="--acc:${mColor(showMus[0]||'chest')}2e">
       <div class="top">
         <span class="arrow">${IC.back}</span>
-        <span class="ttl">${nm(s)} ${(LANG==='en'||(S.names||{})[sid])?'':`<span class="mut" data-nol10n style="font-size:13px;font-weight:600">${s.en}</span>`} ${relBadge(sid)}</span>
+        <span class="ttl">${nm(s)} ${relBadge(sid)}</span>
+        ${String(sid).indexOf('u:')===0?`<button class="iconbtn" data-edit="${sid}" style="width:30px;height:30px" aria-label="edit">${IC.doc}</button>`:''}
         <button class="btn sm go" data-start="${sid}" style="height:34px">${IC.play}<span>ابدأ</span></button>
       </div>
       <div class="mrow">${showMus.map(m=>`<div class="mcell"><div class="lb">${mAr(m)}</div>${mmThumb(m,46,'#C3D3EF')}</div>`).join('')}</div>
@@ -2741,7 +2896,7 @@ function offerEarlyStart(sid,day){
   if(eg)eg.onclick=()=>{
     applyReflow(plan);closeSheet();renderTab(curTab);haptic(14);
     toast(LANG==='en'?'Week updated':'الأسبوع اتعدّل');
-    startSession(sid,{force:true});
+    startSession(sid,{force:true,day:tapDay});
   };
 }
 function openDayEditor(day){
@@ -2770,10 +2925,10 @@ function openDayEditor(day){
     <div class="tiny mut" style="margin-top:10px;line-height:1.5">${LANG==='en'?'The session opens already set to this place, and the exercise list follows it.':'التمرين بيفتح على المكان ده، وقايمة التمارين بتتغير على أساسه.'}</div>
     <button class="btn wide" id="dayDone" style="margin-top:16px">${LANG==='en'?'Done':'تم'}</button>`);
   $$('[data-pick]',body).forEach(b=>b.onclick=()=>{
-    S.sched.days[day]=b.dataset.pick;save();haptic(10);openDayEditor(day);renderTab(curTab);
+    S.sched.days[day]=b.dataset.pick;S.sched.mine=1;save();haptic(10);openDayEditor(day);renderTab(curTab);
   });
   $$('[data-env]',body).forEach(b=>b.onclick=()=>{
-    S.sched.envByDay=S.sched.envByDay||{};S.sched.envByDay[day]=b.dataset.env;save();haptic(8);
+    S.sched.envByDay=S.sched.envByDay||{};S.sched.envByDay[day]=b.dataset.env;S.sched.mine=1;save();haptic(8);
     openDayEditor(day);renderTab(curTab);
   });
   $('#dayDone',body).onclick=closeSheet;
@@ -2795,21 +2950,30 @@ function weekPlan(){
     return progBanner()+`<div class="card">${rows}</div>
       <div class="tiny mut" style="margin:10px 4px 0;line-height:1.5">${en?'Your free week is still saved. Stop the program above to go back to it.':'أسبوعك الحر لسه محفوظ. أوقف البرنامج من فوق وترجع له.'}</div>`;
   }
-  const d=new Date().getDay();
+  /* v141: his week reads Saturday to Friday, and every day is his to set: the routine from the list,
+     the place on its own chip. Today is marked wherever it falls. */
+  const today=new Date().getDay();
   let rows='';
   for(let i=0;i<7;i++){
-    const day=(d+i)%7;const v=S.sched.days[day];
+    const day=(6+i)%7;const v=S.sched.days[day];
     const s=v&&v!=='rest'?DB.sessions[v]:null;
     const ev=envOf(day);
-    rows+=`<div class="dayrow ${i===0?'today':''} ${i===1?'tomorrow':''}" data-day="${day}">
-      <div class="dn">${i===0?(LANG==='en'?'Today':'النهاردة'):i===1?(LANG==='en'?'Tomorrow':'بكرة'):(LANG==='en'?DAYS[day]:DAYAR[day])}</div>
+    const lab=day===today?(LANG==='en'?'Today':'النهاردة'):(LANG==='en'?DAYS[day]:DAYAR[day]);
+    rows+=`<div class="dayrow ${day===today?'today':''}" data-day="${day}">
+      <div class="dn">${lab}</div>
       <div class="grow"><div style="font-size:15.5px;font-weight:700;color:${s?'var(--tx)':'var(--mu)'}">${s?nm(s):(LANG==='en'?'Rest day':'يوم راحة')}</div>
       <div class="tiny mut">${s?s.mus.map(m=>LANG==='en'?mus(m):mAr(m)).join(' · ')+' · '+envName(ev):(LANG==='en'?'Nothing planned':'مفيش حاجة')}</div></div>
-      ${s?`<button class="iconbtn" data-start="${v}" style="width:34px;height:34px">${IC.play.replace('viewBox','style="width:15px;height:15px" viewBox')}</button>`:'<span></span>'}
+      ${s?`<button class="iconbtn" data-start="${v}" data-sday="${day}" style="width:34px;height:34px">${IC.play.replace('viewBox','style="width:15px;height:15px" viewBox')}</button>`:'<span></span>'}
       <button class="iconbtn" data-day="${day}" style="width:34px;height:34px">${IC.gear}</button>
     </div>`;
   }
-  return progBanner()+`<div class="card">${rows}</div>`;
+  return progBanner()+`<div class="row" style="margin:14px 4px 8px;align-items:center;gap:8px">
+      <div class="grow" style="font-size:15.5px;font-weight:800">${LANG==='en'?'Your week · Saturday to Friday':'أسبوعك · من السبت للجمعة'}</div>
+      <span class="pill">${S.sched.mine?(LANG==='en'?'yours':'أسبوعك'):(LANG==='en'?'built for you':'متبني على هدفك')}</span>
+    </div><div class="card">${rows}</div>
+    <div class="tiny mut" style="margin:10px 4px 0;line-height:1.55">${LANG==='en'
+      ?'Tap the gear on any day to pick the routine for that day from your list and where you train. Your week is saved as yours and nothing replaces it unless you ask.'
+      :'دوس على الترس في أي يوم تختار روتين اليوم من اللي عندك، وتختار هتتمرن فين. أسبوعك بيتحفظ زي ما عملته، ومفيش حاجة بتغيّره غير لما تطلب.'}</div>`;
 }
 
 /* ---------- i18n ---------- */
@@ -3001,10 +3165,10 @@ function openStretch(id){
     ${ST_FIG[id]?`<div class="stfigwrap"><img class="stfig" src="${ST_FIG[id]}" alt=""></div>`
     :ST_NOMEDIA[id]?`<div class="demowrap" style="display:flex;align-items:center;justify-content:center;padding:22px 16px;background:var(--card2);border-radius:14px;margin-bottom:6px"><div class="tiny mut" style="text-align:center;line-height:1.5">${LANG==='en'?'The 3D demo for this movement is not available yet. The steps below are the movement.':'الرسم المتحرك للحركة دي لسه مش متاح. الخطوات اللي تحت هي الحركة نفسها.'}</div></div>`
     :`<div class="card" style="padding:0;overflow:hidden">
-      ${ovrUse(id)?`<div class="demo2" style="height:210px">${ovrTag(id)}</div>`:LOOPS[id]?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||x.img}" muted loop playsinline autoplay preload="none" style="width:100%;height:auto;display:block;aspect-ratio:${LOOPS[id]?'600/338':demoAspect(id)};object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`
+      ${hasClip(id)?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||x.img}" muted loop playsinline autoplay preload="none" style="width:100%;height:auto;display:block;aspect-ratio:${LOOPS[id]?'600/338':demoAspect(id)};object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`:ovrUse(id)?`<div class="gifbox" style="height:210px">${ovrTag(id)}</div>`
         :(x.img?`<img src="${x.img}" alt="" style="width:100%;display:block">`:`<div style="display:flex;align-items:center;justify-content:center;height:170px;background:var(--card2)"><span style="width:34px;height:34px;color:#7FE6D8;display:block">${IC.play}</span></div>`)}
     </div>`}
-    ${ovrUse(id)?ovrCred():''}
+    ${(!hasClip(id)&&ovrUse(id))?ovrCred():''}
     <div class="row" style="justify-content:center;gap:8px;margin:14px 0 4px">
       <div class="num" id="stClock" style="font-size:44px;font-weight:800">00:${String(x.hold||30).padStart(2,'0')}</div>
     </div>
@@ -3155,7 +3319,7 @@ function renderExercises(){
   const nameOf=x=>LANG==='en'?(x.en||x.ar):(x.ar||x.en);
   const subOf=x=>x.mus.length?x.mus.map(m=>LANG==='en'?mus(m):mAr(m)).join(' · '):(LANG==='en'?'Cardio':'كارديو');
   const row=x=>`<div class="exrow" data-lib="${x.id}">
-      <div class="tile">${x.img?`<img class="${OVR[x.id]?'ovrkeep':'stillmv'}" src="${x.img}" alt="">`:`<span style="width:26px;height:26px;color:#7FE6D8;display:block;margin:auto">${typeIcon(x.kind)}</span>`}</div>
+      <div class="tile"><img class="${OVR[x.id]?'ovrkeep':'stillmv'}" src="${cardImg(x.id)}" alt="" onerror="this.style.display='none'"></div>
       <div class="grow" style="min-width:0">
         <div class="nm ell">${nameOf(x)}</div>
         <div class="sub ell">${subOf(x)}</div>
@@ -3190,7 +3354,10 @@ function renderExercises(){
    ${recents.length&&!exQ?`<div class="sec"><h2>${LANG==='en'?'Recent exercises':'آخر تمارين'}</h2><span class="link" id="clearRecent">${LANG==='en'?'Clear':'مسح'}</span></div>
      <div class="card" style="padding:4px 14px">${recents.map(row).join('')}</div>`:''}
    <div class="sec"><h2>${exFav?(LANG==='en'?'Favourites':'المفضلة'):(LANG==='en'?'All exercises':'كل التمارين')}</h2><span class="link" id="exCustom">+ ${LANG==='en'?'Custom Exercise':'تمرين جديد'}</span></div>
-   <div class="card" style="padding:4px 14px">${list.length?list.map(row).join(''):`<div class="empty">${LANG==='en'?'Nothing matches these filters':'مفيش تمرين بالفلاتر دي'}</div>`}</div>`;
+   <div class="card" style="padding:4px 14px">${list.length?list.map(row).join(''):`<div class="empty">${LANG==='en'?'Nothing matches these filters':'مفيش تمرين بالفلاتر دي'}
+        <div style="margin-top:12px"><button class="btn sm go" id="exClear">${LANG==='en'?'Clear all filters':'امسح كل الفلاتر'}</button></div></div>`}</div>`;
+  const ec=$('#exClear',t);
+  if(ec)ec.onclick=()=>{exQ='';exKind='all';exEq='all';exFilter='all';exFav=false;renderExercises();toast(LANG==='en'?'Filters cleared':'الفلاتر اتمسحت')};
   const si=$('#exSearch');
   si.oninput=()=>{exQ=si.value.trim();const pos=si.selectionStart;renderExercises();const n=$('#exSearch');n.focus();n.setSelectionRange(pos,pos)};
   $$('[data-fs]',t).forEach(b=>b.onclick=()=>exPickSheet(b.dataset.fs));
@@ -3213,10 +3380,10 @@ function openCardioDetail(id){
   if(c.id==='treadmill')fields.push(en?'Incline':'الميل');
   const el=mkScreen({title:en?c.en:c.ar,body:`
     <div class="card" style="padding:0;overflow:hidden;margin-bottom:12px">
-      ${ovrUse(id)?`<div class="demo2" style="height:210px">${ovrTag(id)}</div>`:loop?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||c.img}" muted loop playsinline autoplay preload="none" style="width:100%;display:block;aspect-ratio:${LOOPS[id]?'600/338':demoAspect(id)};object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`
+      ${(loop||hasClip(id))?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||c.img}" muted loop playsinline autoplay preload="none" style="width:100%;display:block;aspect-ratio:${LOOPS[id]?'600/338':demoAspect(id)};object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`:ovrUse(id)?`<div class="gifbox" style="height:210px">${ovrTag(id)}</div>`
         :`<div class="demo2" style="height:210px"><img class="f1 stillmv" src="${c.img}" alt="">${has2(c)?`<img class="f2" src="${img2(c)}" alt="">`:''}</div>`}
     </div>
-    ${ovrUse(id)?ovrCred():''}
+    ${(!hasClip(id)&&ovrUse(id))?ovrCred():''}
     <div class="tiny mut" style="margin:0 2px 10px">${grpLabel(c.grp)} · ${en?c.ar:c.en}</div>
     <div class="sec"><h2>${en?'How to log it':'إزاي تسجله'}</h2></div>
     <div class="card">${fields.map((f,i)=>`<div class="row" style="gap:10px;padding:8px 0;align-items:flex-start;border-top:${i?'1px solid var(--line)':'none'}">
@@ -3955,6 +4122,7 @@ function renderAccount(){
              ?((LANG==='en'?'Routine set: ':'التقسيم: ')+(LANG==='en'?sp.en:sp.ar)+' · '+pl.per+' '+(LANG==='en'?'days':'أيام'))
              :(LANG==='en'?'Your week, your way':'أسبوعك على مزاجك')}</div>
          </div>
+         <button class="btn sm soft" id="goalWeek" style="flex:0 0 auto">${LANG==='en'?'Edit my week':'عدّل أسبوعي'}</button>
          <button class="btn sm soft" id="goalRebuild" style="flex:0 0 auto">${LANG==='en'?'Rebuild':'اعمله'}</button>
        </div>
 `})()}
@@ -4062,6 +4230,7 @@ function renderAccount(){
   $('#editProfile').onclick=()=>openProfile();
   const op=$('#openProgress'); if(op)op.onclick=()=>openProgress();
   const gr=$('#goalRebuild',t); if(gr)gr.onclick=()=>applyGoalPlan(S.profile.goal);
+  const gw=$('#goalWeek',t); if(gw)gw.onclick=()=>{routinesSub='week';go('routines')};
   const so=$('#backupOpen',t); if(so)so.onclick=()=>openData();
   const wc=$('#weightCell',t); if(wc)wc.onclick=()=>openProgress();   /* v135 D10: the one weight line goes to Progress */
   const ah=$('#ageHeight',t); if(ah)ah.onclick=()=>openProfile();
@@ -4459,11 +4628,11 @@ function openExercise(id){
       </div>
       ${EX_FIG[id]?`<div class="stfigwrap"><img class="stfig" src="${EX_FIG[id]}" alt=""></div>`
       :(demoBlock(id)||`<div class="demowrap" data-openmedia="${id}">
-        ${ovrUse(id)?`<div class="demo2">${ovrTag(id)}</div>`:LOOPS[id]?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||e.img}" muted loop playsinline webkit-playsinline autoplay preload="none"></video>`
+        ${hasClip(id)?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||e.img}" muted loop playsinline webkit-playsinline autoplay preload="none"></video>`:ovrUse(id)?`<div class="gifbox">${ovrTag(id)}</div>`
         :`<div class="demo2"><img class="f1 stillmv" src="${picUrl(e)}" alt=""><img class="f2" src="${img2(e)}" alt="" onerror="this.style.display='none'"></div>`}
         <span class="expand"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></span>
       </div>`)}
-      ${ovrUse(id)?ovrCred():''}
+      ${(!hasClip(id)&&ovrUse(id))?ovrCred():''}
       ${LOOPS[id]?`<div class="mmwrap">${muscleMap([e.m],(e.sec||[]),{w:176})}</div>`:''}
       <div class="row" style="gap:8px;margin-top:10px">
         <button class="btn grow" id="exStart">${IC.play}<span>${LANG==='en'?'Start Workout':'ابدأ التمرين'}</span></button>
@@ -4761,7 +4930,9 @@ function openMove(id){
   const el=mkScreen({title:nmv,body:`
     ${WU_FIG[id]?`<div class="stfigwrap"><img class="stfig" src="${WU_FIG[id]}" alt=""></div>`
     :`<div class="card" style="padding:0;overflow:hidden">
-      ${ovrUse(id)?`<div class="demo2" style="height:210px">${ovrTag(id)}</div>`:LOOPS[id]?`<video class="demo" data-loop="${id}" muted loop playsinline autoplay preload="none" style="width:100%;aspect-ratio:${LOOPS[id]?'600/338':demoAspect(id)};object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`:`<img src="${(EX[id]||{}).img||''}" alt="" style="width:100%">`}
+      ${hasClip(id)?`<video class="demo" data-loop="${id}" muted loop playsinline autoplay preload="none" style="width:100%;aspect-ratio:600/338;object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`
+        :ovrUse(id)?`<div class="demo2 demo2gif" style="display:grid;place-items:center;width:100%;padding:18px 0;background:transparent">${ovrTag(id)}</div>`
+        :`<img src="${cardImg(id)}" alt="" style="width:100%;display:block">`}
     </div>`}
     <div class="tiny mut" style="margin-top:12px;line-height:1.6">${LANG==='en'?'Move slowly through the whole range, keep breathing, and do not rush it.':'تحرك بهدوء على المدى كله، واتنفس، ومتستعجلش.'}</div>`,
     foot:`<button class="btn wide" id="mvDone">${LANG==='en'?'Done':'تمام'}</button>`});
@@ -4882,8 +5053,14 @@ function coolTick(){
 function startSession(sid,opts){
   opts=opts||{};
   const s=DB.sessions[sid]; if(!s)return;
+  /* v143: a day started early keeps that day's place - the chip, the remap and the dropped notes
+     all read curEnv(), so the day is set before anything is built */
+  const dSel=(opts.day!=null&&opts.day!=='')?Number(opts.day):dayOfSession(sid);
+  SES_DAY=(dSel>=0&&!isNaN(dSel))?dSel:null;
   if(!opts.force){
-    const d=dayOfSession(sid);
+    /* v144: the day the caller passed wins. Two days can hold the same routine, and recomputing the
+       day from the routine id offered and started the wrong one. */
+    const d=(dSel>=0)?dSel:dayOfSession(sid);
     if(d>=0&&d!==new Date().getDay()){offerEarlyStart(sid,d);return}
   }
   const prev=document.getElementById('runner');
@@ -4919,7 +5096,7 @@ function startSession(sid,opts){
 }
 function openEmptySession(sid,rawIds){
   const prev=document.getElementById('runner'); if(prev)prev.remove();
-  R=null;
+  R=null;SES_DAY=null;
   const s=DB.sessions[sid]||{ar:'',en:''};
   const el=document.createElement('div');
   el.id='runner';
@@ -5120,7 +5297,7 @@ function paintHero(){
   box.dataset.id=cur.id;
   const e=EX[cur.id]||{img:''};
   box.innerHTML=`<div class="demowrap rhero" data-openmedia="${cur.id}">
-      ${ovrUse(cur.id)?`<div class="demo2" style="height:100%">${ovrTag(cur.id)}</div>`:LOOPS[cur.id]?`<video class="demo" data-loop="${cur.id}" poster="${loopUrl(cur.id,'p')||e.img}" muted loop playsinline webkit-playsinline autoplay preload="none"></video>`
+      ${hasClip(cur.id)?`<video class="demo" data-loop="${cur.id}" poster="${loopUrl(cur.id,'p')||e.img}" muted loop playsinline webkit-playsinline autoplay preload="none"></video>`:ovrUse(cur.id)?`<div class="gifbox" style="height:100%">${ovrTag(cur.id)}</div>`
       :`<div class="demo2"><img class="f1 stillmv" src="${picUrl(e)}" alt=""><img class="f2" src="${img2(e)}" alt="" onerror="this.style.display='none'"></div>`}
       <span class="expand"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></span>
     </div>`;
@@ -5362,7 +5539,7 @@ function swapTo(newId){
   if(logged.length){
     cur.sets=cur.sets.map((s,k)=>{ const l=logged[k]; return l?{w:l.w,r:l.r,done:true}:s; });
   }
-  S.sched.order=S.sched.order||{};S.sched.order[R.sid]=R.ex.map(x=>x.id);R.changed=true;save();
+  S.sched.order=S.sched.order||{};S.sched.order[R.sid]=rawOrder();R.changed=true;save();
   closeSheet();drawRunner();
   toast(logged.length
     ?(LANG==='en'?('Swapped for '+nm(EX[newId])+' - your logged sets came across'):('اتبدل بـ '+nm(EX[newId])+' والمجموعات اللي سجلتها اتنقلت معاك'))
@@ -5438,7 +5615,7 @@ function confirmQuit(el){
   $('#qStay',body).onclick=closeSheet;
   $('#qOut',body).onclick=()=>{closeSheet();clearInterval(R.rest.timer);clearInterval(R.clockTimer);
     if(R&&R.warm&&R.warm.t)clearInterval(R.warm.t); if(R&&R.cool&&R.cool.t)clearInterval(R.cool.t);
-    R=null;closeScreen(el)};
+    R=null;SES_DAY=null;closeScreen(el)};
 }
 function askKeepSession(){
   const en=LANG==='en';
@@ -5474,7 +5651,9 @@ function finishSession(){
     const base=(DB.sessions[R.sid]?DB.sessions[R.sid].ex.map(e=>e.id):[]);
     S.sched.order[R.sid]=R.orig||base;
   } else {
-    S.sched.order[R.sid]=R.ex.map(x=>x.id);
+    /* v144: the plan keeps the session's own movements. Storing the place-mapped ids turned a band
+       session into the permanent list for that routine on every day, whatever the place chip said. */
+    S.sched.order[R.sid]=rawOrder();
     S.sched.targets=S.sched.targets||{};
     S.sched.targets[R.sid]=S.sched.targets[R.sid]||{};
     R.ex.forEach(x=>{S.sched.targets[R.sid][x.id]={sets:x.sets.length,reps:(x.tg&&x.tg.reps)||'10-12'}});
@@ -5485,7 +5664,7 @@ function finishSession(){
   if(R.warm&&R.warm.t)clearInterval(R.warm.t);
   if(R.cool&&R.cool.t)clearInterval(R.cool.t);
   const el=$('#runner'); if(el)closeScreen(el,true);
-  R=null;
+  R=null;SES_DAY=null;
   showSummary(rec);
   renderTab(curTab);
   paintStreak();   /* v136: the chip lives in the header, so refresh it the moment a session lands */
@@ -5938,7 +6117,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v138';
+const BUILD='fh-v145';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -6266,7 +6445,8 @@ const GOAL_PLANS={
 };
 function goalDays(goal){
   const pl=GOAL_PLANS[goalKey(goal)]; if(!pl)return null;
-  const t=new Date().getDay(), out={};
+  /* v142: his week runs Saturday to Friday, so a rebuilt week fills from Saturday, not from today */
+  const t=6, out={};
   pl.pattern.forEach((sid,i)=>{out[(t+i)%7]=sid});
   return out;
 }
@@ -6276,6 +6456,8 @@ function sameDays(a,b){
   return true;
 }
 function isCustomWeek(){
+  /* v141: a week he set by hand is his even if it happens to match a pattern */
+  if(S.sched&&S.sched.mine)return true;
   const days=S.sched.days||{};
   return !Object.keys(GOAL_PLANS).some(g=>sameDays(days,goalDays(g)));
 }
@@ -6287,6 +6469,8 @@ function applyGoalPlan(goal,opts){
   const run=()=>{
     S.sched.split=pl.split;
     S.sched.days=days;
+    /* v142: he accepted this rebuild, so the week is the generator's again until he sets a day himself */
+    S.sched.mine=0;
     S.sched.order=S.sched.order||{};
     S.profile.perWeek=pl.per;
     save();haptic(14);
@@ -6949,6 +7133,8 @@ async function dlSettled(maxMs){
   const t0=Date.now(); let last=-1, stable=0;
   while(Date.now()-t0<(maxMs||20000)){
     try{applyMerges()}catch(e){}
+    /* v144: heal orders written by the old finish path before anything is drawn from them */
+    try{repairOrder()}catch(e){}
     const n=offlineList().length;
     if(n>0&&n===last)stable++; else stable=0;
     last=n;
@@ -7025,6 +7211,8 @@ function dlFinish(){
   offLine(false);
   splashHide(); chipHide();
   try{ if(DL.manual||!S.dlAtSeen){ toast(LANG==='en'?'Library ready - works offline now':'المكتبة جاهزة - بتشتغل أوفلاين دلوقتي') } }catch(e){}
+  /* v139: the ready line must never sit on the screens - clear it whatever happens to the timer */
+  setTimeout(()=>{try{clearToast()}catch(e){}},2600);
   S.dlAtSeen=Date.now(); save();
 }
 function dlRetry(){
@@ -7110,8 +7298,10 @@ function aiError(e){
   const en=LANG==='en';
   if(navigator.onLine===false)return en?'No connection. The coach needs the internet - the rest of the app keeps working.':'مفيش نت. المدرب محتاج إنترنت، وباقي التطبيق شغال عادي.';
   if(e&&e.own)return String(e.msg||'');
+  if(e&&e.code===429)return en?'The coach is taking too many requests at once. Give it a moment and try again.':'المدرب عليه طلبات كتير في نفس اللحظة. استنى لحظة وجرّب تاني.';
+  if(e&&e.code>=500)return en?('The coach server returned an error (HTTP '+e.code+'). Try again in a moment.'):('سيرفر المدرب رجّع خطأ (HTTP '+e.code+'). جرّب تاني بعد لحظة.');
   if(e&&e.code)return en?('The coach is not answering right now (HTTP '+e.code+'). '+(e.msg?String(e.msg).slice(0,120):'')):('المدرب مش بيرد دلوقتي (HTTP '+e.code+'). '+(e.msg?String(e.msg).slice(0,120):''));
-  return en?'Could not reach the coach. Check the connection, or the endpoint in Account.':'مش قادر أوصل للمدرب. اتأكد من النت، أو من العنوان في الحساب.';
+  return en?'Could not reach the coach - the request did not get an answer. Your connection looks fine, so this is the coach endpoint. Try again.':'مش قادر أوصل للمدرب - الطلب مجابش رد. النت شغال، فالمشكلة في سيرفر المدرب. جرّب تاني.';
 }
 function aiCatalog(){
   const ex=(DB.exercises||[]).map(e=>e.id+' - '+(e.en||e.ar)+' - '+e.m).join('\n');
@@ -7135,6 +7325,18 @@ function wantsPlan(q){
   /* anything not clearly asking for a routine is answered as a question: a plan request the model
      cannot fill comes back as an error card, which is worse than a plain answer */
   return false;
+}
+/* v139: the coach dropped one request in three while the network was fine. A 429/5xx/timeout gets one
+   automatic retry; anything else is a real answer and is passed straight through. */
+async function postJsonRetry(body){
+  try{ return await postJson(body) }
+  catch(e){
+    const code=(e&&e.code)||0;
+    const retriable=(!code||code===0||code===408||code===425||code===429||code>=500);
+    if(!retriable)throw e;
+    await new Promise(r=>setTimeout(r,900));
+    return await postJson(body);
+  }
 }
 async function postJson(body){
   const res=await fetch(aiUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -7274,10 +7476,44 @@ function gearFreeId(id,strict){
   return true;
 }
 /* v134 D7: "بالاستيك" is an equipment constraint like "بدون أجهزة" is - the library has to honour it */
+function bandOnlyOk(id){const e=EX[id]||{};const q=String(e.eq||'').toLowerCase();return q==='band'||q==='bands'}
 function bandOk(id){
   const e=EX[id]; if(!e)return false;
   const q=String(e.eq||'').toLowerCase();
   return q==='band'||q==='bands'||q==='bodyweight'||q==='body';
+}
+/* v139: a body part he names is a constraint, the same way equipment is. A sore knee removes
+   jumps, hops, impact and loaded deep flexion from the WHOLE answer, not from one movement. */
+function jointParts(q){
+  const t=' '+String(q||'')+' ';
+  const pain=/(تعبان|تعبانه|تعبانة|وجع|بيوجع|بتوجعني|ألم|الم|مصاب|إصابة|اصابة|ضعيف|مش قادر|weak|sore|hurt|pain|injur|ache|bad)/i.test(t);
+  const out=[];
+  if(/(ركب|knee)/i.test(t))out.push('knee');
+  if(pain&&/(كتف|shoulder)/i.test(t))out.push('shoulder');
+  if(pain&&/(ضهر|ظهر|back)/i.test(t))out.push('back');
+  if(pain&&/(رسغ|معصم|wrist)/i.test(t))out.push('wrist');
+  return out;
+}
+const JOINT_BLOCK={
+  knee:/(jump|hop|bound|plyo|burpee|squat-thrust|skater|depth|lunge|split-squat|pistol|sissy|nordic|step-up|stepdown|kneel|knee|hack-squat|leg-extension|leg-press|squat|sprint|run|hiking|stair|drop|landing|snap-down|box|thrust|clean|snatch)/i,
+  shoulder:/(overhead|military|push-press|jerk|snatch|handstand|planche|upright-row|behind|dip|muscle-up|pull-up|chin|pulldown|lateral-raise|front-raise|raise|press)/i,
+  back:/(deadlift|good-morning|jefferson|hyperextension|back-extension|bent-over|pendlay|yates|tbar|t-bar|sit-up|situp|russian-twist|toes-to-bar|hanging|clean|snatch)/i,
+  wrist:/(push-up|pushup|handstand|front-rack|wrist|curl|plank|bear-crawl|burpee|clean)/i
+};
+function jointOk(id,parts){
+  if(!parts||!parts.length)return true;
+  const e=EX[id]||{};
+  const s=(id+' '+(e.en||'')+' '+(e.ar||'')).toLowerCase();
+  return !parts.some(p=>JOINT_BLOCK[p]&&JOINT_BLOCK[p].test(s));
+}
+const JOINT_LABEL={knee:{en:'your knee',ar:'ركبتك'},shoulder:{en:'your shoulder',ar:'كتفك'},back:{en:'your back',ar:'ضهرك'},wrist:{en:'your wrist',ar:'رسغك'}};
+function jointNote(parts,removed){
+  if(!parts||!parts.length||!removed.length)return '';
+  const en=LANG==='en';
+  const names=parts.map(p=>JOINT_LABEL[p][en?'en':'ar']).join(en?' and ':' و');
+  return en
+    ?('Because of '+names+', I kept out everything that loads it - jumps, hops, landings, impact and loaded deep flexion.')
+    :('عشان '+names+'، شلت كل حاجة بتزوّد الحمل عليها: النط والحجل والصدمات والثني العميق بالوزن.');
 }
 function gearIn(q){
   const t=' '+String(q||'')+' ';
@@ -7285,9 +7521,14 @@ function gearIn(q){
   if(/بدون أجهزة|من غير أجهزة|بدون معدات|من غير معدات|بوزن الجسم|bodyweight only|no equipment|no gear/i.test(t))return 'body';
   return null;
 }
-function routineByMuscle(mus,strict,gear){
+function routineByMuscle(mus,strict,gear,parts,bandStrict){
   const out=[];
-  const ok=id=>(gear==='band'?bandOk(id):gearFreeId(id,strict))&&!isHard(id);
+  const ok=id=>{
+    if(isHard(id))return false;
+    if(parts&&parts.length&&!jointOk(id,parts))return false;
+    if(gear==='band')return bandStrict?bandOnlyOk(id):bandOk(id);
+    return gearFreeId(id,strict);
+  };
   /* the library's own secondary lists are not complete for these, so they are named here */
   const EXTRA={back:['prone-ytw','superman'],lats:['prone-ytw','superman'],shoulders:['prone-ytw'],abs:['superman']};
   mus.forEach(m=>{
@@ -7310,12 +7551,14 @@ async function askCoach(q){
   }
   const plan=wantsPlan(q);
   const musQ=musclesIn(q);
+  const parts=jointParts(q);           /* v139: a named body part constrains the whole answer */
   const noGearQ=/no equipment|without equipment|no gear|bodyweight only|بدون أجهزة|من غير أجهزة|بدون معدات|من غير معدات|بوزن الجسم/i.test(q);
   const gearQ=gearIn(q);
   if(musQ.length&&plan){
     /* he named a muscle: the library decides the movements, the model is not asked */
     AI.last=q;AI.msgs.push({r:'u',t:q});
-    const fromLib=routineByMuscle(musQ,noGearQ||gearQ==='body',gearQ);
+    const bandStrict=gearQ==='band';
+    const fromLib=routineByMuscle(musQ,noGearQ||gearQ==='body',gearQ,parts,bandStrict);
     if(!fromLib.length){
       AI.msgs.push({r:'a',t:qL()==='en'
         ?('Your library has nothing for '+musQ.map(m=>mus(m)).join('/')+(noGearQ?' without equipment':'')+', and I am not going to swap in a different muscle. Add one movement for it and I will build it.')
@@ -7327,6 +7570,18 @@ async function askCoach(q){
     if(made0){
       AI.msgs.push({r:'plan',sid:made0.sid,name:made0.rec.name,ids:made0.rec.ex});
       if(noGearQ){const left=Object.keys(EX).filter(id=>EX[id].m===musQ[0]&&!gearFreeId(id,true));if(left.length)AI.msgs.push({r:'note',t:qL()==='en'?('The rest of the '+titleQ.toLowerCase()+' work needs equipment.'):('باقي تمارين '+(titleQ.indexOf('ال')===0?titleQ:'ال'+titleQ)+' محتاجة أجهزة.')});}
+      /* v139: say what the body part took out, and name the movements that have no band version */
+      if(parts.length){const removed=Object.keys(EX).filter(id=>EX[id].m===musQ[0]&&!jointOk(id,parts));const note=jointNote(parts,removed);if(note)AI.msgs.push({r:'note',t:note});}
+      if(bandStrict){
+        const noBand=Object.keys(EX).filter(id=>EX[id].m===musQ[0]&&!bandOnlyOk(id)&&jointOk(id,parts)&&!isHard(id));
+        if(noBand.length){
+          const en2=qL()==='en';
+          const list=noBand.slice(0,4).map(id=>{const e=EX[id]||{};return (en2?e.en:e.ar)||id}).join(en2?', ':'، ');
+          AI.msgs.push({r:'note',t:en2
+            ?('No band version exists for: '+list+(noBand.length>4?' and more':'')+'. The routine above uses bands only.')
+            :('مفيش نسخة بالاستيك لـ: '+list+(noBand.length>4?' وغيرهم':'')+'. الروتين اللي فوق كله بالاستيك.')});
+        }
+      }
       aiSave();renderCoach();return;
     }
   }
@@ -7336,7 +7591,7 @@ async function askCoach(q){
   const box=$('#tab-coach'); if(box)box.scrollTop=box.scrollHeight;
   try{
     if(plan){
-      const j=await postJson({mode:'plan',question:langNudge(q),lang:LANG,context:coachContext(),profile:aiProfile(),history:aiHistory(),catalog:aiCatalog()});
+      const j=await postJsonRetry({mode:'plan',question:langNudge(q),lang:LANG,context:coachContext(),profile:aiProfile(),history:aiHistory(),catalog:aiCatalog()});
       if(j&&j.blocked){
         AI.msgs.push({r:'safe',t:String(j.answer||injuryRefusal())});
         return;
@@ -7356,10 +7611,19 @@ async function askCoach(q){
         if(ids.length<3){ids=Object.keys(EX).filter(gearFree).filter(id=>(EX[id].m&&/back|lats|biceps|chest|shoulders|quads|hams|glutes|abs/.test(EX[id].m))).slice(0,6)}
       }
       if(!ids.length&&j.answer)ids=planIdsFromAnswer(j.answer);
+      /* v139: "بالاستيك" owns the answer - every movement uses the band, and anything without a
+         band version is named as missing rather than quietly swapped for a bodyweight movement */
       if(gearQ==='band'&&ids.length){
-        const kept=ids.filter(id=>bandOk(id));
-        if(kept.length<ids.length)AI.msgs.push({r:'note',t:qL()==='en'?'Only the band and bodyweight ones are in this routine.':'اللي بالاستيك أو وزن الجسم بس اللي في الروتين ده.'});
+        const dropped=ids.filter(id=>!bandOnlyOk(id));
+        const kept=ids.filter(id=>bandOnlyOk(id));
+        if(dropped.length)AI.msgs.push({r:'note',t:qL()==='en'
+          ?('No band version exists for: '+dropped.slice(0,4).map(id=>(EX[id]||{}).en||id).join(', ')+'. Only band movements are in this routine.')
+          :('مفيش نسخة بالاستيك لـ: '+dropped.slice(0,4).map(id=>(EX[id]||{}).ar||id).join('، ')+'. الروتين كله بالاستيك بس.')});
         ids=kept;
+      }
+      if(parts.length&&ids.length){
+        const dropped=ids.filter(id=>!jointOk(id,parts));
+        if(dropped.length){AI.msgs.push({r:'note',t:jointNote(parts,dropped)});ids=ids.filter(id=>jointOk(id,parts));}
       }
       const usedLocal=ids.length<3;
       if(usedLocal)ids=localRoutineIds(q);
@@ -7382,7 +7646,7 @@ async function askCoach(q){
       AI.msgs.push({r:'plan',sid:made.sid,name:made.rec.name,ids:made.rec.ex});
     }else{
       const isFoodQ=/diet|nutrition|calorie|kcal|protein|meal|food|eat|macro|دايت|تغذية|سعرات|بروتين|أكل|اكل|وجب|غذائي/i.test(q);
-      const j=await postJson({question:langNudge(q)+'\n\n(Answer in three lines at most. No preamble, no restating the question, no closing question or offer.)'+(isFoodQ?(function(){const n=nutritionPlan();if(!n)return LANG==='en'?'\n\nBuild a real day of meals with amounts.':'';return LANG==='en'?('\n\nHis numbers, and the only numbers you may use: maintenance '+n.tdee+' kcal, intake '+n.kcal+' kcal, protein '+n.protein+' g, fat '+n.fat+' g, carbs '+n.carbs+' g. Give him an actual day: named meals with food and amounts that add up to those numbers, spread like a real day - breakfast about 400 kcal, lunch about 600, a snack about 300, dinner about 700. No single meal above 800 kcal. Add up your own meals before you answer: the calories must total the intake and the protein must total the protein figure, to within a few grams. Then point at the card above for the breakdown. Never state a different calorie or protein target.'):('\n\nأرقامه، وهي الأرقام الوحيدة المسموحة: ثبات '+n.tdee+' سعرة، دايت '+n.kcal+' سعرة، بروتين '+n.protein+' جم، دهون '+n.fat+' جم، كارب '+n.carbs+' جم. اعملّه يوم حقيقي: وجبات بالاسم وبكميات تجمع للأرقام دي، موزّعة زي أي يوم - فطار حوالي 400 سعرة، غدا حوالي 600، سناك حوالي 300، عشا حوالي 700. مفيش وجبة فوق 800 سعرة. اجمع وجباتك قبل ما ترد: السعرات لازم تجمع للرقم المطلوب والبروتين لازم يجمع لرقم البروتين، بفرق بسيط. وبعدها وجّهه للكارت اللي فوق للتفصيل. ممنوع تقول هدف سعرات أو بروتين مختلف.');})():''),
+      const j=await postJsonRetry({question:langNudge(q)+'\n\n(Answer in three lines at most. No preamble, no restating the question, no closing question or offer.)'+(isFoodQ?(function(){const n=nutritionPlan();if(!n)return LANG==='en'?'\n\nBuild a real day of meals with amounts.':'';return LANG==='en'?('\n\nHis numbers, and the only numbers you may use: maintenance '+n.tdee+' kcal, intake '+n.kcal+' kcal, protein '+n.protein+' g, fat '+n.fat+' g, carbs '+n.carbs+' g. Give him an actual day: named meals with food and amounts that add up to those numbers, spread like a real day - breakfast about 400 kcal, lunch about 600, a snack about 300, dinner about 700. No single meal above 800 kcal. Add up your own meals before you answer: the calories must total the intake and the protein must total the protein figure, to within a few grams. Then point at the card above for the breakdown. Never state a different calorie or protein target.'):('\n\nأرقامه، وهي الأرقام الوحيدة المسموحة: ثبات '+n.tdee+' سعرة، دايت '+n.kcal+' سعرة، بروتين '+n.protein+' جم، دهون '+n.fat+' جم، كارب '+n.carbs+' جم. اعملّه يوم حقيقي: وجبات بالاسم وبكميات تجمع للأرقام دي، موزّعة زي أي يوم - فطار حوالي 400 سعرة، غدا حوالي 600، سناك حوالي 300، عشا حوالي 700. مفيش وجبة فوق 800 سعرة. اجمع وجباتك قبل ما ترد: السعرات لازم تجمع للرقم المطلوب والبروتين لازم يجمع لرقم البروتين، بفرق بسيط. وبعدها وجّهه للكارت اللي فوق للتفصيل. ممنوع تقول هدف سعرات أو بروتين مختلف.');})():''),
         lang:LANG,context:coachContext(),profile:aiProfile(),history:aiHistory(),catalog:aiCatalog()});
       if(j&&j.blocked){
         AI.msgs.push({r:'safe',t:String(j.answer||injuryRefusal())});
@@ -9028,6 +9292,9 @@ function init(){
   registerPlans();
   registerCustom();
   applyMerges();
+  /* v145: heal an order written by the old finish path before anything is drawn from it. This runs on
+     every open, not only when the download loop settles. */
+  try{repairOrder()}catch(e){}
   /* media.bundle.js may land after init and replace window.ALIAS: run the merge again once it is there */
   try{ setTimeout(applyMerges,1200); setTimeout(applyMerges,3000); }catch(e){}
   aiLoad();
@@ -9149,6 +9416,19 @@ function loopUrl(id,kind){
   if(kind==='v'){ if(window.CLIP_CHUNK&&window.CLIP_CHUNK[id])return ''; return (window.FH_CLIP_DIR||'')+'clip-'+id+'.mp4'; }
   return '';
 }
+/* v139: what a card shows. The bundle image when it is there, then the poster frame that ships inside
+   the media chunks, then the neutral placeholder - never an empty box. */
+function cardImg(id){
+  const e=EX[id]||{};
+  if(e.img&&e.img!==FH_PH)return e.img;
+  if(e.imgName&&FH_IMG[e.imgName])return FH_IMG[e.imgName];
+  let p=''; try{ p=loopUrl(id,'p')||'' }catch(err){}
+  if(p)return p;
+  if(window.IMG_B64&&e.imgName&&window.IMG_B64[e.imgName])return 'data:image/jpeg;base64,'+window.IMG_B64[e.imgName];
+  return FH_PHICON;
+}
+/* a drawn placeholder, so a card with no picture still reads as a card and not as an empty box */
+const FH_PHICON='data:image/svg+xml;charset=utf-8,'+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'><rect width='96' height='96' rx='18' fill='#E9ECF2'/><g stroke='#9AA3B2' stroke-width='5' fill='none' stroke-linecap='round'><path d='M28 48h40'/><path d='M24 38v20M34 34v28M62 34v28M72 38v20'/></g></svg>");
 function img2(e){const n=e.imgName||'';return FH_IMG[n.replace('_0.','_1.')]||FH_PH;}
 function has2(e){const n=(e&&e.imgName)||'';const a=n.replace('_0.','_1.');return a!==n&&!!FH_IMG[a];}
 function hydrateVideos(){
@@ -9181,7 +9461,21 @@ DB.exercises.filter(x=>x.m==='adductors').forEach(function(_ad){_ad.imgName='';_
 
 CARDIO.forEach(c=>{if(c&&c.img){c.imgName=c.img;c.img=FH_PH;}});
 let fhTries=0;
-(function fhPump(){ if(fhSwapImgs())return; if(++fhTries>80)return; setTimeout(fhPump,50); })();
+(function fhPump(){
+  if(fhSwapImgs())return;
+  fhTries++;
+  /* v139: 4 seconds was not enough on a phone over 4G - the 10 MB image bundle arrived after the pump
+     had given up, so every card stayed on the grey placeholder. Keep asking for a minute. */
+  if(fhTries>240)return;
+  setTimeout(fhPump, fhTries<40?50:250);
+})();
+/* and again the moment the bundle itself lands, whatever the pump is doing */
+try{
+  document.querySelectorAll('script[src*="images.bundle.js"]').forEach(sc=>{
+    sc.addEventListener('load',()=>{ try{fhSwapImgs()}catch(e){} });
+  });
+  window.addEventListener('load',()=>{ try{fhSwapImgs()}catch(e){} });
+}catch(e){}
 let fhMTries=0;
 (function fhPumpMedia(){
   if(window.MEDIA_B64) hydrateVideos();

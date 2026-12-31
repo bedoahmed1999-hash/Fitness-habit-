@@ -3,7 +3,7 @@
    next open. The cache is only a fallback for being offline, and for assets whose URL carries the
    version. Installing must never be able to fail: every install fetch is guarded, and the 79 animated
    GIFs are precached here so a card whose picture was never opened still shows offline. */
-const C='fh-v138';
+const C='fh-v145';
 const CORE=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png',
   /* v137: only the shell lives here now. Every clip, GIF and chunk is downloaded by the app's own
      download screen, which reports real bytes - so the same file is never fetched twice. */
@@ -15,7 +15,12 @@ self.addEventListener('install',e=>{
     /* one failed request must not abort the install and leave the old worker in charge */
     /* v138: the page has just loaded the shell, so read it from the browser cache instead of
        pulling the same bytes down a second time. */
-    await Promise.all(CORE.map(u=>c.add(new Request(u,{cache:'force-cache'})).catch(()=>{})));
+    const put=async u=>{
+      try{ await c.add(new Request(u,{cache:'force-cache'})); return }catch(e){}
+      /* a bad or missing browser-cache entry must never be pinned into the worker's cache */
+      try{ await c.add(new Request(u,{cache:'reload'})); }catch(e){}
+    };
+    await Promise.all(CORE.map(put));
     await self.skipWaiting();
   })());
 });
