@@ -3164,8 +3164,9 @@ function openStretch(id){
   const el=mkScreen({title:stName(x),body:`
     ${ST_FIG[id]?`<div class="stfigwrap"><img class="stfig" src="${ST_FIG[id]}" alt=""></div>`
     :ST_NOMEDIA[id]?`<div class="demowrap" style="display:flex;align-items:center;justify-content:center;padding:22px 16px;background:var(--card2);border-radius:14px;margin-bottom:6px"><div class="tiny mut" style="text-align:center;line-height:1.5">${LANG==='en'?'The 3D demo for this movement is not available yet. The steps below are the movement.':'الرسم المتحرك للحركة دي لسه مش متاح. الخطوات اللي تحت هي الحركة نفسها.'}</div></div>`
-    :`<div class="card" style="padding:0;overflow:hidden">
+    :`<div class="card" style="padding:0;overflow:hidden;width:fit-content;margin:0 auto">
       ${hasClip(id)?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||x.img}" muted loop playsinline autoplay preload="none" style="width:100%;height:auto;display:block;aspect-ratio:${LOOPS[id]?'600/338':demoAspect(id)};object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`:ovrUse(id)?`<div class="gifbox" style="height:210px">${ovrTag(id)}</div>`
+        :ovrUse(id)?`<div class="gifbox" style="width:fit-content;margin:0 auto;padding:0">${ovrTag(id)}</div>`
         :(x.img?`<img src="${x.img}" alt="" style="width:100%;display:block">`:`<div style="display:flex;align-items:center;justify-content:center;height:170px;background:var(--card2)"><span style="width:34px;height:34px;color:#7FE6D8;display:block">${IC.play}</span></div>`)}
     </div>`}
     ${(!hasClip(id)&&ovrUse(id))?ovrCred():''}
@@ -3633,7 +3634,7 @@ function renderBody(){
   let html='';
 
   if(c.missing&&c.missing.length){
-    html+=calcCardsHTML(c,en,goalWord)+macrosCardHTML(c,en)+scanCardHTML(en)+analysisCardHTML(en)+trendCardHTML(en);
+    html+=calcCardsHTML(c,en,goalWord)+foodCardHTML(c,en)+macrosCardHTML(c,en)+scanCardHTML(en)+analysisCardHTML(en)+trendCardHTML(en);
     t.innerHTML=html;
     wireCalc(t);
     return;
@@ -3672,6 +3673,7 @@ function renderBody(){
   }
 
   html+=calcCardsHTML(c,en,goalWord);
+  html+=foodCardHTML(c,en);
 
   html+=macrosCardHTML(c,en);
   html+=scanCardHTML(en);
@@ -4531,6 +4533,31 @@ function openMedia(id){
     <div class="mhint">${has?(LANG==='en'?'Looping animation':'\u0623\u0646\u064a\u0645\u064a\u0634\u0646 \u0645\u062a\u0643\u0631\u0631'):(LANG==='en'?'Target muscles':'\u0627\u0644\u0639\u0636\u0644\u0627\u062a \u0627\u0644\u0645\u0633\u062a\u0647\u062f\u0641\u0629')}</div>`});
   const sb=el.querySelector('.sbody'); if(sb)sb.classList.add('mediabody');
   openScreen(el);
+  /* v146: he could not enlarge the picture - there was no zoom at all. Pinch, double tap and a
+     button, on the one screen that shows the animation big. */
+  try{
+    const st=el.querySelector('.mstage');
+    if(st){
+      st.style.touchAction='none'; st.style.overflow='hidden';
+      let z=1,z0=1,d0=0,lastTap=0;
+      const paint=()=>{ const m=st.firstElementChild; if(m){ m.style.transition='transform .12s ease-out'; m.style.transformOrigin='center center'; m.style.transform='scale('+z.toFixed(2)+')'; } };
+      const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+      st.addEventListener('touchstart',ev=>{
+        if(ev.touches.length===2){ d0=dist(ev.touches); z0=z; }
+        else if(ev.touches.length===1){ const t=Date.now(); if(t-lastTap<300){ z=(z>1)?1:2.2; paint(); } lastTap=t; }
+      },{passive:true});
+      st.addEventListener('touchmove',ev=>{
+        if(ev.touches.length===2&&d0){ z=Math.min(4,Math.max(1,z0*dist(ev.touches)/d0)); paint(); }
+      },{passive:true});
+      st.addEventListener('dblclick',()=>{ z=(z>1)?1:2.2; paint(); });
+      const zb=document.createElement('button');
+      zb.className='iconbtn'; zb.id='mZoom'; zb.setAttribute('aria-label',LANG==='en'?'Zoom':'تكبير');
+      zb.style.cssText='position:absolute;inset-inline-end:12px;bottom:12px;width:38px;height:38px;z-index:3;background:rgba(11,15,26,.72);color:#fff';
+      zb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M11 8.5v5M8.5 11h5"/></svg>';
+      zb.onclick=()=>{ z=(z>1)?1:2.2; paint(); };
+      st.style.position='relative'; st.appendChild(zb);
+    }
+  }catch(e){}
   if(has){
     const v=el.querySelector('video.mvideo');
     if(v){
@@ -6117,7 +6144,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v145';
+const BUILD='fh-v147';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -8717,10 +8744,21 @@ function energyCalc(rd){
   o.bmrI=inb?{v:Math.round(+inb.bmr),d:inb.d}:null;
   o.bmrSrc=(cp.bmr==='inbody'&&o.bmrI)?'inbody':'mifflin';
   o.bmr=o.bmrSrc==='inbody'?o.bmrI.v:o.bmrM;
-  const sess=p.perWeek>0?+p.perWeek:null;
+  /* v146: he entered his weight and his data and saw no calories at all, because the activity
+     multiplier was missing. Sessions fall back to the goal plan, then to 3, and the card says so. */
+  let sess=p.perWeek>0?+p.perWeek:null;
+  if(sess==null){
+    const pl=(typeof GOAL_PLANS!=='undefined')?GOAL_PLANS[goalKey(p.goal)]:null;
+    sess=(pl&&pl.per)?pl.per:3;
+    o.sessAssumed=true;
+  }
   o.sess=sess;
   o.base=sess==null?null:(sess<=1?1.2:sess<=3?1.375:sess<=5?1.55:1.725);
-  o.move=cp.move?(MOVE_BANDS.find(b=>b.k===cp.move)||null):null;
+  /* v146: he had weight, height and age and still saw no calories, because two answers he was never
+     asked for (sessions a week, how much he moves) blocked the whole figure. They now fall back to a
+     stated default, and the card says which parts are assumed. */
+  o.move=cp.move?(MOVE_BANDS.find(b=>b.k===cp.move)||null):(MOVE_BANDS.find(b=>b.k==='some')||null);
+  if(!cp.move)o.moveAssumed=true;
   o.palUse=(o.base!=null&&o.move)?Math.min(1.9,Math.round((o.base+o.move.add)*1000)/1000):null;
   o.tdee=(o.bmr&&o.palUse)?Math.round(o.bmr*o.palUse):null;
   /* the three numbers he asked for, as ranges: a single figure reads as a measurement, which this is not */
@@ -8758,6 +8796,121 @@ function energyCalc(rd){
   o.pal={use:o.palUse||0,lo:'',hi:''};
   return o;
 }
+/* ---------- food log (v147) ----------
+   His ask: a few taps to record what he ate, today's total against the target he already sees, and
+   the last days. A short list of what he actually eats, per portion, and he can correct the number
+   before it is saved. No database, no scanner, no invented values. */
+const FOOD_LIST=[
+ ['فول','Foul medames',220,14,'طبق صغير · 200 جم'],
+ ['طعمية','Taameya (one)',70,2,'قرص'],
+ ['عيش بلدي','Baladi bread',130,4,'رغيف'],
+ ['عيش فينو','Fino bread',150,5,'واحد'],
+ ['جبنة بيضاء','White cheese',60,4,'30 جم'],
+ ['جبنة رومي','Roumi cheese',110,7,'30 جم'],
+ ['بيضة مسلوقة','Boiled egg',75,6,'واحدة'],
+ ['بيض مقلي','Fried eggs',200,13,'اتنين'],
+ ['لبن','Milk',150,8,'كوباية 240 مل'],
+ ['زبادي','Yoghurt',100,6,'علبة 170 جم'],
+ ['فراخ مشوية','Grilled chicken',250,45,'صدر 150 جم'],
+ ['لحمة مشوية','Grilled beef',330,40,'150 جم'],
+ ['سمك مشوي','Grilled fish',200,30,'150 جم'],
+ ['رز','Rice',260,5,'طبق 200 جم'],
+ ['مكرونة','Pasta',300,10,'طبق 200 جم'],
+ ['بطاطس محمرة','Fried potatoes',320,4,'طبق صغير'],
+ ['سلطة خضرا','Green salad',60,2,'طبق'],
+ ['فاكهة','Fruit',80,0,'تفاحة أو برتقالة'],
+ ['موز','Banana',105,1,'واحدة'],
+ ['تمر','Dates',60,0,'3 حبات'],
+ ['مكسرات','Nuts',180,5,'حفنة 30 جم'],
+ ['شاي بلبن','Tea with milk',90,3,'كوباية'],
+ ['شاورما فراخ','Chicken shawarma',450,25,'ساندويتش'],
+ ['كشري','Koshari',700,20,'طبق متوسط'],
+ ['حواوشي','Hawawshi',500,22,'واحد'],
+ ['فطير مشلتت','Feteer meshaltet',400,6,'قطعة'],
+ ['برجر لحم','Beef burger',500,25,'ساندويتش'],
+ ['بيتزا','Pizza',280,12,'شريحة'],
+ ['كولا','Cola',140,0,'330 مل']
+];
+function foodKey(d){const x=d||new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
+function foodDays(){S.food=S.food||{};return S.food}
+function foodToday(){return foodDays()[foodKey()]||[]}
+function foodTotals(arr){return (arr||[]).reduce((a,x)=>({kcal:a.kcal+(+x.kcal||0),p:a.p+(+x.p||0)}),{kcal:0,p:0})}
+function foodAdd(name,kcal,prot){
+  const k=foodKey(), f=foodDays();
+  f[k]=f[k]||[];
+  f[k].push({n:String(name||'').slice(0,40),kcal:Math.max(0,Math.round(+kcal||0)),p:Math.max(0,Math.round(+prot||0)),t:Date.now()});
+  save();
+}
+function foodDel(i){const k=foodKey(), f=foodDays(); if(f[k]&&f[k][i]!=null){f[k].splice(i,1); if(!f[k].length)delete f[k]; save();}}
+function foodDayLabel(k,en){
+  const d=new Date(k+'T00:00:00');
+  if(isNaN(d.getTime()))return k;
+  return (en?DAYS[d.getDay()]:DAYAR[d.getDay()])+' '+d.getDate()+'/'+(d.getMonth()+1);
+}
+function foodCardHTML(c,en){
+  const arr=foodToday(), t=foodTotals(arr), target=(c&&c.target)?c.target:null;
+  const left=target!=null?target-t.kcal:null;
+  const rows=arr.map((x,i)=>`<div class="row" style="justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);gap:8px">
+      <span class="grow" style="min-width:0;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.n||'')}</span>
+      <span class="num tiny mut" style="white-space:nowrap">${fmtN(x.kcal)} ${en?'kcal':'سعرة'}${x.p?' · '+x.p+(en?'g':'جم'):''}</span>
+      <button class="iconbtn" data-fooddel="${i}" style="width:26px;height:26px;flex:0 0 auto">${IC.close}</button></div>`).join('');
+  const keys=Object.keys(foodDays()).sort().slice(-7).reverse();
+  const days=keys.map(k=>{const tt=foodTotals(foodDays()[k]);
+    return `<div class="row" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)">
+      <span class="tiny mut">${foodDayLabel(k,en)}</span><span class="num tiny">${fmtN(tt.kcal)} ${en?'kcal':'سعرة'}</span></div>`}).join('');
+  return `<div class="card anim d2" style="margin-top:12px" id="foodCard">
+    <div class="row" style="justify-content:space-between;align-items:baseline">
+      <span style="font-size:15.5px;font-weight:800">${en?'Food today':'الأكل النهاردة'}</span>
+      <span class="num" style="font-size:22px;font-weight:800">${fmtN(t.kcal)}<span class="tiny mut" style="font-weight:600"> ${en?'kcal':'سعرة'}</span></span>
+    </div>
+    <div class="tiny mut" style="margin-top:2px;line-height:1.5">${target!=null
+      ?(en?('of '+fmtN(target)+' · '+(left>=0?fmtN(left)+' left':fmtN(-left)+' over')):('من '+fmtN(target)+' · '+(left>=0?'فاضل '+fmtN(left)+' سعرة':'زيادة '+fmtN(-left)+' سعرة')))
+      :(en?'add your weight above to get a daily target':'حط وزنك فوق عشان يطلعلك هدف يومي')}</div>
+    ${rows?`<div style="margin-top:10px">${rows}</div>`:`<div class="tiny mut" style="margin-top:10px">${en?'Nothing logged yet today':'لسه مسجلتش حاجة النهاردة'}</div>`}
+    <button class="btn wide go" id="foodAdd" style="margin-top:12px;height:42px">${en?'Add food':'أضف أكل'}</button>
+    ${days?`<details class="src" style="margin-top:10px"><summary>${en?'Last days':'آخر الأيام'}</summary><div style="margin-top:6px">${days}</div></details>`:''}
+  </div>`;
+}
+function openFoodSheet(){
+  const en=LANG==='en';
+  const body=openSheet(en?'Add food':'أضف أكل',`
+    <div class="tiny mut" style="margin-bottom:10px;line-height:1.5">${en?'Pick what you ate, correct the number if you know it, then add.':'اختار اللي أكلته، وعدّل الرقم لو عارفه، وبعدها ضيف.'}</div>
+    <div class="row" style="gap:8px;margin-bottom:8px">
+      <input id="fName" class="inp grow" placeholder="${en?'Food name':'اسم الأكل'}" style="padding:0 12px">
+      <input id="fKcal" class="inp" inputmode="numeric" placeholder="${en?'kcal':'سعرة'}" style="width:86px;text-align:center">
+    </div>
+    <div class="row" style="gap:8px;margin-bottom:12px">
+      <input id="fProt" class="inp grow" inputmode="numeric" placeholder="${en?'Protein in grams (optional)':'بروتين بالجرام (اختياري)'}" style="padding:0 12px">
+      <button class="btn go" id="fAdd" style="min-width:92px">${en?'Add':'ضيف'}</button>
+    </div>
+    <div id="fList">${FOOD_LIST.map((f,i)=>`<div class="exrow" data-food="${i}">
+      <div class="grow"><div class="nm ell" style="font-size:14.5px">${en?f[1]:f[0]}</div>
+      <div class="sub">${f[4]||''}${f[3]?' · '+f[3]+(en?'g protein':'جم بروتين'):''}</div></div>
+      <span class="num tiny" style="font-weight:800;white-space:nowrap">${fmtN(f[2])} ${en?'kcal':'سعرة'}</span></div>`).join('')}</div>
+    <div class="tiny mut" style="margin-top:10px;line-height:1.5">${en?'Portion estimates. Correct any of them and the app keeps what you typed.':'أرقام تقريبية للوجبة الواحدة. عدّلها زي ما تحب، والتطبيق بيحفظ اللي كتبته.'}</div>`);
+  const name=$('#fName',body), kcal=$('#fKcal',body), prot=$('#fProt',body);
+  const add=()=>{
+    const n=(name.value||'').trim(), k=+kcal.value||0;
+    if(!n){ name.focus(); return }
+    if(!k){ kcal.focus(); return }
+    foodAdd(n,k,+prot.value||0);
+    closeSheet(); renderBody(); haptic(12);
+    toast(en?'Added':'اتضاف');
+  };
+  $$('[data-food]',body).forEach(r=>r.onclick=()=>{
+    const f=FOOD_LIST[+r.dataset.food]; if(!f)return;
+    name.value=LANG==='en'?f[1]:f[0]; kcal.value=f[2]; prot.value=f[3]||'';
+    haptic(6); kcal.focus();
+  });
+  $('#fAdd',body).onclick=add;
+}
+document.addEventListener('click',function(ev){
+  const t=ev.target;
+  if(!t||!t.closest)return;
+  if(t.closest('#foodAdd')){ ev.preventDefault(); openFoodSheet(); return }
+  const del=t.closest('[data-fooddel]');
+  if(del){ ev.preventDefault(); foodDel(+del.dataset.fooddel); renderBody(); haptic(8); }
+},true);
 function calcCardsHTML(c,en,goalWord){
   const nm=k=>en?({weight:'weight',height:'height',age:'age',sessions:'sessions a week',move:'how much you move'})[k]
                 :({weight:'الوزن',height:'الطول',age:'السن',sessions:'عدد الحصص في الأسبوع',move:'مقدار حركتك'})[k];
@@ -8798,6 +8951,9 @@ function calcCardsHTML(c,en,goalWord){
         ?((c.adj>0?'+':'')+c.adj+' kcal/day'+(c.weekly?' · '+(c.weekly>0?'+':'')+kg1(c.weekly)+' kg/week':''))
         :('<span dir="ltr" style="display:inline-block">'+(c.adj>0?'+':'')+c.adj+' kcal/day'+(c.weekly?' · '+(c.weekly>0?'+':'')+kg1(c.weekly)+' kg/week':'')+'</span>'))
       :(en?'not worked out yet - the missing line below says what it needs':'لسه مش محسوبة - السطر الناقص تحت بيقول محتاجة إيه')}</div>
+    ${(c.sessAssumed||c.moveAssumed)?`<div class="tiny mut" style="margin-top:8px;line-height:1.5">${en
+      ?'Worked out on '+(c.sessAssumed?L(c.sess)+' sessions a week':'your sessions')+' and '+(c.moveAssumed?'a middling amount of movement':'your movement')+'. Change either and the number follows.'
+      :'محسوبة على '+(c.sessAssumed?L(c.sess)+' حصص في الأسبوع':'حصصك')+' و'+(c.moveAssumed?'حركة متوسطة':'حركتك')+'. غيّر أي واحد فيهم والرقم يتغير.'}</div>`:''}
     ${c.rng?`<div style="margin-top:12px;border-top:1px solid var(--line)">
       ${[['maint',en?'Maintenance':'ثبات الوزن','#DCE3F0'],
          ['cut',en?'Cutting':'تنشيف','#12C2A8'],
