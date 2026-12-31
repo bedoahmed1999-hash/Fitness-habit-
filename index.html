@@ -3734,7 +3734,7 @@ function renderWorkout(){
        <div class="grow">
          <div class="lab">${sid?(LANG==='en'?"Today's workout":'تمرين النهاردة'):(LANG==='en'?'Next workout':'التمرين الجاي')}${!sid&&ns.days?(ns.days===1?(LANG==='en'?' · tomorrow':' · بكرة'):(LANG==='en'?' · in '+L(ns.days)+' days':' · بعد '+L(ns.days)+' أيام')):''}</div>
          <div class="ttl">${nm(s)}</div>
-         <div class="mut tiny">${(()=>{const ttl=String(LANG==="en"?(s.en||s.ar):s.ar);const names=s.mus.map(m=>LANG==="en"?mus(m):mAr(m));const rest=names.filter(n=>ttl.indexOf(n)<0);const lab=LANG==="en"?SPLIT(S.sched.split).en:SPLIT(S.sched.split).ar;return rest.length?lab+" · "+rest.join(" · "):lab})()}</div>
+         <div class="mut tiny">${(()=>{const ttl=String(nm(s));const names=s.mus.map(m=>LANG==="en"?mus(m):mAr(m));const rest=names.filter(n=>ttl.indexOf(n)<0);const lab=LANG==="en"?SPLIT(S.sched.split).en:SPLIT(S.sched.split).ar;return rest.length?lab+" · "+rest.join(" · "):lab})()}</div>
          <div style="margin-top:8px"><span class="pill" style="background:rgba(18,194,168,.14);color:#45DFC7">${envName(envOf(new Date().getDay()))}</span></div>
        </div>
        <button class="iconbtn" id="planBtn">${IC.list}</button>
@@ -6441,7 +6441,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v160';
+const BUILD='fh-v161';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -8166,10 +8166,10 @@ function nutritionPlan(){
   if(!c||!c.target||!c.tdee)return null;
   const kcal=Math.max(1200,Math.round(c.target));
   const wt=c.wt||w;
-  const protein=Math.round((c.p&&c.p.g)?c.p.g:wt*1.6);
+  const protein=Math.round((c.prot&&c.prot.g)?c.prot.g:Math.round(wt*1.8));
   const fat=Math.round((c.fat&&c.fat.g)?c.fat.g:Math.round(kcal*0.25/9));
   const carbs=Math.max(0,Math.round((kcal-protein*4-fat*9)/4));
-  return {bmr:c.bmr,tdee:c.tdee,kcal,protein,fat,carbs,mult:c.palUse,
+  return {bmr:c.bmr,tdee:c.tdee,kcal,protein,fat,carbs,mult:c.palUse,rate:(+S.rate||0.5),
           deficit:(c.adj!=null?Math.abs(c.adj):0),weekly:c.weekly,adj:c.adj};
 }
 function milestones(){
@@ -8211,7 +8211,7 @@ function milestonesCard(){
 function nutritionCard(){
   const n=nutritionPlan(); if(!n)return '';
   const en=LANG==='en';
-  const w4=n.weeks[0],w8=n.weeks[1],w12=n.weeks[2];
+  const wk=n.weeks||[]; const w4=wk[0]||null,w8=wk[1]||null,w12=wk[2]||null;
   return `<div class="card anim" style="margin:10px 0">
     <div style="font-size:16px;font-weight:800">${en?'Your numbers':'أرقامك'}</div>
     <div class="tiny mut" style="margin-top:6px;line-height:1.6">${en
@@ -8222,16 +8222,17 @@ function nutritionCard(){
       <span class="pill">${en?'Fat':'دهون'} ${n.fat} g</span>
       <span class="pill">${en?'Carbs':'كارب'} ${n.carbs} g</span>
     </div>
-    <div class="tiny mut" style="margin-top:10px">${en?'Protein at 1.6 g per kg keeps muscle while you lose. The rate is yours to change:':'البروتين 1.6 جرام لكل كيلو بيحافظ على العضل وانت بتنزل. المعدل انت اللي تحدده:'}</div>
+    <div class="tiny mut" style="margin-top:10px">${en?'Protein at 1.8 g per kg of bodyweight - the same rule as the Body screen. The rate is yours to change:':'البروتين 1.8 جرام لكل كيلو من وزنك - نفس قاعدة شاشة الجسم. المعدل انت اللي تحدده:'}</div>
     <div class="row" style="gap:8px;margin-top:8px">${[0.25,0.5,0.75].map(r=>`<button class="btn sm ${(+S.rate||0.5)===r?'go':'soft'} grow" data-rate="${r}">${r} kg/${en?'wk':'أسبوع'}</button>`).join('')}</div>
     ${(+S.goalKg>0)?(()=>{const g=+S.goalKg;const left=Math.max(0,(+S.profile.weight||0)-g);const wk=left/Math.max(0.1,n.rate);const dt=new Date(Date.now()+wk*7*864e5);const when=dt.toLocaleDateString(en?'en-GB':'ar-EG-u-nu-latn',{day:'numeric',month:'short',year:'numeric'});return `<div class="tiny" style="margin-top:12px;line-height:1.6;color:#45DFC7">${en?`Goal ${kg(g)} kg: ${kg(left)} kg to go, about ${Math.ceil(wk)} weeks at ${n.rate} kg a week, around ${when}.`:`هدفك ${kg(g)} كجم: فاضل ${kg(left)} كجم، حوالي ${Math.ceil(wk)} أسبوع بمعدل ${n.rate} كجم في الأسبوع، يعني حوالي ${when}.`}</div>`})():''}
     <button class="btn sm soft" data-goalkg="1" style="margin-top:10px">${en?'Set goal weight':'حدد وزنك المستهدف'}${(+S.goalKg>0)?' · '+kg(S.goalKg)+' kg':''}</button>
     <div class="tiny mut" style="margin-top:12px;line-height:1.6">${en
-      ?`If you keep this up: about ${kg(w4.kg)} kg in 4 weeks, ${kg(w8.kg)} kg in 8 weeks, ${kg(w12.kg)} kg in 12 weeks. This assumes you eat the number above and train the days in your week - if either changes, the line changes.`
+      ?(w4&&w8&&w12?`If you keep this up: about ${kg(w4.kg)} kg in 4 weeks, ${kg(w8.kg)} kg in 8 weeks, ${kg(w12.kg)} kg in 12 weeks. This assumes you eat the number above and train the days in your week - if either changes, the line changes.`:'') 
       :`لو كملت كده: حوالي ${kg(w4.kg)} كجم بعد 4 أسابيع، ${kg(w8.kg)} كجم بعد 8 أسابيع، ${kg(w12.kg)} كجم بعد 12 أسبوع. ده بافتراض إنك بتاكل الرقم اللي فوق وبتتمرن على أيام أسبوعك - لو أي حاجة منهم اتغيرت، الخط بيتغير.`}</div>
   </div>`;
 }
-function renderCoach(){
+function renderCoach(){ try{ renderCoachBody() }catch(e){ try{console.warn('coach render',e)}catch(_){} } }
+function renderCoachBody(){
   const t=$('#tab-coach'); if(!t)return;
   const quick=LANG==='en'
     ?['What should I do today?','Build me a routine','Is my bench press progressing?','How much rest between sets?']
@@ -8252,8 +8253,10 @@ function renderCoach(){
      </div>
      <div class="chips" style="margin:12px 0 0;flex-wrap:wrap;overflow:visible">${quick.map(q=>`<button class="chip" style="white-space:normal;text-align:start;max-width:100%" data-q="${esc(q)}">${q}</button>`).join('')}</div>
    </div>
-   ${(/diet|nutrition|calorie|kcal|protein|meal|food|eat|دايت|تغذية|سعرات|بروتين|أكل|اكل|وجب|غذائي/.test(String(AI.last||'').toLowerCase()))?nutritionCard()+milestonesCard():''}
-   <div id="aiMsgs">${AI.msgs.length?AI.msgs.map(aiBubble).join(''):`<div class="empty">${LANG==='en'?'Ask anything about your training.':'اسأل أي حاجة عن تمرينك.'}</div>`}</div>
+   ${(()=>{try{ const isFood=/diet|nutrition|calorie|kcal|protein|meal|food|eat|دايت|تغذية|سعرات|بروتين|أكل|اكل|وجب|غذائي/.test(String(AI.last||'').toLowerCase());
+     if(!isFood) return '';
+     return nutritionCard()+milestonesCard() }catch(e){ try{window.__cardErr=String(e)}catch(_){}; return '' }})()}
+   <div id="aiMsgs">${AI.msgs.length?(AI.msgs.map(m=>{try{return aiBubble(m)}catch(e){return ''}}).join('')):`<div class="empty">${LANG==='en'?'Ask anything about your training.':'اسأل أي حاجة عن تمرينك.'}</div>`}</div>
    ${AI.busy?`<div class="aib ab"><div class="row" style="gap:9px"><span class="aidot"></span><span class="tiny mut">${LANG==='en'?'Thinking…':'بيفكر…'}</span></div></div>`:''}
    <div style="height:8px"></div>
    <div class="card tight" style="position:sticky;bottom:6px;margin-bottom:6px">
