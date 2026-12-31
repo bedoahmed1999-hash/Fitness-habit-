@@ -3579,7 +3579,7 @@ function openCardioDetail(id){
     <div class="card" style="padding:0;overflow:hidden;margin-bottom:12px">
       ${(loop||hasClip(id))?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||c.img}" muted loop playsinline autoplay preload="none" style="width:100%;display:block;aspect-ratio:${LOOPS[id]?'600/338':demoAspect(id)};object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`:ovrUse(id)?`<div class="gifbox" style="height:210px">${ovrTag(id)}</div>`
         :ovrUse(id)?`<div class="gifbox" style="width:fit-content;margin:0 auto;padding:0">${ovrTag(id)}</div>`
-        :(isBlankPic(c.img)&&!has2(c))?`<div class="demowrap" style="display:flex;align-items:center;justify-content:center;padding:22px 16px;background:var(--card2)"><div class="tiny mut" style="text-align:center;line-height:1.5">${LANG==='en'?'No picture for this one yet. The steps below are the movement.':'مفيش صورة للتمرين ده لسه. الخطوات اللي تحت هي الحركة نفسها.'}</div></div>`:`<div class="demo2" style="height:210px"><img class="f1 stillmv" src="${c.img}" alt="">${has2(c)?`<img class="f2" src="${img2(c)}" alt="">`:''}</div>`}
+        :(!hasPic(c)&&!hasClip(id))?`<div class="demowrap" style="display:flex;align-items:center;justify-content:center;padding:22px 16px;background:var(--card2)"><div class="tiny mut" style="text-align:center;line-height:1.5">${LANG==='en'?'No picture for this one yet. The steps below are the movement.':'مفيش صورة للتمرين ده لسه. الخطوات اللي تحت هي الحركة نفسها.'}</div></div>`:`<div class="demo2" style="height:210px"><img class="f1 stillmv" src="${c.img}" alt="">${has2(c)?`<img class="f2" src="${img2(c)}" alt="">`:''}</div>`}
     </div>
     ${(!hasClip(id)&&ovrUse(id))?ovrCred():''}
     <div class="tiny mut" style="margin:0 2px 10px">${grpLabel(c.grp)} · ${en?c.ar:c.en}</div>
@@ -4887,7 +4887,7 @@ function openExercise(id){
       ${EX_FIG[id]?`<div class="stfigwrap"><img class="stfig" src="${EX_FIG[id]}" alt=""></div>`
       :(demoBlock(id)||`<div class="demowrap" data-openmedia="${id}">
         ${hasClip(id)?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||e.img}" muted loop playsinline webkit-playsinline autoplay preload="none"></video>`:ovrUse(id)?`<div class="gifbox">${ovrTag(id)}</div>`
-        :(isBlankPic(picUrl(e))&&!img2(e))?`<div class="demowrap" style="display:flex;align-items:center;justify-content:center;padding:26px 16px;background:var(--card2)"><div class="tiny mut" style="text-align:center;line-height:1.6">${LANG==='en'?'No picture for this one yet. The steps below are the movement.':'مفيش صورة للتمرين ده لسه. الخطوات اللي تحت هي الحركة نفسها.'}</div></div>`
+        :(!hasPic(e)&&!hasClip(cur.id))?`<div class="demowrap" style="display:flex;align-items:center;justify-content:center;padding:26px 16px;background:var(--card2)"><div class="tiny mut" style="text-align:center;line-height:1.6">${LANG==='en'?'No picture for this one yet. The steps below are the movement.':'مفيش صورة للتمرين ده لسه. الخطوات اللي تحت هي الحركة نفسها.'}</div></div>`
         :`<div class="demo2"><img class="f1 stillmv" src="${picUrl(e)}" alt=""><img class="f2" src="${img2(e)}" alt="" onerror="this.style.display='none'"></div>`}
         <span class="expand"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></span>
       </div>`)}
@@ -5589,7 +5589,7 @@ function paintHero(){
   const e=EX[cur.id]||{img:''};
   box.innerHTML=`<div class="demowrap rhero" data-openmedia="${cur.id}">
       ${hasClip(cur.id)?`<video class="demo" data-loop="${cur.id}" poster="${loopUrl(cur.id,'p')||e.img}" muted loop playsinline webkit-playsinline autoplay preload="none"></video>`:ovrUse(cur.id)?`<div class="gifbox" style="height:100%">${ovrTag(cur.id)}</div>`
-      :(isBlankPic(picUrl(e))&&!img2(e))?`<div class="demowrap" style="display:flex;align-items:center;justify-content:center;padding:26px 16px;background:var(--card2)"><div class="tiny mut" style="text-align:center;line-height:1.6">${LANG==='en'?'No picture for this one yet. The steps below are the movement.':'مفيش صورة للتمرين ده لسه. الخطوات اللي تحت هي الحركة نفسها.'}</div></div>`
+      :(!hasPic(e)&&!hasClip(cur.id))?`<div class="demowrap" style="display:flex;align-items:center;justify-content:center;padding:26px 16px;background:var(--card2)"><div class="tiny mut" style="text-align:center;line-height:1.6">${LANG==='en'?'No picture for this one yet. The steps below are the movement.':'مفيش صورة للتمرين ده لسه. الخطوات اللي تحت هي الحركة نفسها.'}</div></div>`
       :`<div class="demo2"><img class="f1 stillmv" src="${picUrl(e)}" alt=""><img class="f2" src="${img2(e)}" alt="" onerror="this.style.display='none'"></div>`}
       <span class="expand"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></span>
     </div>`;
@@ -6441,7 +6441,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v161';
+const BUILD='fh-v161b';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
