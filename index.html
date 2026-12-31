@@ -88,6 +88,13 @@
   .thumbs{flex-wrap:wrap!important;overflow:visible!important}
   .mcell .lb{white-space:normal!important;overflow-wrap:anywhere;line-height:1.15}
 }
+@media (max-width:379px){
+  .row:has(#goalWeek){flex-wrap:wrap!important}
+  .row:has(#goalWeek)>.grow{flex:1 1 100%!important;min-width:0!important;order:-1}
+  #tabbar{--tabfs:9.5px}
+  #tabbar .tab,#tabbar .tab span,#tabbar .lb{font-size:9.5px!important;letter-spacing:-.02em!important;line-height:1.15!important}
+  #tabbar .tab{padding-left:2px!important;padding-right:2px!important;min-width:0!important}
+}
 </style>
 <script>/* resolve language before the first paint: no Arabic flash in English mode */
 (function(){var l='en';try{var st=JSON.parse(localStorage.getItem('fh_v2')||'{}');if(st&&st.lang==='ar')l='ar'}catch(e){}
@@ -2557,6 +2564,7 @@ function coachFab(){
   f.classList.remove('hide');
 }
 function go(tab){
+  try{clearToast()}catch(e){}
   if(tab===curTab){const _el=$('#tab-'+tab);
     if(!_el.classList.contains('on')||!_el.innerHTML.trim()){document.querySelectorAll('.tabpage').forEach(p=>p.classList.remove('on'));_el.classList.add('on');renderTab(tab);return}
     _el.scrollTo({top:0,behavior:'smooth'});return}
@@ -2799,7 +2807,8 @@ function routinesMine(sp){
     const s=DB.sessions[sid];
     const ord=orderOf(sid);
     const mus=[...new Set(ord.map(id=>EX[id]?EX[id].m:null).filter(Boolean))];
-    const showMus=mus.slice(0,5);
+    const _snm=String((DB.sessions[sid]&&DB.sessions[sid].en)||'').toLowerCase();
+     const showMus=mus.filter(m=>m!==_snm).slice(0,5);
     return `<div class="rcard anim d${Math.min(i+1,5)}" style="--acc:${mColor(showMus[0]||'chest')}2e">
       <div class="top">
         <span class="arrow">${IC.back}</span>
@@ -4048,9 +4057,7 @@ function recRows(){
   const now=Date.now();
   return Object.keys(DB.muscles).filter(m=>MUS_LEGACY.indexOf(m)<0).map(m=>{
     let last=null;
-    for(const h of S.history){
-      for(const e of h.ex){
-        const ex=EX[e.id]; if(!ex) continue;
+    for(const h of S.history){       for(const e of h.ex){         if(!e||!Array.isArray(e.sets)||!e.sets.length)continue;   /* v159: skipped is not trained */         const ex=EX[e.id]; if(!ex) continue;
         if(ex.m===m||(ex.sec||[]).includes(m)){
           const ts=new Date(h.ts).getTime();
           if(!last||ts>last) last=ts;
@@ -4604,6 +4611,7 @@ window.addEventListener('popstate',()=>{
   try{history.pushState({fh:PUSHED},'')}catch(e){}
 });
 function openScreen(el){
+  try{clearToast()}catch(e){}
   el.classList.add('screen');
   $('#stack').appendChild(el);
   requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));
@@ -5532,6 +5540,15 @@ function paintHero(){
 }
 function drawRunner(){
   try{saveRun()}catch(e){}
+  /* v159: when the place changes and a movement is swapped, the old movement's weight must not
+     follow it. A bodyweight movement never carries a load. */
+  try{
+    if(R&&R.ex)R.ex.forEach(x=>{
+      const e=EX[x.id]||{};
+      if(String(e.eq||'')==='bodyweight'&&!isBandEx(e)){x.sets.forEach(s=>{if(Number(s.w||0)!==0)s.w=0});x.tg=x.tg||{};if(!x.tg.reps)x.tg.reps=x.tg.reps||''}
+    });
+  }catch(e){}
+
   if(R&&!R.orig)R.orig=R.ex.map(x=>x.id);
   if(!R)return;
   if(R.stage==='warm'){drawWarm();return}
@@ -5658,11 +5675,11 @@ function drawRunner(){
   $('#rSkip',foot).onclick=stopRest;
   paintRest();
 }
-function openSkipped(){
-  const list=(R&&R.ex)||[];
-  for(let k=0;k<list.length;k++){if(list[k].skipped&&!list[k].skipOk)return k}
-  return -1;
-}
+function openSkipped(){   const list=(R&&R.ex)||[];   const at=(R&&R.i)||0;
+  /* v159: from the last exercise, back must land on the nearest unfinished one */
+  for(let k=at;k<list.length;k++){if(list[k].skipped&&!list[k].skipOk)return k}
+  for(let k=at-1;k>=0;k--){if(list[k].skipped&&!list[k].skipOk)return k}
+  return -1; }
 function jumpToSkipped(){
   const k=openSkipped();
   if(k<0){startCool();return}
@@ -5861,7 +5878,7 @@ function finishSession(){
   const _base=R.orig||((DB.sessions[R.sid]&&DB.sessions[R.sid].ex)?DB.sessions[R.sid].ex.map(e=>e.id):[]);
   const _lineupChanged=_base.length?(_base.join('|')!==rawOrder().join('|')):!!R.changed;
   if(_lineupChanged&&!R.keepAnswer){askKeepSession();return}
-  const vol=R.ex.reduce((a,x)=>a+(isBandEx(EX[x.id])?0:x.sets.filter(s=>s.done).reduce((b,s)=>b+Number(s.w||0)*Number(s.r||0),0)),0);
+  const vol=R.ex.reduce((a,x)=>a+((isBandEx(EX[x.id])||String(((EX[x.id]||{}).eq)||'')==='bodyweight')?0:x.sets.filter(s=>s.done).reduce((b,s)=>b+Number(s.w||0)*Number(s.r||0),0)),0);
   const dur=Math.round((Date.now()-R.t0)/1000);
   const warmSecs=R.warm?Math.max(0,(R.warm.done||0)+((R.warm.total||0)-(R.warm.left||0))):0;
   const coolSecs=R.cool?Math.max(0,(R.cool.done||0)+((R.cool.total||0)-(R.cool.left||0))):0;
@@ -6347,7 +6364,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v158';
+const BUILD='fh-v159';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -8048,19 +8065,18 @@ document.addEventListener('scroll',e=>{if(e.target&&e.target.classList&&e.target
 window.addEventListener('resize',fadeChips);
 function bmrMifflin(w,h,a,sex){return 10*w+6.25*h-5*a+(sex==='female'?-161:5)}
 function nutritionPlan(){
-  const p=S.profile||{}; const w=+p.weight||0,h=+p.height||0,a=+p.age||0;
-  if(!w||!h||!a)return null;
-  const bmr=Math.round(bmrMifflin(w,h,a,p.sex));
-  const mult=(+p.perWeek>=5)?1.55:((+p.perWeek>=3)?1.465:1.375);
-  const tdee=Math.round(bmr*mult);
-  const rate=(+S.rate)||0.5;                       /* kg per week, his to change */
-  const deficit=Math.round(rate*7700/7);
-  const kcal=Math.max(1200,Math.round(tdee-deficit));
-  const protein=Math.round(w*1.6);
-  const fat=Math.round(kcal*0.25/9);
+  /* v159: one profile, one target. The coach reads the Body screen's own numbers instead of
+     running a second formula that landed 200 kcal away from them. */
+  const c=(typeof energyCalc==='function')?energyCalc(null):null;
+  const p=S.profile||{}; const w=+p.weight||0;
+  if(!c||!c.target||!c.tdee)return null;
+  const kcal=Math.max(1200,Math.round(c.target));
+  const wt=c.wt||w;
+  const protein=Math.round((c.p&&c.p.g)?c.p.g:wt*1.6);
+  const fat=Math.round((c.fat&&c.fat.g)?c.fat.g:Math.round(kcal*0.25/9));
   const carbs=Math.max(0,Math.round((kcal-protein*4-fat*9)/4));
-  const weeks=[4,8,12].map(n=>({n,kg:Math.max(0,w-rate*n)}));
-  return {bmr,mult,tdee,rate,deficit,kcal,protein,fat,carbs,weeks};
+  return {bmr:c.bmr,tdee:c.tdee,kcal,protein,fat,carbs,mult:c.palUse,
+          deficit:(c.adj!=null?Math.abs(c.adj):0),weekly:c.weekly,adj:c.adj};
 }
 function milestones(){
   const p=S.profile||{}; const w=+p.weight||0, g=+S.goalKg||0;
@@ -9027,6 +9043,7 @@ function energyCalc(rd){
   o.move=cp.move?(MOVE_BANDS.find(b=>b.k===cp.move)||null):(MOVE_BANDS.find(b=>b.k==='some')||null);
   if(!cp.move)o.moveAssumed=true;
   o.palUse=(o.base!=null&&o.move)?Math.min(1.9,Math.round((o.base+o.move.add)*1000)/1000):null;
+   o.pal={lo:(o.base!=null?Math.round(o.base*100)/100:null),hi:(o.base!=null&&o.move?Math.round((o.base+o.move.add)*100)/100:null),use:o.palUse};
   o.tdee=(o.bmr&&o.palUse)?Math.round(o.bmr*o.palUse):null;
   /* the three numbers he asked for, as ranges: a single figure reads as a measurement, which this is not */
   o.rng=o.tdee?{
@@ -9159,6 +9176,9 @@ function openFoodSheet(){
   const add=()=>{
     const n=(name.value||'').trim(), k=+kcal.value||0;
     if(!n){ name.focus(); return }
+    const _raw=String(kcal.value||'').trim();
+    if(_raw&&!/^[0-9]+([.,][0-9]+)?$/.test(_raw)){toast(en?'That is not a number':'دي مش رقم');kcal.focus();return}
+    if(!isFinite(k)||k<0||k>5000){toast(en?'Calories have to be between 1 and 5000':'السعرات لازم تكون بين 1 و 5000');kcal.focus();return}
     if(!k){ kcal.focus(); return }
     foodAdd(n,k,+prot.value||0);
     closeSheet(); renderBody(); haptic(12);
@@ -9216,7 +9236,7 @@ function calcCardsHTML(c,en,goalWord){
     <div class="tiny mut" style="margin-top:2px;line-height:1.5">${c.target
       ?(en?'target to ':'الهدف ')+goalWord+' · '+(en
         ?((c.adj>0?'+':'')+c.adj+' kcal/day'+(c.weekly?' · '+(c.weekly>0?'+':'')+kg1(c.weekly)+' kg/week':''))
-        :('<span dir="ltr" style="display:inline-block">'+(c.adj>0?'+':'')+c.adj+' kcal/day'+(c.weekly?' · '+(c.weekly>0?'+':'')+kg1(c.weekly)+' kg/week':'')+'</span>'))
+        :('<span dir="rtl" style="display:inline-block">'+(c.adj>0?'+':'−')+fmtN(Math.abs(c.adj))+' سعرة في اليوم'+(c.weekly?' · '+(c.weekly>0?'+':'−')+Math.abs(c.weekly).toFixed(2)+' كجم في الأسبوع':'')+'</span>'))
       :(en?'not worked out yet - the missing line below says what it needs':'لسه مش محسوبة - السطر الناقص تحت بيقول محتاجة إيه')}</div>
     ${(c.sessAssumed||c.moveAssumed)?`<div class="tiny mut" style="margin-top:8px;line-height:1.5">${en
       ?'Worked out on '+(c.sessAssumed?L(c.sess)+' sessions a week':'your sessions')+' and '+(c.moveAssumed?'a middling amount of movement':'your movement')+'. Change either and the number follows.'
