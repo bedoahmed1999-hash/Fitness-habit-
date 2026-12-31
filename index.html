@@ -791,7 +791,7 @@ body{background-attachment:fixed}
 #tab-coach #aiMsgs>.empty{margin:auto 0}
 html[dir="rtl"] #aiSend svg{transform:scaleX(-1)}
 </style>
-<script defer src="images.bundle.js?v=2652be465761e2a9dfc8996a7afae660-3"></script>
+<script defer src="images.bundle.js?v=2302352f01b1957faec441845cfd94fd-6"></script>
 <script defer src="media.bundle.js?v=e59b57e4bc210b7d6c679ad6ca4d5c08"></script>
 </head>
 <body>
@@ -3008,7 +3008,7 @@ const ST_NOMEDIA={};
 const ST_FIG={};
 const DEMO_ST={"st-calf":"standing-calf-stretch"};
 const WU_FIG={"wu-legswing":"wu-legswing-fig.png","wu-armcircle":"wu-armcircle-fig.png"};
-const EX_FIG={"forearm-finger-curl":"forearm-finger-curl-fig.png","bw-handstand-pushup":"bw-handstand-pushup-fig.png"};
+const EX_FIG={};
 function openStretch(id){
   const x=STX[id]; if(!x)return;
   if(LOOPS[id])loadClipChunk(id);
@@ -4347,7 +4347,7 @@ function mountVideo(v){
   const id=v.dataset.loop, u=loopUrl(id,'v');
   v.muted=true; v.defaultMuted=true; v.loop=true; v.autoplay=true; v.playsInline=true;
   v.setAttribute('muted',''); v.setAttribute('playsinline',''); v.setAttribute('webkit-playsinline','');
-  if(!u){ v.__wait=1; return; }
+  if(!u){ v.__wait=1; loadClipChunk(id); return; }
   v.__m=1;
   document.querySelectorAll('video.demo').forEach(o=>{ if(o!==v){ try{o.pause()}catch(e){} } });
   const p=loopUrl(id,'p'); if(p)v.poster=p;
@@ -4376,7 +4376,7 @@ function openMedia(id){
   const has=!!LOOPS[id]||!!o;
   const el=mkScreen({title:LANG==='en'?e.en:e.ar, body:`
     <div class="mstage">
-      ${o?(o.k==='gif'?`<img class="mimg" src="${ovrUrl(o)}" alt="">`:`<video class="mvideo" src="${ovrUrl(o)}" muted loop playsinline webkit-playsinline autoplay preload="metadata"></video>`):has?`<video class="mvideo" muted loop playsinline webkit-playsinline autoplay preload="none" poster="${picUrl(e)}"></video>`
+      ${o?(o.k==='gif'?`<img class="mimg" src="${ovrUrl(o)}" alt="">`:`<video class="mvideo" src="${ovrUrl(o)}" muted loop playsinline webkit-playsinline autoplay preload="metadata"></video>`):has?`<video class="mvideo" data-loop="${id}" muted loop playsinline webkit-playsinline autoplay preload="none" poster="${picUrl(e)}"></video>`
            :`<img class="mimg" src="${picUrl(e)}" alt="">`}
     </div>
     ${o?ovrCred():''}
@@ -4408,7 +4408,7 @@ function openMedia(id){
 
 /* ---------- exercise detail ---------- */
 const DEMO_MAP={"bench-press":"barbell-bench-press","incline-db-press":"dumbbell-incline-bench-press","chest-press-machine":"machine-chest-press","cable-crossover":"cable-pec-fly","pec-deck":"machine-pec-fly","push-up":"push-up","db-fly":"dumbbell-chest-fly","decline-bench":"decline-barbell-bench-press","chest-dips":"parallel-bar-dips","lat-pulldown":"lat-pulldown","barbell-row":"barbell-bent-over-row","seated-cable-row":"machine-seated-cable-row","shrug":"barbell-shrug","inverted-row":"inverted-row","ohp":"barbell-overhead-press","lateral-raise":"dumbbell-lateral-raise","rear-delt-fly":"dumbbell-rear-delt-fly","front-raise":"dumbbell-front-raise","db-curl":"dumbbell-curl","barbell-curl":"barbell-curl","hammer-curl":"dumbbell-hammer-curl","cable-curl":"cable-bar-curl","preacher-curl":"dumbbell-preacher-curl","incline-db-curl":"dumbbell-incline-curl","concentration-curl":"dumbbell-concentration-curl","rope-pushdown":"cable-rope-pushdown","bar-pushdown":"cable-bar-pushdown","skullcrusher":"barbell-skullcrusher","close-grip-bench":"barbell-close-grip-bench-press","leg-press":"machine-leg-press","hack-squat":"barbell-hack-squat","leg-extension":"machine-leg-extension","goblet-squat":"dumbbell-goblet-squat","walking-lunge":"walking-lunge","bulgarian-split":"barbell-bulgarian-split-squat","front-squat":"front-squat","rdl":"barbell-romanian-deadlift","lying-leg-curl":"lying-leg-curl","seated-leg-curl":"seated-leg-curl","db-rdl":"dumbbell-stiff-leg-deadlift","good-morning":"dumbbell-good-morning","hip-thrust":"barbell-hip-thrust","db-hip-thrust":"dumbbell-heels-elevated-hip-thrust","cable-kickback":"cable-kickback","hip-abduction":"bodyweight-hip-abduction","step-up":"bodyweight-step-up","sumo-deadlift":"sumo-deadlift","standing-calf":"standing-calf-raise-machine","seated-calf":"machine-seated-calf-raise","single-calf":"dumbbell-single-leg-calf-raise","crunch":"crunches","hanging-leg-raise":"hanging-leg-raise","russian-twist":"dumbbell-russian-twist","captain-chair":"captains-chair-knee-raise","forearm-wrist-curl":"barbell-wrist-curl","forearm-roller":"wrist-roller","forearm-pinch":"plate-pinch","band-squat":"band-squat","band-rdl":"band-pull-through","band-lateral":"band-lateral-raise","band-hamcurl":"band-leg-curl","bw-squat":"bodyweight-squat","bw-lunge":"walking-lunge","bw-incline-pushup":"incline-push-up","bw-bridge":"glute-bridge","bw-kickback":"glute-kickback-machine","pull-up":"pull-ups","tbar-row":"chest-supported-t-bar-row","straight-arm-pulldown":"straight-arm-lat-pulldown","face-pull":"cable-rope-face-pulls","single-arm-tri-ext":"single-arm-tricep-extension","back-squat":"barbell-squat","double-calf":"calf-press","hollow-hold":"hollow-body-hold","forearm-rev-wrist":"dumbbell-wrist-extension","forearm-reverse-curl":"reverse-grip-barbell-curl","forearm-carry":"dumbbell-farmer-carry","band-face-pull":"band-high-face-pull","band-upright-row":"barbell-upright-row","bw-chinup":"chin-ups","bw-airbike":"bicycle-crunches","deadlift":"barbell-deadlift","plank":"front-plank-on-elbows","weighted-crunch":"dumbbell-decline-crunch-behind-head","leg-press-calf":"calf-press","band-press":"band-overhead-press","band-triceps":"band-tricep-kickbacks","db-row":"dumbbell-row-unilateral","db-shoulder-press":"standing-dumbbell-overhead-press","overhead-db-ext":"dumbbell-seated-overhead-tricep-extension","triceps-dips":"bench-dips","single-leg-rdl":"single-leg-dumbbell-romanian-deadlift"};
-const DEMO_NONE=["st-quad","forearm-finger-curl","bw-handstand-pushup"];
+const DEMO_NONE=["st-quad"];
 function demoFor(id){return DEMO_MAP[id]||null}
 /* a real picture: a bundled still under images/, or an imgName the image bundle knows.
    The placeholder data-URI some old entries carry is not a picture. */
@@ -5936,7 +5936,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v130';
+const BUILD='fh-v133';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -7384,7 +7384,7 @@ const SYNC=(function(){
     if(window.__fhSwitch)return false;
     if(owner===uid)return true;
     try{
-      if(!owner){localStorage.setItem('fh_owner',uid);return true}
+      if(!owner||(owner==='guest'&&localStorage.getItem('fh_v2@'+uid)===null)){localStorage.setItem('fh_owner',uid);return true}
       keys.forEach(k=>{const v=localStorage.getItem(k); if(v!==null)localStorage.setItem(k+'@'+owner,v); else localStorage.removeItem(k+'@'+owner)});
     }catch(e){ lastErr='storage'; user=null; try{SYNC.au.signOut(auth)}catch(x){} return false }
     window.__fhSwitch=true; clearTimeout(timer);
@@ -7516,8 +7516,23 @@ const SYNC=(function(){
     catch(e){return {ok:false,err:errText(e)}}
   }
   async function signOutNow(){
+    /* signing out takes the account's data off the screen; it comes back on the next sign-in */
+    try{await Promise.race([push(),new Promise(r=>setTimeout(r,4000))])}catch(e){}
+    const uid=user&&user.uid;
+    if(uid){
+      try{
+        const st=JSON.parse(JSON.stringify(S));
+        if(st.prog&&Array.isArray(st.prog.photos))st.prog.photos=st.prog.photos.filter(x=>x&&!x.id);
+        localStorage.setItem('fh_v2@'+uid,JSON.stringify(st));
+        [REC_KEY,'fh_sync_conflict'].forEach(k=>{const v=localStorage.getItem(k); if(v!==null)localStorage.setItem(k+'@'+uid,v)});
+      }catch(e){ return false }
+    }
+    window.__fhSwitch=true; clearTimeout(timer);
     try{if(auth)await SYNC.au.signOut(auth)}catch(e){}
-    user=null;sent={};try{renderTab('account')}catch(e){}
+    ['fh_v2',REC_KEY,'fh_sync_conflict'].forEach(k=>localStorage.removeItem(k));
+    localStorage.setItem('fh_owner','guest');
+    user=null;sent={};location.reload();
+    return true;
   }
   function errText(e){
     const c=String(e&&e.code||'');
@@ -7661,25 +7676,19 @@ function openSync(){
 
 function confirmSignOut(){
   const en=LANG==='en';
-  const c=dataCounts(S);
   const em=(SYNC.user&&SYNC.user.email)||'';
   const body=openSheet(en?'Sign out':'خروج',`
     <div class="tiny mut" style="line-height:1.65">${en
-      ?'Nothing is deleted. Your '+c.h+' sessions, '+c.w+' weigh-ins and '+c.r+' readings stay on this phone exactly as they are, and the app keeps working offline.'
-      :'مفيش حاجة هتتمسح. '+c.h+' حصة و'+c.w+' قياس وزن و'+c.r+' قراءة هيفضلوا على التليفون زي ما هما، والتطبيق هيفضل شغال من غير نت.'}</div>
-    <div class="tiny mut" style="line-height:1.65;margin-top:10px">${en
-      ?'What stops: new sessions stop uploading to '+(em||'your account')+', and this phone stops pulling from it. Sign back in with the same email and the two sides merge again, so nothing is lost.'
-      :'اللي هيقف: الحصص الجديدة مش هتترفع على '+(em||'حسابك')+'، والتليفون مش هيسحب منه. لو سجلت دخول تاني بنفس الإيميل، الاتنين هيتجمعوا ومش هيضيع حاجة.'}</div>
+      ?'Your data will be hidden on this phone. Sign in again with '+em+' to get it back.'
+      :'بياناتك هتختفي من على الموبايل ده. سجل دخول تاني بـ '+em+' عشان ترجع.'}</div>
     <div class="row" style="gap:10px;margin-top:16px">
       <button class="btn grow soft" id="soNo">${en?'Stay signed in':'أفضل مسجل'}</button>
       <button class="btn grow" id="soYes">${en?'Sign out':'خروج'}</button>
     </div>`);
   $('#soNo',body).onclick=closeSheet;
   $('#soYes',body).onclick=async()=>{
-    await SYNC.signOutNow();
-    closeSheet();
-    try{renderTab('account')}catch(e){}
-    toast(en?'Signed out - your data is still on this phone':'خرجت - بياناتك لسه على التليفون');
+    const ok=await SYNC.signOutNow();
+    if(ok===false)toast(en?'Not enough storage to sign out safely':'المساحة مش كفاية للخروج بأمان');
   };
 }
 
@@ -8651,6 +8660,28 @@ function applyMerges(){
     Object.keys(FIX_3D).forEach(id=>{ window.ALIAS[id]=FIX_3D[id]; if(typeof LOOPS!=='undefined')LOOPS[id]=1; });
     /* v130: clips that shipped in the folder but were never switched on */
     ["sumo-crab-walk", "step-back-push", "side-knee-tuck"].forEach(id=>{ if(typeof LOOPS!=='undefined')LOOPS[id]=1; });
+    /* v132: matching clips for more old drawings, and names that match what is shown */
+    const FIX2={"db-rdl": "dumbbell-stiff-leg-deadlift", "forearm-rev-wrist": "dumbbell-wrist-extension", "band-triceps": "band-tricep-kickbacks", "bw-airbike": "bicycle-crunches", "cable-low-row": "wide-grip-seated-cable-row", "cable-supine-grip-row": "cable-supinating-row", "heel-touchers": "@", "cable-high-row": "@", "cable-lateral-pulldown": "@", "box-drop-landing": "@"};
+    Object.keys(FIX2).forEach(id=>{
+      delete OVR[id];
+      if(FIX2[id]==='@')delete window.ALIAS[id]; else window.ALIAS[id]=FIX2[id];
+      if(typeof LOOPS!=='undefined')LOOPS[id]=1; fhFixThumb(id);
+    });
+    const NAMES2={"forearm-rev-wrist": {"en": "Dumbbell Reverse Wrist Curl", "ar": "ثني الرسغ بالدمبل مقلوب", "eq": "dumbbell"}, "band-triceps": {"en": "Band Bent-Over Triceps Kickback", "ar": "ترايسبس كيك باك بالأستيك وانت منحني"}, "seated-overhead-triceps-chair": {"en": "Seated Barbell Overhead Triceps Extension", "ar": "ترايسبس بالبار فوق الراس وانت قاعد", "eq": "barbell"}, "machine-adduction": {"ar": "ضم الفخذ على الجهاز"}, "cable-adduction": {"ar": "ضم الفخذ بالكابل"}, "sumo-squat": {"ar": "سكوات سومو"}};
+    Object.keys(NAMES2).forEach(id=>{ const e=DB.exercises.find(x=>x.id===id); if(e)Object.assign(e,NAMES2[id]); });
+    /* v133: one look for every movement, and equipment/names that match the animation */
+    const FIX3={"cable-rear-delt-row": "cable-single-arm-rear-delt-row", "bw-kickback": "quadruped-bent-knee-hip-extension", "walking-lunge": "dumbbell-walking-lunges", "bulgarian-split": "dumbbell-bulgarian-split-squat", "db-hip-thrust": "dumbbell-heels-elevated-hip-thrust", "double-calf": "@", "weighted-crunch": "@", "ab-wheel": "@", "side-crunch": "@", "forearm-finger-curl": "@", "band-calf": "@", "bw-handstand-pushup": "@", "bw-tricep-press": "@", "bw-flutter": "@", "inverted-row-close": "@", "band-lateral-walk": "@", "band-chest-press": "@", "band-triceps-extension": "@", "cross-body-situp": "@", "side-lying-adduction": "@", "band-adduction": "@", "side-plank-adduction": "@", "side-lying-leg-raise": "@", "full-planche": "@", "band-hip-extension": "@", "band-antirotation-chop": "@", "squat-to-press": "@", "seated-overhead-triceps-chair": "@", "kneeling-triceps-extension": "@", "cable-hip-extension": "@", "band-one-arm-overhead-triceps": "@", "band-one-arm-twist-row": "@", "band-one-arm-kickback": "@", "slider-mountain-climber": "@", "band-cross-body-chest-press": "@", "band-kneeling-chest-press": "@", "band-kneeling-shoulder-press": "@", "seated-chest-press-chair": "@"};
+    Object.keys(FIX3).forEach(id=>{
+      delete OVR[id];
+      if(FIX3[id]==='@')delete window.ALIAS[id]; else window.ALIAS[id]=FIX3[id];
+      if(typeof LOOPS!=='undefined')LOOPS[id]=1; fhFixThumb(id);
+    });
+    const NAMES3={"single-arm-tri-ext": {"en": "Single-Arm Dumbbell Overhead Extension", "ar": "ترايسبس دمبل فوق الراس بإيد واحدة", "eq": "dumbbell"}, "weighted-crunch": {"eq": "weighted"}, "side-crunch": {"en": "Cable Side Crunch", "ar": "كرانش جانبي بالكابل", "eq": "cable"}, "slider-mountain-climber": {"en": "Mountain Climber", "ar": "ماونتن كلايمر"}, "seated-chest-press-chair": {"en": "Seated Cable Chest Press", "ar": "ضغط صدر بالكابل وانت قاعد", "eq": "cable"}, "band-kneeling-chest-press": {"en": "Seated Band Chest Press", "ar": "ضغط صدر بالأستيك وانت قاعد"}, "band-kneeling-shoulder-press": {"en": "Standing Band Overhead Press", "ar": "ضغط كتف بالأستيك وانت واقف"}, "band-one-arm-kickback": {"en": "Dumbbell Bent-Over Triceps Kickback", "ar": "ترايسبس كيك باك بالدمبل", "eq": "dumbbell"}, "cuban-press": {"eq": "barbell"}, "overhead-hold-with-load": {"eq": "barbell"}, "spider-curl": {"eq": "barbell"}, "press-sit-up": {"eq": "barbell"}, "straight-bar-bench-mid-row": {"eq": "cable"}, "front-foot-elevated-split-squat": {"eq": "dumbbell"}, "side-plank-lateral-raise": {"eq": "dumbbell"}, "walking-lunge-with-twist": {"eq": "weighted"}};
+    Object.keys(NAMES3).forEach(id=>{ const e=DB.exercises.find(x=>x.id===id); if(e)Object.assign(e,NAMES3[id]); });
+    /* no matching animation: show the written steps rather than a different movement */
+    ["band-upright-row", "pushup-mountain-climber", "wall-cross-mountain-climber"].forEach(id=>{ delete OVR[id]; delete window.ALIAS[id]; if(typeof LOOPS!=='undefined')delete LOOPS[id];
+      if(window.MEDIA_B64)delete window.MEDIA_B64[id];
+      const e=DB.exercises.find(x=>x.id===id); if(e){e.imgName='';e.img=FH_PH;} });
     Object.keys(DUP_MERGE).forEach(drop=>{
       const keep=DUP_MERGE[drop];
       /* the survivor is the cardio card: it keeps the cardio log flow, and it now plays the clip */
@@ -8792,7 +8823,7 @@ function loopUrl(id,kind){
     return FH_LOOP[k];
   }
   /* clips ship as their own files: fetched when the movement is opened, kept by the service worker after that */
-  if(kind==='v') return (window.FH_CLIP_DIR||'')+'clip-'+id+'.mp4';
+  if(kind==='v'){ if(window.CLIP_CHUNK&&window.CLIP_CHUNK[id])return ''; return (window.FH_CLIP_DIR||'')+'clip-'+id+'.mp4'; }
   return '';
 }
 function img2(e){const n=e.imgName||'';return FH_IMG[n.replace('_0.','_1.')]||FH_PH;}
