@@ -77,6 +77,17 @@
 #topbar::before{content:'';position:absolute;left:50%;top:-90px;width:min(560px,130%);height:230px;transform:translateX(-50%);
   background:radial-gradient(50% 50% at 50% 50%, rgba(18,194,168,.22) 0%, rgba(18,194,168,0) 72%);pointer-events:none;z-index:-1}
 
+/* v158: at 320 the routines tabs and the muscle tiles were being cut at the edge. Nothing scrolls
+   out of sight now: the tabs wrap onto a second row and the tiles wrap, so every word is whole. */
+@media (max-width:379px){
+  .segwrap{flex-wrap:wrap!important;overflow:visible!important;gap:6px 12px!important;margin-bottom:10px!important;
+    -webkit-mask-image:none!important;mask-image:none!important;scrollbar-width:none}
+  .segwrap>*{flex:0 0 auto!important;white-space:nowrap!important;font-size:12.5px!important}
+  .mrow{flex-wrap:wrap!important;overflow:visible!important;justify-content:flex-start}
+  .mcell{flex:0 0 auto!important}
+  .thumbs{flex-wrap:wrap!important;overflow:visible!important}
+  .mcell .lb{white-space:normal!important;overflow-wrap:anywhere;line-height:1.15}
+}
 </style>
 <script>/* resolve language before the first paint: no Arabic flash in English mode */
 (function(){var l='en';try{var st=JSON.parse(localStorage.getItem('fh_v2')||'{}');if(st&&st.lang==='ar')l='ar'}catch(e){}
@@ -321,7 +332,7 @@ input,select{font-family:inherit;color:inherit}
 .exrow:active{background:rgba(255,255,255,.03)}
 .exrow .nm{font-size:16px;font-weight:700;color:var(--tx);line-height:1.25}
 .exrow .nm.ell{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.22}
-@media (max-width:379px){.exrow .pill{font-size:9.5px!important;padding:0 6px!important}}
+@media (max-width:379px){.chips>*,.segwrap>*{flex:0 0 auto!important;white-space:nowrap}.chips,.segwrap{scrollbar-width:none}.chips::-webkit-scrollbar,.segwrap::-webkit-scrollbar{display:none}.exrow .pill{font-size:9.5px!important;padding:0 6px!important}}
 .exrow .sub{font-size:12.5px;color:var(--mu);margin-top:2px}
 .exrow .right{display:flex;flex-direction:column;align-items:center;gap:3px;width:52px;flex:0 0 auto}
 .exrow .right .pct{font-size:11.5px;font-weight:800;color:#FF5C7A}
@@ -3062,6 +3073,7 @@ function applyLang(root){
   }finally{APPLYING=false}
 }
 function setLang(l){
+  try{markLangSwitch()}catch(e){}
   try{ if(typeof R!=='undefined'&&R&&R.ex) sessionStorage.setItem('resumeRun',JSON.stringify({sid:R.sid,t0:R.t0,i:R.i,ex:R.ex,raw:R.raw,pair:R.pair,dropped:R.dropped})); }catch(e){}
   S.lang=l;save();
   document.documentElement.lang=l;
@@ -3379,7 +3391,7 @@ function libAll(){
     imgName:c.imgName})});
   STRETCH.forEach(x=>out.push({id:x.id,kind:'stretch',en:x.en,ar:x.ar,mus:[x.m].filter(Boolean),eq:'bodyweight',img:x.img}));
   /* v156: the wall shoulder opening existed twice, once from the 3D catalogue and once as a stretch row. One row now. */
-  for(let i=out.length-1;i>=0;i--){if(out[i].id==='standing-wall-shoulder-opening-stretch')out.splice(i,1)}
+  for(let i=out.length-1;i>=0;i--){if(out[i].id==='standing-wall-shoulder-opening-stretch'||out[i].id==='seated-wrist-extensor-stretch'||out[i].id==='seated-wrist-flexor-stretch')out.splice(i,1)}
   return out;
 }
 function libById(id){return libAll().find(x=>x.id===id)||null}
@@ -5519,6 +5531,7 @@ function paintHero(){
   const dv=box.querySelector('video.demo'); if(dv)mountVideo(dv);
 }
 function drawRunner(){
+  try{saveRun()}catch(e){}
   if(R&&!R.orig)R.orig=R.ex.map(x=>x.id);
   if(!R)return;
   if(R.stage==='warm'){drawWarm();return}
@@ -5875,6 +5888,7 @@ function finishSession(){
     R.ex.forEach(x=>{S.sched.targets[R.sid][x.id]={sets:x.sets.length,reps:(x.tg&&x.tg.reps)||'10-12'}});
   }
   S.recent=[...new Set([...R.ex.map(x=>x.id),...(S.recent||[])])].slice(0,12);
+  try{clearRun()}catch(e){}
   save();
   clearInterval(R.rest.timer);clearInterval(R.clockTimer);
   if(R.warm&&R.warm.t)clearInterval(R.warm.t);
@@ -6333,7 +6347,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v156';
+const BUILD='fh-v158';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -6763,6 +6777,7 @@ function openProfile(){
     if(ageNew>=10&&ageNew<=100){p.age=ageNew;p.aSet=true}
     const wtNew=+$('#pWt',body).value||0;
     if(wtNew>=30&&wtNew<=300)setWeight(wtNew);
+    else if(String($('#pWt',body).value||'').trim()!==''){toast(LANG==='en'?'Weight has to be between 30 and 300 kg':'الوزن لازم يكون بين 30 و 300 كجم');return}
     const gWt=parseFloat(String($('#pGoalWt',body).value||'').replace(',','.'));
     if(isFinite(gWt)&&gWt>=30&&gWt<=300)S.goalKg=gWt;
     const hNew=+$('#pH',body).value||0;
@@ -9758,14 +9773,52 @@ function init(){
   try{ prefetchChunks() }catch(e){}
   try{ if(SYNC.loadCfg()) SYNC.boot().then(ok=>{ if(ok) SYNC.pull() }) }catch(e){}
 }
+
+/* v157: the running session is written to storage as it happens, so a reload, a closed tab or the
+   language switch resumes it instead of throwing it away. */
+const RUN_KEY='fh_run';
+function runSnap(){
+  if(typeof R==='undefined'||!R||!R.ex||!R.ex.length)return null;
+  return {sid:R.sid,t0:R.t0,i:R.i,stage:R.stage||'work',env:(typeof curEnv==='function'?curEnv():''),
+    ex:R.ex.map(x=>({id:x.id,tg:x.tg,sets:(x.sets||[]).map(s=>({w:s.w,r:s.r,done:!!s.done})),skipped:!!x.skipped,skipOk:!!x.skipOk})),
+    raw:R.raw,pair:R.pair,dropped:R.dropped,ts:Date.now()};
+}
+function saveRun(){ try{const s=runSnap(); if(!s){localStorage.removeItem(RUN_KEY);return} localStorage.setItem(RUN_KEY,JSON.stringify(s))}catch(e){} }
+function clearRun(){ try{localStorage.removeItem(RUN_KEY)}catch(e){}
+function markLangSwitch(){ try{localStorage.setItem('fh_run_switch','1')}catch(e){} } }
+function mountResumed(v){
+  R={sid:v.sid,t0:v.t0||Date.now(),i:Math.min(v.i|0,v.ex.length-1),rest:{left:0,total:0,timer:null},
+     changed:false,keepAnswer:null,ex:v.ex,raw:v.raw,pair:v.pair,dropped:v.dropped,stage:v.stage||'work'};
+  mountRunner(v.sid);
+  if(R&&v.stage==='cool'){R.stage='work';startCool()}
+  else if(R&&v.stage!=='warm'){goWork()}
+  toast(LANG==='en'?'Session resumed':'رجعتك لنفس التمرين');
+}
+function askResume(v){
+  const en=LANG==='en';
+  const done=(v.ex||[]).reduce((a,x)=>a+((x.sets||[]).filter(s=>s.done).length),0);
+  const body=openSheet(en?'Session in progress':'فيه تمرين مفتوح',`
+    <div class="tiny mut" style="line-height:1.7">${en
+      ?('You started a session and it was not finished. '+done+' set'+(done===1?'':'s')+' logged so far. Pick it up where you left it?')
+      :('انت بدأت تمرين ولسه مخلصتوش. اتسجل فيه '+done+' مجموعة لحد دلوقتي. تحب تكمل من مكانك؟')}</div>
+    <button class="btn wide go" id="rsYes" style="height:50px;margin-top:14px">${en?'Resume':'كمّل'}</button>
+    <button class="btn ghost wide" id="rsNo" style="height:46px;margin-top:8px">${en?'Discard it':'امسحه'}</button>`);
+  $('#rsYes',body).onclick=()=>{closeSheet();mountResumed(v)};
+  $('#rsNo',body).onclick=()=>{closeSheet();clearRun()};
+}
 function resumeRunner(){
-  let raw=null;
-  try{raw=sessionStorage.getItem('resumeRun');sessionStorage.removeItem('resumeRun')}catch(e){}
+  let raw=null, fromSwitch=false;
+  try{raw=localStorage.getItem(RUN_KEY)}catch(e){}
+  if(!raw){ try{raw=sessionStorage.getItem('resumeRun');sessionStorage.removeItem('resumeRun');fromSwitch=!!raw}catch(e){} }
   if(!raw)return;
   let v=null; try{v=JSON.parse(raw)}catch(e){return}
-  if(!v||!v.ex||!v.ex.length||!DB.sessions[v.sid])return;
-  R={sid:v.sid,t0:v.t0||Date.now(),i:Math.min(v.i|0,v.ex.length-1),rest:{left:0,total:0,timer:null},changed:false,keepAnswer:null,ex:v.ex,raw:v.raw,pair:v.pair,dropped:v.dropped};
-  mountRunner(v.sid);
+  if(!v||!v.ex||!v.ex.length)return;
+  if(!DB.sessions[v.sid]&&!(v.ex||[]).every(x=>EX[x.id])){clearRun();return}
+  let sw=fromSwitch; try{if(localStorage.getItem('fh_run_switch')){sw=true;localStorage.removeItem('fh_run_switch')}}catch(e){}
+  if(sw){ try{localStorage.setItem(RUN_KEY,JSON.stringify(v))}catch(e){} mountResumed(v); return }
+  const age=Date.now()-(v.ts||0);
+  if(age>12*3600*1000){clearRun();return}
+  askResume(v);
 }
 /* language switch lives in the account menu now */
 document.addEventListener('click',e=>{
@@ -9931,17 +9984,20 @@ let fhVTries=0;
 
 /* v156: routines saved before this build carry one name in whichever language they were made in.
    Give them both, and fold the old duplicate wall stretch into the stretch row. */
+const DUP_MAP={'standing-wall-shoulder-opening-stretch':'st-wall-shoulder-opening',
+  'seated-wrist-extensor-stretch':'st-wrist-extensor','seated-wrist-flexor-stretch':'st-wrist-flexor'};
+function mapDup(id){return DUP_MAP[id]||id}
 function v156Migrate(){
   try{
     (S.custom||[]).forEach(r=>{
       if(!r||!r.id)return;
       if(!r.nameEn||!r.nameAr){const nm=musDayName(r.mus||[]); if(!r.nameEn)r.nameEn=nm.en||r.name||''; if(!r.nameAr)r.nameAr=nm.ar||r.name||''}
-      if(Array.isArray(r.ex))r.ex=r.ex.map(id=>id==='standing-wall-shoulder-opening-stretch'?'st-wall-shoulder-opening':id);
+      if(Array.isArray(r.ex))r.ex=r.ex.map(id=>mapDup(id));
     });
     (S.history||[]).forEach(rec=>{
       if(!rec)return;
-      if(Array.isArray(rec.ex))rec.ex.forEach(x=>{if(x&&x.id==='standing-wall-shoulder-opening-stretch')x.id='st-wall-shoulder-opening'});
-      if(rec.sid&&(S.sched&&S.sched.order&&S.sched.order[rec.sid]))S.sched.order[rec.sid]=S.sched.order[rec.sid].map(id=>id==='standing-wall-shoulder-opening-stretch'?'st-wall-shoulder-opening':id);
+      if(Array.isArray(rec.ex))rec.ex.forEach(x=>{if(x&&x.id)x.id=mapDup(x.id)});
+      if(rec.sid&&(S.sched&&S.sched.order&&S.sched.order[rec.sid]))S.sched.order[rec.sid]=S.sched.order[rec.sid].map(id=>mapDup(id));
     });
     try{registerCustom()}catch(e){}
     save();
