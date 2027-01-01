@@ -7704,7 +7704,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v215';
+const BUILD='fh-v216';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -9638,11 +9638,15 @@ function milestonesCard(){
   return `<div class="card anim" style="margin:10px 0">
     <div style="font-size:16px;font-weight:800">${en?'Your milestones':'مراحلك'}</div>
     <div class="tiny mut" style="margin-top:4px">${en?`From ${kg(S.profile.weight)} kg to ${kg(S.goalKg)} kg at ${(+S.rate||0.5)} kg a week.`:`من ${kg(S.profile.weight)} كجم لـ${kg(S.goalKg)} كجم بمعدل ${(+S.rate||0.5)} كجم في الأسبوع.`}</div>
+    <div class="tiny" style="margin-top:4px;line-height:1.55;color:var(--tint-coral-ink)">${en
+      ?'These dates are worked out from that rate, not measured. They move the moment your weight or your rate does.'
+      :'التواريخ دي محسوبة من المعدل ده، مش قراءات من الميزان. بتتغير أول ما وزنك أو معدلك يتغير.'}</div>
     <div style="margin-top:10px">${ms.map(m=>`<div class="row" style="gap:10px;padding:9px 0;border-top:1px solid var(--line);align-items:center;${m.current?'background:rgba(255,106,61,.10);border-radius:10px;padding-inline:8px;margin-inline:-8px;':''}">
       <span style="width:10px;height:10px;border-radius:50%;flex:0 0 auto;background:${m.done?'var(--coral)':(m.current?'var(--coral)':'var(--line-strong)')}"></span>
-      <span class="grow" style="font-size:14px;font-weight:${m.current?800:600};${m.done?'opacity:.6':''}">${kg(m.kg)} kg</span>
+      <span class="grow" style="font-size:14px;font-weight:${m.current?800:600};${m.done?'opacity:.6':''}">${kg(m.kg)} ${en?'kg':'كجم'}</span>
       <span class="tiny mut">${fmt(m.date)}</span>
       ${m.current?`<span class="tiny" style="font-size:10.5px;font-weight:800;color:var(--tint-coral-ink);border:1px solid rgba(255,106,61,.45);border-radius:999px;padding:1px 7px">${en?'now':'دلوقتي'}</span>`:''}
+      ${m.last?`<span class="tiny" style="font-size:10.5px;font-weight:800;color:var(--ink-2);border:1px solid var(--line-strong);border-radius:999px;padding:1px 7px">${en?'goal':'الهدف'}</span>`:''}
     </div>`).join('')}</div>
   </div>`;
 }
@@ -9671,10 +9675,10 @@ function nutritionCard(){
     <div class="tiny mut" style="margin-top:10px">${en?'Protein at 1.8 g per kg of bodyweight - the same rule as the Body screen. The rate is yours to change:':'البروتين 1.8 جرام لكل كيلو من وزنك - نفس قاعدة شاشة الجسم. المعدل انت اللي تحدده:'}</div>
     <div class="row" style="gap:8px;margin-top:8px">${[0.25,0.5,0.75].map(r=>`<button class="btn sm ${(+S.rate||0.5)===r?'go':'soft'} grow" data-rate="${r}">${r} kg/${en?'wk':'أسبوع'}</button>`).join('')}</div>
     ${(+S.goalKg>0)?(()=>{const g=+S.goalKg;const left=Math.max(0,(+S.profile.weight||0)-g);const wk=left/Math.max(0.1,n.rate);const dt=new Date(Date.now()+wk*7*864e5);const when=dt.toLocaleDateString(en?'en-GB':'ar-EG-u-nu-latn',{day:'numeric',month:'short',year:'numeric'});return `<div class="tiny" style="margin-top:12px;line-height:1.6;color:var(--tint-coral-ink)">${en?`Goal ${kg(g)} kg: ${kg(left)} kg to go, about ${Math.ceil(wk)} weeks at ${n.rate} kg a week, around ${when}.`:`هدفك ${kg(g)} كجم: فاضل ${kg(left)} كجم، حوالي ${Math.ceil(wk)} أسبوع بمعدل ${n.rate} كجم في الأسبوع، يعني حوالي ${when}.`}</div>`})():''}
-    <button class="btn sm soft" data-goalkg="1" style="margin-top:10px">${en?'Set goal weight':'حدد وزنك المستهدف'}${(+S.goalKg>0)?' · '+kg(S.goalKg)+' kg':''}</button>
+    <button class="btn sm soft" data-goalkg="1" style="margin-top:10px">${en?'Set goal weight':'حدد وزنك المستهدف'}${(+S.goalKg>0)?' · '+kg(S.goalKg)+(en?' kg':' كجم'):''}</button>
     <div class="tiny mut" style="margin-top:12px;line-height:1.6">${en
       ?(w4&&w8&&w12?`If you keep this up: about ${kg(w4.kg)} kg in 4 weeks, ${kg(w8.kg)} kg in 8 weeks, ${kg(w12.kg)} kg in 12 weeks. This assumes you eat the number above and train the days in your week - if either changes, the line changes.`:'') 
-      :`لو كملت كده: حوالي ${kg(w4.kg)} كجم بعد 4 أسابيع، ${kg(w8.kg)} كجم بعد 8 أسابيع، ${kg(w12.kg)} كجم بعد 12 أسبوع. ده بافتراض إنك بتاكل الرقم اللي فوق وبتتمرن على أيام أسبوعك - لو أي حاجة منهم اتغيرت، الخط بيتغير.`}</div>
+      :((w4&&w8&&w12)?`لو كملت كده: حوالي ${kg(w4.kg)} كجم بعد 4 أسابيع، ${kg(w8.kg)} كجم بعد 8 أسابيع، ${kg(w12.kg)} كجم بعد 12 أسبوع. ده بافتراض إنك بتاكل الرقم اللي فوق وبتتمرن على أيام أسبوعك - لو أي حاجة منهم اتغيرت، الخط بيتغير.`:'')}</div>
   </div>`;
 }
 function renderCoach(){
@@ -10284,20 +10288,12 @@ function parseInBody(raw,words){
   };
   const find=(re)=>lines.find(l=>re.test(l))||'';
   /* header */
-  /* v215: this read every date day-first and never asked whether the result was in the future, so a
-     sheet printed month-first stored a date months ahead ("8 Oct 2027" on a January sheet). Try day-first,
-     fall back to month-first when only that one is not in the future, and if both are ahead of today the
-     printout is not trusted for a date at all and today is used. */
   const dm=text.match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})/);
   if(dm){
-    const a=+dm[1],b=+dm[2],yy=+dm[3];
-    const endOfToday=(()=>{const t=new Date();t.setHours(23,59,59,999);return t})();
-    const mk=(dd,mm)=>{ if(!(dd>=1&&dd<=31&&mm>=1&&mm<=12&&yy>=2000&&yy<=2100))return null;
-      const d=new Date(yy,mm-1,dd); if(isNaN(d.getTime())||d.getMonth()!==mm-1)return null; return d; };
-    const d1=mk(a,b), d2=mk(b,a);
-    const pick=(d1&&d1<=endOfToday)?d1:((d2&&d2<=endOfToday)?d2:null);
-    const use=pick||new Date();
-    F.d=use.getFullYear()+'-'+String(use.getMonth()+1).padStart(2,'0')+'-'+String(use.getDate()).padStart(2,'0');
+    const dd=+dm[1],mm=+dm[2],yy=+dm[3];
+    if(dd>=1&&dd<=31&&mm>=1&&mm<=12&&yy>=2000&&yy<=2100){
+      F.d=yy+'-'+String(mm).padStart(2,'0')+'-'+String(dd).padStart(2,'0');
+    }
   }
   const hl=lines.find(l=>/height/i.test(l));
   if(hl){
@@ -10434,7 +10430,7 @@ function openScanReview(P,meta){
       ?'This is what I read off your '+(meta.source==='pdf'?'PDF':'photo')+'. Anything I could not read is empty for you to type. Nothing is saved until you press Save.'
       :'ده اللي قريته من '+(meta.source==='pdf'?'الملف':'الصورة')+'. أي حاجة مقدرتش أقراها فاضية وانت تكتبها. مفيش حاجة بتتحفظ غير لما تدوس حفظ.'}</div>
     <div class="tiny mut" style="margin-top:12px">${en?'Test date':'تاريخ الفحص'}</div>
-    <input class="inp" type="date" id="sc_d" value="${F.d||todayISO()}" max="${todayISO()}" style="height:44px;margin-top:5px;text-align:start;padding:0 12px">
+    <input class="inp" type="date" id="sc_d" value="${F.d||todayISO()}" style="height:44px;margin-top:5px;text-align:start;padding:0 12px">
     <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:2px">${NUM.map(x=>cell(x[0],x[1],x[2])).join('')}</div>
     ${(F.seg||F.segp)?`<div class="tiny mut" style="margin-top:16px;font-weight:800">${en?'Segmental lean':'العضل في الأطراف'}</div>
       ${segRow('la',en?'Left arm':'ذراع شمال')}${segRow('ra',en?'Right arm':'ذراع يمين')}${segRow('tr',en?'Trunk':'الجذع')}${segRow('ll',en?'Left leg':'رجل شمال')}${segRow('rl',en?'Right leg':'رجل يمين')}`:''}
