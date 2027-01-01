@@ -5947,7 +5947,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v231';
+const BUILD='fh-v232';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -8960,13 +8960,20 @@ function energyCalc(rd){
      outside the range shown right above it. One rule for both. */
   o.adjPct=goal==='lose'?0.80:(goal==='gain'?1.10:(goal==='keep'?1.00:null));
   o.target=(o.tdee!=null&&o.adjPct!=null)?Math.round(o.tdee*o.adjPct):null;
-  o.adj=(o.target!=null&&o.tdee!=null)?(o.target-o.tdee):null;
+  /* v232: the product before any floor. The card prints this as the multiplication, and prints the
+     lift beside it when a floor moved the answer, so the arithmetic on screen is the arithmetic
+     that happened. */
+  o.rawTarget=o.target;
   o.floored=false;
   if(o.target!=null&&goal==='lose'&&o.bmr&&o.target<o.bmr){o.floored=true;o.target=Math.round(o.bmr)}
   /* v180: the 1200 kcal safety floor lives with the owner of the number, so the Body screen and the
      coach show the same clamped value. A floor applied on one side only is how the two drifted. */
   o.floor1200=false;
   if(o.target!=null&&o.target<1200){o.floor1200=true;o.target=1200}
+  /* v232: delta and rate come from the FINAL target, after both floors. They used to be computed from
+     the pre-floor product, so a floored profile printed a delta that contradicted the target printed
+     right next to it - and in the 1200 case the sign was wrong, a "deficit" above maintenance. */
+  o.adj=(o.target!=null&&o.tdee!=null)?(o.target-o.tdee):null;
   o.weekly=o.adj!=null?Math.round(o.adj*7/7700*100)/100:null;
   if(o.target&&o.target>0){
     const pg=Math.round(1.8*wt), pk=pg*4;
@@ -9238,8 +9245,12 @@ function calcCardsHTML(c,en,goalWord){
      "2,830 - 500 = 2,264", which is not arithmetic. It now prints the rule that is actually applied,
      the band midpoint as a percentage, with the difference alongside it. */
   const pctTxt=c.adjPct!=null?String(Math.round(c.adjPct*100)/100):null;
+  const lifted=c.target!=null&&c.rawTarget!=null&&c.rawTarget!==c.target;
   const tgtLine=c.target!=null
-    ? (fmtN(c.tdee)+(c.goal==='keep'?' × 1.00 = ':' × '+pctTxt+' = ')+fmtN(c.target)+' kcal'
+    ? (fmtN(c.tdee)+(c.goal==='keep'?' × 1.00 = ':' × '+pctTxt+' = ')
+      +(lifted
+         ? fmtN(c.rawTarget)+' kcal'+(en?' → lifted to ':' → اترفع لـ')+fmtN(c.target)+' kcal'
+         : fmtN(c.target)+' kcal')
       +(c.adj!=null?'  ('+(c.adj>0?'+':'')+fmtN(Math.round(c.adj))+' kcal)':''))
     : (en?'needs your total burn and a goal':'محتاج إجمالي حرقك وهدف');
   return `<div class="card anim d1" style="margin-top:12px" id="calcCard">
