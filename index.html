@@ -28,7 +28,7 @@
 .fe-in{max-width:520px;margin:0 auto}
 .fe-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
 .fe-brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:14.5px}
-.fe-dot{width:30px;height:30px;border-radius:10px;background:linear-gradient(140deg,var(--coral),var(--coral-deep));display:grid;place-items:center;color:#04211D;font-weight:900;font-size:11.5px}
+.fe-dot{width:30px;height:30px;border-radius:10px;background:linear-gradient(140deg,var(--coral),var(--coral-deep));display:grid;place-items:center;overflow:hidden;color:#04211D;font-weight:900;font-size:11.5px}
 .fe-pill{border:1px solid var(--line2);background:var(--raised);color:var(--tx);border-radius:999px;padding:8px 15px;font-size:12.5px;font-weight:800;font-family:inherit}
 .fe h1{font-size:30px;line-height:1.15;font-weight:800;margin:0 0 8px}
 .fe-sub{font-size:13.5px;color:var(--tx2);line-height:1.55;margin-bottom:6px}
@@ -6808,7 +6808,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v174';
+const BUILD='fh-v175';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -7582,7 +7582,7 @@ function showOnboarding(){
     const faq=(q1,q2,a1,a2)=>`<details><summary>${l?q1:q2}<span class="pm"></span></summary><div class="a">${l?a1:a2}</div></details>`;
     el.innerHTML=`<div class="fe-in">
       <div class="fe-top">
-        <div class="fe-brand"><span class="fe-dot">FH</span><span>${l?'fitness habit':'فيتنس هابيت'}</span></div>
+        <div class="fe-brand"><span class="fe-dot"><img src="icon-180.png" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block"></span><span>${l?'fitness habit':'فيتنس هابيت'}</span></div>
         <div style="display:flex;align-items:center;gap:8px">
           <button class="fe-pill" id="feLang">${l?'AR':'EN'}</button>
           <button class="fe-pill" id="feClose" aria-label="${l?'Close':'اقفل'}" style="width:38px;padding:0;font-size:17px;line-height:1">✕</button>
