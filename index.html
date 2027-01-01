@@ -7054,7 +7054,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v185';
+const BUILD='fh-v186';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -7824,7 +7824,9 @@ function feConfirm(cb){
 }
 function showOnboarding(){
   const old=document.getElementById('onb'); if(old)old.remove();
-  const st={name:'',age:'',height:'',weight:'',goal:null,env:(S.env||'gym'),per:4};
+  /* v186: sex is part of the profile the calorie maths depends on. Nothing is pre-selected, so the
+     choice is deliberate; if he skips it the app says out loud that it assumes male. */
+  const st={name:'',age:'',height:'',weight:'',goal:null,env:(S.env||'gym'),per:4,sex:null};
   const el=document.createElement('div'); el.id='onb'; el.className='fe';
   document.body.appendChild(el);
   const L=()=>LANG==='en';
@@ -7863,12 +7865,18 @@ function showOnboarding(){
       <div class="fe-lab">${l?'About you':'عنك'}</div>
       <div class="fe-about">
         <input class="fe-inp" id="feName" placeholder="${l?'Name (optional)':'الاسم (اختياري)'}" value="${esc(st.name)}">
+        <div class="fe-seg" style="margin-top:8px" id="feSex">
+          <button data-sex="male" class="${st.sex==='male'?'on':''}">${l?'Male':'راجل'}</button>
+          <button data-sex="female" class="${st.sex==='female'?'on':''}">${l?'Female':'ست'}</button>
+        </div>
         <div class="row" style="gap:8px;margin-top:8px">
           <input class="fe-inp" id="feAge" inputmode="numeric" placeholder="${l?'Age':'السن'}" value="${st.age}">
           <input class="fe-inp" id="feH" inputmode="numeric" placeholder="${l?'Height cm':'الطول سم'}" value="${st.height}">
           <input class="fe-inp" id="feW" inputmode="decimal" placeholder="${l?'Weight kg':'الوزن كجم'}" value="${st.weight}">
         </div>
-        <div class="fe-ss" style="margin-top:9px;color:var(--mu);font-size:11.5px;line-height:1.5">${l?'Optional. With height and weight the app tracks BMI and your weight trend.':'اختياري. بالطول والوزن التطبيق يتابع الـBMI وتغيّر وزنك.'}</div>
+        <div class="fe-ss" style="margin-top:9px;color:var(--mu);font-size:11.5px;line-height:1.5">${l
+          ?'Optional, but these set the numbers: age, height and weight drive your resting burn (Mifflin-St Jeor), your calorie target, your macros and your BMI, and sex sets the male / female part of that equation. Skip it and the app assumes male.'
+          :'اختياري، بس هو اللي بيحدد الأرقام: السن والطول والوزن بيدخلوا في حرق الراحة (ميفلين-سانت جور) وفي السعرات والماكروز والـBMI، والنوع هو اللي بيحدد جزء الراجل / الست في المعادلة. لو سيبتها فاضي التطبيق بيفترض إنك راجل.'}</div>
       </div>
 
       <button class="fe-cta" id="feGo">${l?'Generate your plan':'ابنِ خطتك'}</button>
@@ -7877,7 +7885,7 @@ function showOnboarding(){
       <div class="fe-sec">
         <h2>${l?'How it works':'بيشتغل إزاي'}</h2>
         <div class="fe-p">${l?'<b>Your goal sets the shape of the week.</b> Build muscle runs push / pull / legs. Lose weight runs full-body days plus cardio. Keep weight runs upper / lower.':'<b>هدفك بيحدد شكل الأسبوع.</b> زيادة العضل = دفع / سحب / أرجل. خسارة الوزن = جسم كامل + كارديو. تثبيت الوزن = علوي / سفلي.'}</div>
-        <div class="fe-p">${l?'<b>Your days set how many sessions.</b> Pick 3 to 6. They start today and the rest of the week is rest.':'<b>أيامك بتحدد عدد الحصص.</b> اختار من ٣ لـ ٦. بيبدأوا من النهاردة والباقي راحة.'}</div>
+        <div class="fe-p">${l?'<b>Your days set how many sessions.</b> Pick 1 to 6. One day is a full-body session, two are upper and lower, and the rest of the week is rest.':'<b>أيامك بتحدد عدد الحصص.</b> اختار من ١ لـ ٦. يوم واحد جسم كامل، ويومين علوي وسفلي، والباقي راحة.'}</div>
         <div class="fe-p">${l?'<b>Your equipment sets the exercises.</b> Full gym, bands at home, or bodyweight outdoors. Every movement it picks comes from your own library.':'<b>أدواتك بتحدد التمارين.</b> جيم كامل، استيك في البيت، أو وزن الجسم برة. كل حركة بتتاخد من مكتبتك انت.'}</div>
         <div class="fe-p">${l?'<b>Nothing is locked.</b> Swap a movement, reorder a day, or generate a new plan. It asks before it replaces the week you have.':'<b>مفيش حاجة مقفولة.</b> بدّل حركة، رتّب يوم، أو ابنِ خطة جديدة. بيسألك قبل ما يغيّر أسبوعك.'}</div>
       </div>
@@ -7905,9 +7913,12 @@ function showOnboarding(){
     $$('[data-goal]',el).forEach(b=>b.onclick=()=>{st.goal=b.dataset.goal;draw()});
     $$('[data-env]',el).forEach(b=>b.onclick=()=>{st.env=b.dataset.env;draw()});
     $$('[data-per]',el).forEach(b=>b.onclick=()=>{st.per=+b.dataset.per;draw()});
+    $$('#feSex [data-sex]',el).forEach(b=>b.onclick=()=>{st.sex=b.dataset.sex;draw()});
     ['feName','feAge','feH','feW'].forEach(id=>{const n=$('#'+id,el); if(!n)return; n.oninput=()=>{
       st.name=$('#feName',el).value; st.age=$('#feAge',el).value; st.height=$('#feH',el).value; st.weight=$('#feW',el).value;};});
-    $('#feSkip',el).onclick=()=>{el.remove();try{go('workout')}catch(e){}};
+    $('#feSkip',el).onclick=()=>{el.remove();
+      if(!S.profile.sex)toast(LANG==='en'?'Skipped. The calorie numbers assume male until you set it in Account.':'تخطيت. أرقام السعرات بتفترض إنك راجل لحد ما تحددها في الحساب.');
+      try{go('workout')}catch(e){}};
     const fc=$('#feClose',el); if(fc)fc.onclick=()=>{el.remove();try{go('workout')}catch(e){}};
     $('#feGo',el).onclick=async()=>{
       const l2=L();
@@ -7921,6 +7932,8 @@ function showOnboarding(){
         if(+st.height>0){S.profile.height=+st.height;S.profile.hSet=true}
         if(+st.weight>0){S.profile.weight=+st.weight;S.profile.wSet=true;S.weights=S.weights||[];S.weights.push({d:todayKey(),kg:+st.weight})}
         S.profile.goal=goalAr(st.goal); S.profile.gSet=true;
+        /* v186: only a chosen sex is written; nothing chosen leaves the profile untouched */
+        if(st.sex==='male'||st.sex==='female')S.profile.sex=st.sex;
         try{setEnv(st.env)}catch(e){}
         let aiOk=0,built=false;
         try{
@@ -9809,8 +9822,11 @@ function energyCalc(rd){
   }:null;
   const goal=p.gSet?goalKey(p.goal):null;
   o.goal=goal;
-  o.adj=goal==='lose'?-500:(goal==='gain'?300:(goal==='keep'?0:null));
-  o.target=(o.tdee!=null&&o.adj!=null)?Math.round(o.tdee+o.adj):null;
+  /* v186: the target is the midpoint of the band the card prints, so the number can never sit
+     outside the range shown right above it. One rule for both. */
+  o.adjPct=goal==='lose'?0.80:(goal==='gain'?1.10:(goal==='keep'?1.00:null));
+  o.target=(o.tdee!=null&&o.adjPct!=null)?Math.round(o.tdee*o.adjPct):null;
+  o.adj=(o.target!=null&&o.tdee!=null)?(o.target-o.tdee):null;
   o.floored=false;
   if(o.target!=null&&goal==='lose'&&o.bmr&&o.target<o.bmr){o.floored=true;o.target=Math.round(o.bmr)}
   /* v180: the 1200 kcal safety floor lives with the owner of the number, so the Body screen and the
@@ -9821,7 +9837,9 @@ function energyCalc(rd){
   if(o.target&&o.target>0){
     const pg=Math.round(1.8*wt), pk=pg*4;
     const fk=Math.round(o.target*0.25), fg=Math.round(fk/9);
-    const ck=Math.max(0,o.target-pk-fk), cg=Math.round(ck/4);
+    /* v186: carbs come off the printed grams, not off the fat kcal, so protein + fat + carbs
+       add up to the target the card shows */
+    const ck=Math.max(0,o.target-pk-fg*9), cg=Math.round(ck/4);
     o.perKg=1.8;
     o.prot={g:pg,k:pk,pct:Math.round(pk/o.target*100)};
     o.fat={g:fg,k:fk,pct:Math.round(fk/o.target*100)};
@@ -9988,6 +10006,13 @@ function calcCardsHTML(c,en,goalWord){
     : c.wSrc.kind==='weigh'
       ? (en?'from your weigh-in on ':'من وزنك بتاريخ ')+readingDate(c.wSrc.d)
       : (en?'from the weight in your profile':'من الوزن اللي في البروفايل');
+  const floorLine=c.floor1200
+    ? `<div class="tiny" style="margin-top:8px;color:var(--butter);line-height:1.5">${en
+        ?'Your target is held at 1200 kcal, the floor this app uses, so it sits above the band printed above it.'
+        :'هدفك مثبت على ١٢٠٠ سعرة، وهو أقل رقم التطبيق بيقبل ينزل تحته، فبيطلع فوق النطاق اللي فوقه.'}</div>`
+    :(c.floored?`<div class="tiny" style="margin-top:8px;color:var(--butter);line-height:1.5">${en
+        ?'Your target is held at your resting burn, so it sits above the cutting band: eating under that is not a cut.'
+        :'هدفك مثبت عند حرق الراحة، فبيطلع فوق نطاق التنشيف: الأكل تحت كده مش تنشيف.'}</div>`:'');
   const staleLine=c.stale
     ? `<div class="tiny" style="margin-top:8px;color:var(--butter);line-height:1.5">${en
         ?'That weight is '+c.wSrc.days+' days old. Weigh in and this number moves.'
@@ -10036,7 +10061,7 @@ function calcCardsHTML(c,en,goalWord){
     </div>`:''}
     ${workRow(en?'Weight used':'الوزن المستخدم', (c.wt>0?kg(c.wt)+U('kg'):'—'), (c.wt>0?(srcTxt+' · '+kg(c.wt)+U('kg')):srcTxt),
       c.wSrc.kind==='scan'?'latest stored scan':(c.wSrc.kind==='weigh'?'latest weigh-in':'profile weight'))}
-    ${c.stale?staleLine:''}${newer}
+    ${floorLine}${c.stale?staleLine:''}${newer}
     ${workRow(en?'Resting burn · Mifflin-St Jeor':'حرق الراحة · ميفلين-سانت جور',
       c.bmrM!=null?fmtN(c.bmrM)+' kcal':'—', bmrLine,
       'Mifflin-St Jeor 1990, Am J Clin Nutr 51:241')}
