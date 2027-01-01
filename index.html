@@ -6131,7 +6131,9 @@ function drawRunner(){
   try{
     if(R&&R.ex)R.ex.forEach(x=>{
       const e=EX[x.id]||{};
-      if(String(e.eq||'')==='bodyweight'&&!isBandEx(e)){x.sets.forEach(s=>{if(Number(s.w||0)!==0)s.w=0});x.tg=x.tg||{};if(!x.tg.reps)x.tg.reps=x.tg.reps||''}
+      /* v187: a weight he typed on a bodyweight movement is added load (weighted push-ups, dips),
+         so it is kept. Only a weight carried over from another movement is cleared. */
+      if(String(e.eq||'')==='bodyweight'&&!isBandEx(e)){x.sets.forEach(s=>{if(Number(s.w||0)!==0&&!s.wTyped)s.w=0});x.tg=x.tg||{};if(!x.tg.reps)x.tg.reps=x.tg.reps||''}
     });
   }catch(e){}
 
@@ -6224,14 +6226,14 @@ function drawRunner(){
       ? `<div class="row" style="gap:8px;margin-top:8px"><button class="btn soft" id="rFinishEarly" style="flex:0 0 auto">${IC.check}<span>${LANG==='en'?'Finish':'خلصت'}</span></button>
          <button class="btn go grow" id="rNextEx"><span>${LANG==='en'?'Next exercise':'التمرين اللي بعده'}</span>${IC.back.replace('<svg','<svg style="transform:scaleX('+(LANG==='en'?'-1':'1')+')"')}</button></div>`
       : `<button class="btn wide go" id="rFinish" style="margin-top:8px">${IC.check}<span>${LANG==='en'?'Done - cool-down':'خلصت التمارين · تهدئة'}</span></button>`}`;
-  $$('[data-w]',body).forEach(inp=>{inp.oninput=()=>{const k=+inp.dataset.w;cur.sets[k].w=inp.value;
+  $$('[data-w]',body).forEach(inp=>{inp.oninput=()=>{const k=+inp.dataset.w;cur.sets[k].w=inp.value;cur.sets[k].wTyped=1;
     if(k===0){cur.sets.forEach((s,j)=>{if(j>0&&(s.w===''||s.w==null))s.w=inp.value})}};inp.onfocus=()=>inp.select()});
   const bump=(k,field,dir)=>{
     const st=cur.sets[k]; if(!st)return;
     const box=body.querySelector('[data-'+(field==='w'?'w':'r')+'="'+k+'"]');
     const curN=field==='w'?(Number(String(st.w).replace(',','.'))||0):(parseInt(String(st.r).replace(/[^\d]/g,''),10)||0);
     const nx=Math.max(0,curN+dir);
-    if(field==='w'){st.w=nx;if(box)box.value=isBandEx(e)?String(nx):kg(nx)} else {st.r=String(nx);if(box)box.value=String(nx)}
+    if(field==='w'){st.w=nx;st.wTyped=1;if(box)box.value=isBandEx(e)?String(nx):kg(nx)} else {st.r=String(nx);if(box)box.value=String(nx)}
     haptic(5);
   };
   $$('[data-wm]',body).forEach(b=>b.onclick=()=>bump(+b.dataset.wm,'w',-1));
@@ -6560,7 +6562,9 @@ function finishSession(){
   const _base=R.orig||((DB.sessions[R.sid]&&DB.sessions[R.sid].ex)?DB.sessions[R.sid].ex.map(e=>e.id):[]);
   const _lineupChanged=_base.length?(_base.join('|')!==rawOrder().join('|')):!!R.changed;
   if(_lineupChanged&&!R.keepAnswer){askKeepSession();return}
-  const vol=R.ex.reduce((a,x)=>a+((isBandEx(EX[x.id])||String(((EX[x.id]||{}).eq)||'')==='bodyweight')?0:x.sets.filter(s=>s.done).reduce((b,s)=>b+Number(s.w||0)*Number(s.r||0),0)),0);
+  /* v187: volume is weight x reps for every logged set that carries a weight, whatever the equipment.
+     A bodyweight set with no load adds zero on its own, and a weighted push-up now counts. */
+  const vol=R.ex.reduce((a,x)=>a+x.sets.filter(s=>s.done).reduce((b,s)=>b+Number(s.w||0)*Number(s.r||0),0),0);
   const dur=Math.round((Date.now()-R.t0)/1000);
   const warmSecs=R.warm?Math.max(0,(R.warm.done||0)+((R.warm.total||0)-(R.warm.left||0))):0;
   const coolSecs=R.cool?Math.max(0,(R.cool.done||0)+((R.cool.total||0)-(R.cool.left||0))):0;
@@ -7054,7 +7058,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v186';
+const BUILD='fh-v187';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
