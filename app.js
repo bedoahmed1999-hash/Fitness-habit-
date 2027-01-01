@@ -1889,12 +1889,12 @@ function fixSessionTitles(){
     if(!o)return;
     const en=o.en||o.nameEn||'', ar=o.ar||o.nameAr||'';
     if(!bad(en))return;
-    const m=(typeof musDayName==='function')?musDayName(o.mus||o.muscles||[]):null;
-    let next='';
-    if(m&&m.en&&!bad(m.en))next=m.en;
-    else if(typeof trText==='function'){ const t=trText(ar)||''; if(t&&!bad(t))next=t }
-    if(!next)next='Workout';
-    if(o.en!==undefined)o.en=next; else o.nameEn=next;
+    /* v226: clear the field, do not bake a title into it. dayTitle() already falls back to the muscles
+       for display, and writing that title back made the Workout card's subtitle filter itself away -
+       it de-duplicates the muscle line against the session name, so "Full Body · Chest · Lats..." lost
+       every muscle once the name became "Chest · Lats...". An empty English field keeps the fallback
+       for the title and leaves the subtitle alone. */
+    if(o.en!==undefined)o.en=''; else o.nameEn='';
     n++;
   };
   try{ Object.keys(DB.sessions||{}).forEach(k=>fix(DB.sessions[k])) }catch(e){}
@@ -2780,7 +2780,7 @@ function renderWorkout(){
        <div class="grow">
          <div class="lab">${sid?(LANG==='en'?"Today's workout":'تمرين النهاردة'):(LANG==='en'?'Next workout':'التمرين الجاي')}${!sid&&ns.days?(ns.days===1?(LANG==='en'?' · tomorrow':' · بكرة'):(LANG==='en'?' · in '+L(ns.days)+' days':' · بعد '+L(ns.days)+' أيام')):''}</div>
          <div class="ttl">${dayTitle(s)}</div>
-         <div class="mut tiny">${(()=>{const ttl=String(nm(s));const names=s.mus.map(m=>LANG==="en"?mus(m):mAr(m));const rest=names.filter(n=>ttl.indexOf(n)<0);const lab=LANG==="en"?SPLIT(S.sched.split).en:SPLIT(S.sched.split).ar;return rest.length?lab+" · "+rest.join(" · "):lab})()}</div>
+         <div class="mut tiny">${(()=>{const names=s.mus.map(m=>LANG==="en"?mus(m):mAr(m));const lab=LANG==="en"?SPLIT(S.sched.split).en:SPLIT(S.sched.split).ar;return names.length?lab+" · "+names.join(" · "):lab})()}</div>
          <div style="margin-top:8px"><span class="pill" style="background:rgba(255,106,61,.14);color:var(--tint-coral-ink)">${envName(envOf(new Date().getDay()))}</span></div>
        </div>
        <button class="iconbtn" id="planBtn">${IC.list}</button>
@@ -5869,7 +5869,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v225';
+const BUILD='fh-v226';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
