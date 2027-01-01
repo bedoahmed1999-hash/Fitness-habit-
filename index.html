@@ -8,7 +8,8 @@
   try { pref = localStorage.getItem(KEY) || 'system'; } catch (e) {}
   /* v192: the device's dark mode no longer decides the app surface, so a light-theme fix is not
      invisible on his phone. v197: the stored preference is honoured when it is an explicit Dark. */
-  var theme = (pref === 'dark') ? 'dark' : 'light';
+  var hh = new Date().getHours();
+  var theme = (pref === 'dark' || (pref === 'auto' && (hh >= 19 || hh < 6))) ? 'dark' : 'light';
   root.setAttribute('data-theme', theme);
   root.style.colorScheme = theme;
   var mt = document.querySelector('meta[name="theme-color"]');
@@ -2762,12 +2763,27 @@ const dayLong=d=>LANG==='en'?DAYS_EN[d.getDay()]:DAYS[d.getDay()];
 const dayShort=d=>LANG==='en'?DAYS_SHORT_EN[d.getDay()]:DAYS_SHORT[d.getDay()];
 /* v163: System / Light / Dark. Key fh-theme, per device, never synced, never cleared by a data reset. */
 function fhThemePref(){ try{ return localStorage.getItem('fh-theme')||'system' }catch(e){ return 'system' } }
+function fhNightNow(h){ const x=(h==null)?new Date().getHours():h; return x>=19||x<6 }
+let FHTIMER=null;
+function fhScheduleTheme(){
+  try{ if(FHTIMER)clearTimeout(FHTIMER) }catch(e){}
+  if(fhThemePref()!=='auto')return;
+  const now=new Date(); const next=new Date(now);
+  const h=now.getHours();
+  if(h<6){ next.setHours(6,0,5,0) }
+  else if(h<19){ next.setHours(19,0,5,0) }
+  else { next.setDate(next.getDate()+1); next.setHours(6,0,5,0) }
+  const ms=Math.max(1000,next-now);
+  try{ FHTIMER=setTimeout(()=>{ fhApplyTheme(); fhScheduleTheme(); try{renderTabs()}catch(e){} }, ms) }catch(e){}
+}
 function fhApplyTheme(){
   const pref=fhThemePref();
   /* v197: the device preference is still not consulted (v192: it broke the light surface), but an
      explicit Dark on the Account page has to reach the screen on the tap, not on the next boot.
      Before this, picking Dark stored the setting and moved the segment while the page stayed light. */
-  const theme=(pref==='dark')?'dark':'light';
+  /* v208: Auto follows the clock - light through the day, dark from 19:00 to 06:00 - and the app
+     re-evaluates at the boundary instead of only on boot, so a phone left open flips by itself. */
+  const theme=(pref==='dark'||(pref==='auto'&&fhNightNow()))?'dark':'light';
   const root=document.documentElement;
   const changed=root.getAttribute('data-theme')!==theme;
   root.setAttribute('data-theme',theme);
@@ -2775,6 +2791,7 @@ function fhApplyTheme(){
   const meta=document.querySelector('meta[name="theme-color"]');
   if(meta)meta.setAttribute('content',theme==='dark'?'#16110E':'#FF6A3D');
   if(changed){ try{ document.dispatchEvent(new CustomEvent('themechange',{detail:{theme}})) }catch(e){} }
+  fhScheduleTheme();
   return theme;
 }
 function fhSyncAppearanceControl(){
@@ -2784,8 +2801,7 @@ function fhSyncAppearanceControl(){
   try{ const wrap=box.closest('.card')||box.parentElement; if(wrap)wrap.style.display='' }catch(e){}
   const pref=fhThemePref();
   /* a stored 'system' from before this build resolves to light, so Light is the one shown as chosen */
-  box.querySelectorAll('[data-theme-opt]').forEach(b=>b.classList.toggle('on',
-    b.dataset.themeOpt==='dark'?(pref==='dark'):(pref!=='dark')));
+  box.querySelectorAll('[data-theme-opt]').forEach(b=>b.classList.toggle('on',b.dataset.themeOpt===pref));
 }
 function fhSetThemePref(pref){
   try{ localStorage.setItem('fh-theme',pref) }catch(e){}
@@ -5365,11 +5381,11 @@ function renderAccount(){
      <div class="row" style="justify-content:space-between;gap:10px;align-items:center">
        <div style="font-size:15px;font-weight:800">${LANG==='en'?'Appearance':'المظهر'}</div>
        <div class="seg2" id="themeSeg">
-         ${[['light',LANG==='en'?'Light':'فاتح'],['dark',LANG==='en'?'Dark':'غامق']].map(([k,lab])=>
-           `<button class="${(k==='dark'?fhThemePref()==='dark':fhThemePref()!=='dark')?'on':''}" data-theme-opt="${k}">${lab}</button>`).join('')}
+         ${[['auto',LANG==='en'?'Auto':'تلقائي'],['light',LANG==='en'?'Light':'فاتح'],['dark',LANG==='en'?'Dark':'غامق']].map(([k,lab])=>
+           `<button class="${(fhThemePref()===k)?'on':''}" data-theme-opt="${k}">${lab}</button>`).join('')}
        </div>
      </div>
-     <div class="tiny mut" style="margin-top:6px">${LANG==='en'?'Light is the app as it is designed. Dark is here if you want it.':'فاتح هو شكل التطبيق الأساسي. غامق موجود لو عايزه.'}</div>
+     <div class="tiny mut" style="margin-top:6px">${LANG==='en'?'Auto goes light in the day and dark from 7 pm to 6 am. Light and Dark pin it.':'تلقائي بيمشي فاتح في النهار وغامق من ٧ مساءً لـ ٦ الصبح. فاتح وغامق بيثبتوه.'}</div>
    </div>
 `;
   try{
@@ -7661,7 +7677,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v207';
+const BUILD='fh-v208';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
