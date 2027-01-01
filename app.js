@@ -4832,6 +4832,19 @@ function cueFor(id){
 function planOrder(sid){return sessionRaw(sid).slice()}
 function savePlanOrder(sid,arr){
   if(!needLevel(2))return;S.sched.order=S.sched.order||{};S.sched.order[sid]=arr;save()}
+/* v228: the routine editor shows the movements for the place he is in, so its list is the mapped one.
+   Writing that list back stored band and bodyweight versions as the routine's own movements, and the
+   next read mapped them a second time. Anything that edits the displayed list goes through here first. */
+function rawFromMapped(sid,mapped){
+  try{
+    const raw=sessionRaw(sid);
+    const pairs=envMapPairs(raw);
+    const byId={};
+    pairs.forEach(p=>{ if(p&&p.id&&byId[p.id]===undefined)byId[p.id]=p.raw||p.id });
+    raw.forEach(id=>{ if(byId[id]===undefined)byId[id]=id });
+    return (mapped||[]).map(id=>byId[id]!==undefined?byId[id]:id);
+  }catch(e){ return (mapped||[]).slice() }
+}
 function openPlanRow(sid,id,after){
   const arr=planOrder(sid), i=arr.indexOf(id), e=EX[id];
   if(i<0||!e)return;
@@ -4928,7 +4941,7 @@ function drawRunner(){
       const e=EX[x.id]||{};
       /* v187: a weight he typed on a bodyweight movement is added load (weighted push-ups, dips),
          so it is kept. Only a weight carried over from another movement is cleared. */
-      if(String(e.eq||'')==='bodyweight'&&!isBandEx(e)){x.sets.forEach(s=>{if(Number(s.w||0)!==0&&!s.wTyped)s.w=0});x.tg=x.tg||{};if(!x.tg.reps)x.tg.reps=x.tg.reps||''}
+      if(String(e.eq||'')==='bodyweight'&&!isBandEx(e)){x.sets.forEach(s=>{if(Number(s.w||0)!==0&&!s.wTyped){s.w=0;s.wCarried=0}});x.tg=x.tg||{};if(!x.tg.reps)x.tg.reps=x.tg.reps||''}
     });
   }catch(e){}
 
@@ -5024,14 +5037,14 @@ function drawRunner(){
       ? `<div class="row" style="gap:8px;margin-top:8px"><button class="btn soft" id="rFinishEarly" style="flex:0 0 auto">${IC.check}<span>${LANG==='en'?'Finish':'خلصت'}</span></button>
          <button class="btn go grow" id="rNextEx"><span>${LANG==='en'?'Next exercise':'التمرين اللي بعده'}</span>${IC.back.replace('<svg','<svg style="transform:scaleX('+(LANG==='en'?'-1':'1')+')"')}</button></div>`
       : `<button class="btn wide go" id="rFinish" style="margin-top:8px">${IC.check}<span>${LANG==='en'?'Done - cool-down':'خلصت التمارين · تهدئة'}</span></button>`}`;
-  $$('[data-w]',body).forEach(inp=>{inp.oninput=()=>{const k=+inp.dataset.w;cur.sets[k].w=inp.value;cur.sets[k].wTyped=1;
+  $$('[data-w]',body).forEach(inp=>{inp.oninput=()=>{const k=+inp.dataset.w;cur.sets[k].w=inp.value;cur.sets[k].wTyped=1;delete cur.sets[k].wCarried;
     if(k===0){cur.sets.forEach((s,j)=>{if(j>0&&(s.w===''||s.w==null))s.w=inp.value})}};inp.onfocus=()=>inp.select()});
   const bump=(k,field,dir)=>{
     const st=cur.sets[k]; if(!st)return;
     const box=body.querySelector('[data-'+(field==='w'?'w':'r')+'="'+k+'"]');
     const curN=field==='w'?(Number(String(st.w).replace(',','.'))||0):(parseInt(String(st.r).replace(/[^\d]/g,''),10)||0);
     const nx=Math.max(0,curN+dir);
-    if(field==='w'){st.w=nx;st.wTyped=1;if(box)box.value=isBandEx(e)?String(nx):kg(nx)} else {st.r=String(nx);if(box)box.value=String(nx)}
+    if(field==='w'){st.w=nx;st.wTyped=1;delete st.wCarried;if(box)box.value=isBandEx(e)?String(nx):kg(nx)} else {st.r=String(nx);if(box)box.value=String(nx)}
     haptic(5);
   };
   $$('[data-wm]',body).forEach(b=>b.onclick=()=>bump(+b.dataset.wm,'w',-1));
@@ -5093,7 +5106,11 @@ function toggleSet(k){
     const rv=rRaw===''?0:Number(String(rRaw).replace(',','.'));
     if(!isFinite(wv)||wv<0||wv>600){ toast(LANG==='en'?'Weight has to be a number between 0 and 600':'الوزن لازم يكون رقم بين 0 و 600'); drawRunner(); return }
     if(!isFinite(rv)||rv<1||rv>200||Math.round(rv)!==rv){ toast(LANG==='en'?'Reps have to be a whole number between 1 and 200':'العدات لازم تكون رقم صحيح بين 1 و 200'); drawRunner(); return }
+    /* v228: a weight he confirmed on this set is his, unless it is only the value carried in from the
+       set above it. Before this, a set completed without touching the field was treated as untyped and
+       the bodyweight sweep could wipe it. */
     s.w=wv; s.r=String(rv);
+    if(wv>0 && !s.wCarried) s.wTyped=1;
   }
   const wasDone=s.done;
   s.done=!s.done;
@@ -5101,7 +5118,7 @@ function toggleSet(k){
   if(s.done&&!wasDone){
     const wv=Number(String(s.w==null?'':s.w).replace(',','.'))||0;
     if(wv>0){ for(let j=k+1;j<cur.sets.length;j++){ const t2=cur.sets[j];
-      if(!t2.done && (!String(t2.w==null?'':t2.w).trim() || Number(String(t2.w).replace(',','.'))===0 || Number(String(t2.w).replace(',','.'))!==wv)) t2.w=wv; } }
+      if(!t2.done && (!String(t2.w==null?'':t2.w).trim() || Number(String(t2.w).replace(',','.'))===0 || Number(String(t2.w).replace(',','.'))!==wv)){ t2.w=wv; t2.wCarried=1; } } }
   }
   if(!s.done){stopRest();haptic(6);drawRunner();return}
   if(s.done){
@@ -5431,8 +5448,9 @@ function finishSession(){
   if(R.sid&&R.sid.indexOf('p:')===0)advanceProg();
   S.sched.order=S.sched.order||{};
   if(R.keepAnswer==='once'){
-    const base=(DB.sessions[R.sid]?DB.sessions[R.sid].ex.map(e=>e.id):[]);
-    S.sched.order[R.sid]=R.orig||base;
+    /* v228: "this session only" must not touch the routine at all. R.orig holds the place-mapped ids,
+       so writing it made a one-off change permanent. */
+    S.sched.order[R.sid]=sessionRaw(R.sid);
   } else {
     /* v144: the plan keeps the session's own movements. Storing the place-mapped ids turned a band
        session into the permanent list for that routine on every day, whatever the place chip said. */
@@ -5707,7 +5725,7 @@ function openSchedule(){
       $('#rNo',sh).onclick=closeSheet;
       $('#rYes',sh).onclick=()=>{
         const o=orderOf(sid).filter(y=>y!==id);
-        S.sched.order[sid]=o;save();closeSheet();draw();renderTab(curTab);
+        savePlanOrder(sid,rawFromMapped(sid,o));closeSheet();draw();renderTab(curTab);
       };
     });
     $$('[data-add]',b).forEach(x=>x.onclick=()=>openAddExercise(x.dataset.add,draw));
@@ -5717,7 +5735,7 @@ function openSchedule(){
     const o=orderOf(sid);const j=i+dir;
     if(j<0||j>=o.length)return;
     const t=o[i];o[i]=o[j];o[j]=t;
-    S.sched.order[sid]=o;save();draw();renderTab(curTab);haptic(8);
+    savePlanOrder(sid,rawFromMapped(sid,o));draw();renderTab(curTab);haptic(8);
   }
   openScreen(el);
   draw();
@@ -5735,7 +5753,7 @@ function openAddExercise(sid,after){
       <span class="pill" style="background:${mColor(e.m)}22;color:${mColor(e.m)}">${LANG==='en'?mus(e.m):mAr(e.m)}</span></div>`).join('')||'<div class="empty">مفيش نتايج</div>';
     $$('[data-addx]',body).forEach(r=>r.onclick=()=>{
       const o=orderOf(sid);o.push(r.dataset.addx);
-      S.sched.order[sid]=o;save();closeSheet();after&&after();renderTab(curTab);toast('اتضاف');
+      savePlanOrder(sid,rawFromMapped(sid,o));closeSheet();after&&after();renderTab(curTab);toast('اتضاف');
     });
   };
   $('#addQ',body).oninput=draw;draw();
@@ -5905,7 +5923,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v227';
+const BUILD='fh-v228';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
