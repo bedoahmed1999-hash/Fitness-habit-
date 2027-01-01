@@ -3,11 +3,18 @@
    next open. The cache is only a fallback for being offline, and for assets whose URL carries the
    version. Installing must never be able to fail: every install fetch is guarded, and the 79 animated
    GIFs are precached here so a card whose picture was never opened still shows offline. */
-const C='fh-v175';
+const C='fh-v178';
+/* v177: media lives in its own cache that no version bump may touch. The shell cache is rebuilt
+   per build; the media cache is not, so an update downloads the page and nothing else. */
+const M='fh-media';
+/* v176: the shell only. The media bundles and every clip are downloaded by the app's own download
+   screen and kept in the persistent media cache, so a version bump never re-fetches 67 MB. */
 const CORE=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./icon-180.png','./icon-maskable-192.png','./icon-maskable-512.png','./favicon-32.png',
-  /* v137: only the shell lives here now. Every clip, GIF and chunk is downloaded by the app's own
-     download screen, which reports real bytes - so the same file is never fetched twice. */
-  './images.bundle.js?v=e1f267a4aca3b98aca99620d51a45811-6','./media.bundle.js?v=154d897caa626e50d60ce2fcc75d5133'];
+  './archivo-expanded-800.woff2','./dmsans-400-500.woff2','./inter-400-600.woff2','./plexar-400.woff2','./plexar-500.woff2','./plexar-600.woff2'];
+/* v176: everything that is not part of the shell lives in the persistent cache, so no update
+   re-downloads a clip, a GIF, a bundle or a picture. */
+const shellPaths=new Set(CORE.map(u=>new URL(u,self.location).pathname));
+const isShell=u=>{try{return shellPaths.has(new URL(u).pathname)}catch(e){return false}};
 
 self.addEventListener('install',e=>{
   e.waitUntil((async()=>{
@@ -28,12 +35,13 @@ self.addEventListener('install',e=>{
 self.addEventListener('activate',e=>{
   e.waitUntil((async()=>{
     const ks=await caches.keys();
-    await Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)));
+    /* the media cache survives every version bump; only stale shells are deleted */
+    await Promise.all(ks.filter(k=>k!==C&&k!==M).map(k=>caches.delete(k)));
     await self.clients.claim();
   })());
 });
 
-async function keep(req,res){ try{ const c=await caches.open(C); await c.put(req,res); }catch(e){} }
+async function keep(req,res){ try{ const c=await caches.open(isShell(req.url)?C:M); await c.put(req,res); }catch(e){} }
 
 self.addEventListener('fetch',e=>{
   const req=e.request;
@@ -60,7 +68,7 @@ self.addEventListener('fetch',e=>{
   /* assets whose URL carries ?v= can never go stale: cache first */
   if(url.searchParams.has('v')){
     e.respondWith((async()=>{
-      const hit=await caches.match(req);
+      const hit=(await caches.match(req))||(await caches.match(req,{cacheName:M}));
       if(hit) return hit;
       const res=await fetch(req);
       if(res&&res.ok) keep(req,res.clone());
@@ -77,7 +85,7 @@ self.addEventListener('fetch',e=>{
       if(hit) return hit;
       try{
         const res=await fetch(key,{cache:'no-store'});
-        if(res&&res.ok){ const c=await caches.open(C); await c.put(key,res.clone()); }
+        if(res&&res.ok){ const c=await caches.open(M); await c.put(key,res.clone()); }
         return res;
       }catch(err){ return Response.error(); }
     })());
