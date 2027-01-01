@@ -200,7 +200,11 @@ html[dir="rtl"] .chiprow{-webkit-mask-image:linear-gradient(270deg,#000 0,#000 c
 .cthumb-ph svg{width:22px;height:22px}
 
 /* ---------- font overlap guards ---------- */
-.tiny,.mut,.chip2,.mtab,.altname,.altmus,.msname,.kv,.cardh,.aka,.lvl,.target{overflow-wrap:anywhere}
+.tiny,.mut,.chip2,.mtab,.altname,.altmus,.msname,.kv,.cardh,.aka,.target{overflow-wrap:anywhere}
+/* v245: .lvl was in that anywhere list, so the level badge broke "L1" into "L" and "1" whenever the row got
+   tight - which it does beside the longest equipment chip. A badge is two characters and must never wrap. */
+.lvl{white-space:nowrap;overflow-wrap:normal;word-break:keep-all;flex:0 0 auto}
+.lvl.mini{min-width:24px;justify-content:center;text-align:center}
 h1,h2,.h2,.sec h2{line-height:1.3}
 button,.btn,.pill,.chip,.tab{line-height:1.25}
 html[dir="rtl"] body{line-height:1.6}
@@ -479,7 +483,12 @@ input,select{font-family:inherit;color:inherit}
 .fabtab.on .fab{transform:translateY(-2px);box-shadow:0 12px 26px -6px rgba(255,106,61,1),0 0 0 5px rgba(9,12,20,.92)}
 .fablab{font-size:10.5px;font-weight:800;letter-spacing:.2px;color:var(--mu)}
 .fabtab.on .fablab{color:var(--tint-coral-ink)}
-.wcard.stickytoday,.stickytoday{position:-webkit-sticky;position:sticky!important;top:6px!important;z-index:12;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.wcard.stickytoday,.stickytoday{position:-webkit-sticky;position:sticky!important;top:6px!important;z-index:12;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  /* v245: this had a blur and no background, so the rows scrolling under it stayed visible through it and
+     read as rows passing behind a floating box. Opaque now, with the blur kept for the edge. */
+  background:var(--bg)}
+.wcard.stickytoday{background:var(--card)}
+.tabpage{scroll-padding-top:96px}
 .tab.on .ic{background:var(--blueBg);transform:translateY(-1px)}
 .tab:active .ic{transform:scale(.92)}
 
@@ -1706,8 +1715,8 @@ const EN={
 "لأ": "No"
 };
 </script>
-<script defer src="library.js?v=fh-v244"></script>
-<script defer src="app.js?v=fh-v244"></script>
+<script defer src="library.js?v=fh-v245"></script>
+<script defer src="app.js?v=fh-v245"></script>
 <script defer onload="try{window.FH_IMG_READY=1;renderAll()}catch(e){}" src="images.bundle.js?v=e1f267a4aca3b98aca99620d51a45811-6"></script>
 <script defer src="media.bundle.js?v=154d897caa626e50d60ce2fcc75d5133"></script>
 </body>

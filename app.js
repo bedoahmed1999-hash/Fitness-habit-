@@ -1362,12 +1362,11 @@ function coachFab(){
    padding for the floating layer, so the last item is always reachable. */
 function positionFab(){
   const f=$('#coachFab'); if(!f)return;
-  let clash=(curTab==='coach');
-  try{
-    const pg=$('#tab-'+curTab);
-    if(pg&&pg.querySelector('.btn.wide,.btn.grow.go'))clash=true;
-  }catch(e){}
-  f.classList.toggle('hide',clash);
+  /* v245: the button used to hide on any tab whose page carried a full-width primary action, which left it
+     only on Exercises - so the single way into the coach was a tab he does not train from, and he never found
+     it. It now shows on every tab except the coach itself, in the same place above the tab bar; the pages
+     carry bottom padding so it sits under the last row instead of over a button. */
+  f.classList.toggle('hide',curTab==='coach');
 }
 function go(tab){
   try{clearToast()}catch(e){}
@@ -1477,8 +1476,10 @@ function appendOwnerRow(){
   /* v237: not set up, and he deserves to know which part. Three states, three plain lines. */
   let line='', btn='';
   if(st.state==='denied'){
-    line=en?'Access could not be checked: the database refused to read the owner record (permission denied). The rules in firestore.rules have not been published yet.'
-           :'مش قادر أتحقق من الصلاحيات: قاعدة البيانات رفضت قراءة سجل المالك (permission denied). قواعد firestore.rules لسه ما اتنشرتش.';
+    /* v245: this used to assert the cause - "the rules have not been published yet" - for any failure. The
+       raw line underneath now carries the actual code and message, so the sentence stops guessing. */
+    line=en?'Access could not be checked: the database refused to read the owner record.'
+           :'مش قادر أتحقق من الصلاحيات: قاعدة البيانات رفضت قراءة سجل المالك.';
   } else if(st.state==='none'){
     line=en?'This account is signed in, but no owner is set yet.'
            :'الحساب ده مسجل دخول، بس لسه مفيش مالك متسجل.';
@@ -1492,9 +1493,16 @@ function appendOwnerRow(){
   } else {
     line=en?'Access could not be checked yet.':'لسه ما قدرتش أتحقق من الصلاحيات.';
   }
+  /* v245: the plain line is a reading of the failure, not the failure itself. Under it, in the same card,
+     the raw code and message and the project id the app is talking to - so "permission-denied" reads
+     differently from "unauthenticated" or "not-found", and a wrong project shows itself. */
+  const diag=[st.state,st.err||'',st.project?('project '+st.project):'',
+    st.cfgOverride?('saved config override -> '+st.cfgOverride):'no saved config override',
+    st.email||''].filter(Boolean).join(' · ');
   t.insertAdjacentHTML('beforeend',`<div class="card anim" id="ownerRow" style="padding:12px 14px;margin-top:12px">
     <div style="font-size:14.5px;font-weight:800;margin-bottom:6px">${en?'Access':'الصلاحيات'}</div>
     <div class="tiny mut" style="line-height:1.55">${esc(line)}</div>
+    ${diag?`<div class="tiny" data-nol10n dir="ltr" style="margin-top:6px;line-height:1.45;color:var(--ink-3);word-break:break-word">${esc(diag)}</div>`:''}
     ${btn?`<button class="btn sm go wide" id="ownerClaim" style="margin-top:10px">${btn}</button>`:''}
   </div>`);
   const c=$('#ownerClaim',t);
@@ -6099,7 +6107,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v244';
+const BUILD='fh-v245';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -8547,7 +8555,14 @@ const SYNC=(function(){
   window.addEventListener('online',()=>{ if(user){pull()} else if(pending){push()} });
   return {loadCfg,saveCfg,boot,touch,push,pull,signIn,signOutNow,status,errText,resetPassword,
     ensureOwner,ensureAccess,listAccess,setLevel,syncAccess,claimOwnerNow,
-    get ownerState(){ return {state:OWNER.state,err:OWNER.err,me:OWNER.me,signedIn:!!user} },
+    /* v245: the raw code and message and the project id the app is actually talking to, so a screenshot
+       answers which failure it is instead of the plain line guessing "rules not published". */
+    get ownerState(){ return {state:OWNER.state,err:OWNER.err,me:OWNER.me,signedIn:!!user,
+      project:(cfg&&cfg.projectId)||'',email:(user&&user.email)||'',
+      /* v245: whether an old config paste is sitting in localStorage, and which project it names - the one
+         way the app can be talking to a different project from the one in the source. */
+      cfgOverride:(()=>{ try{ const raw=localStorage.getItem(CFG_KEY); if(!raw)return '';
+        const c=JSON.parse(raw); return (c&&c.projectId)?c.projectId:'present, no projectId' }catch(e){ return 'unreadable' } })()} },
     async getIdToken(){ try{ return user?await user.getIdToken():'' }catch(e){ return '' } },
     get conflictDoc(){ if(!conflictDoc){ try{const s=localStorage.getItem('fh_sync_conflict'); if(s)conflictDoc=JSON.parse(s)}catch(e){} } return conflictDoc },
     set conflictDoc(v){ conflictDoc=v;
