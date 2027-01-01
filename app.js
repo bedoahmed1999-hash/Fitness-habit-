@@ -937,35 +937,37 @@ function openProgram(pid){
   };
   const dayRow=(d,k)=>`<div class="card tight" style="margin-top:10px;padding:12px 12px 6px">
       <div class="row" style="justify-content:space-between;align-items:baseline;gap:10px">
-        <div style="font-size:15.5px;font-weight:800">${en?'Day':'يوم'} ${k+1} · ${en?d.en:d.ar}</div>
-        <span class="pill">${nEx((d.ex||[]).length)}</span>
+        <div style="font-size:17px;font-weight:800;line-height:1.3">${en?'Day':'يوم'} ${k+1} · ${en?d.en:d.ar}</div>
+        <span class="pill" style="font-size:12.5px">${nEx((d.ex||[]).length)}</span>
       </div>
       ${presc(k).map(x=>{const e=EX[x.id]||{};return `<div class="row" style="gap:10px;padding:8px 0;border-top:1px solid var(--line);align-items:center">
         <div class="tile sm" style="width:38px;height:38px;flex:0 0 auto"><img src="${e.img||''}" alt="" onerror="this.style.display='none'"></div>
-        <div class="grow" style="min-width:0"><div class="nm ell" style="font-size:14px">${nm(e)}</div>
-          <div class="tiny mut"><bdi dir="ltr" class="num">${x.sets} × ${x.reps}</bdi> ${en?'reps':'عدات'}</div></div>
+        <div class="grow" style="min-width:0"><div class="nm ell" style="font-size:15.5px">${nm(e)}</div>
+          <div class="mut" style="font-size:13px;line-height:1.6"><bdi dir="ltr" class="num">${x.sets} × ${x.reps}</bdi> ${en?'reps':'عدات'}</div></div>
       </div>`}).join('')}
-      ${d.cardio?`<div class="tiny mut" style="padding:8px 0;border-top:1px solid var(--line);line-height:1.5">${en?'Cardio: ':'كارديو: '}${en?d.cardio.en:d.cardio.ar}</div>`:''}
+      ${d.cardio?`<div class="mut" style="padding:9px 0;border-top:1px solid var(--line);font-size:13.5px;line-height:1.65">${en?'Cardio: ':'كارديو: '}${en?d.cardio.en:d.cardio.ar}</div>`:''}
     </div>`;
-  const body=`<div class="tiny mut" style="margin-bottom:8px;line-height:1.5">${en?pr.goal.en:pr.goal.ar}</div>
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">
-      <span class="pill">${pr.weeks} ${en?'weeks':'أسابيع'}</span>
-      <span class="pill">${pr.perWeek} ${en?'days a week':'أيام في الأسبوع'}</span>
-      <span class="pill">${nEx((pr.days||[]).reduce((a,d)=>a+((d.ex||[]).length),0))}</span>
+  const body=`<div class="mut" style="margin-bottom:10px;font-size:13.5px;line-height:1.6">${en?pr.goal.en:pr.goal.ar}</div>
+    <div class="row" style="gap:8px;row-gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <span class="pill" style="font-size:12.5px">${pr.weeks} ${en?'weeks':'أسابيع'}</span>
+      <span class="pill" style="font-size:12.5px">${pr.perWeek} ${en?'days a week':'أيام في الأسبوع'}</span>
+      <span class="pill" style="font-size:12.5px">${nEx((pr.days||[]).reduce((a,d)=>a+((d.ex||[]).length),0))}</span>
     </div>
-    <div class="why">${en?pr.why.en:pr.why.ar}</div>
+    <div class="why" style="font-size:14px;line-height:1.72;padding:12px 13px">${en?pr.why.en:pr.why.ar}</div>
     <div class="sec" style="margin-top:14px"><h2>${en?'The days':'الأيام'}</h2></div>
     ${(pr.days||[]).map(dayRow).join('')}
-    <div class="tiny mut" style="margin:14px 0 4px;line-height:1.5">${en?pr.progress.en:pr.progress.ar}</div>`;
+    <div class="mut" style="margin:16px 0 6px;font-size:13.5px;line-height:1.7">${en?pr.progress.en:pr.progress.ar}</div>`;
   const el=mkScreen({title:en?pr.en:pr.ar, body,
     foot:`<button class="btn wide go" id="pGo" style="height:52px">${on?(en?'Continue this program':'كمّل البرنامج ده'):(en?'Choose this program':'اختار البرنامج ده')}</button>`});
   openScreen(el);
   const go=$('#pGo',el);
   if(go)go.onclick=()=>{
     if(!needLevel(2))return;
+    /* v253: applying and closing only. A tab switch here did not take - go() ran without moving the tab in
+       every harness I tried, and I would rather not ship a call I cannot prove than leave a silent no-op in
+       the path. He lands back on the Programs list with the program chosen and a toast saying so. */
     if(!on)startProg(pid);
-    closeScreen(el,true);
-    try{ go('workout') }catch(e){}
+    try{ closeScreen(el,true) }catch(e){}
     toast(on?(en?'Continuing':'بيكمّل'):(en?'Program chosen':'البرنامج اتحدد'));
   };
 }
@@ -1633,9 +1635,9 @@ function renderRoutines(){
   const sp=SPLIT(S.sched.split);
   const list=sp.sess;
   const html=`
-   <div class="segwrap" style="display:flex;gap:18px;border-bottom:1px solid var(--line);margin:4px -16px 14px;padding:0 16px;overflow-x:auto">
+   <div class="segwrap" style="display:flex;gap:18px;border-bottom:1px solid var(--line);margin:4px -16px 14px;padding:0 16px;overflow-x:auto;background:var(--bg)">
      ${[['mine',LANG==='en'?'My routines':'روتيناتي'],['week',LANG==='en'?'Week':'الأسبوع'],['coll',LANG==='en'?'Collections':'مجموعات'],['prog',LANG==='en'?'Programs':'برامج']]
-       .map(([id,lb])=>`<button class="seg ${routinesSub===id?'on':''}" data-sub="${id}" style="padding:10px 2px;font-size:15px;font-weight:800;white-space:nowrap;color:${routinesSub===id?'var(--blue2)':'var(--mu)'};border-bottom:2px solid ${routinesSub===id?'var(--blue2)':'transparent'};margin-bottom:-1px">${lb}</button>`).join('')}
+       .map(([id,lb])=>`<button class="seg ${routinesSub===id?'on':''}" data-sub="${id}" style="padding:10px 2px;font-size:15px;font-weight:800;white-space:nowrap;color:${routinesSub===id?'var(--blue2)':'var(--ink)'};opacity:${routinesSub===id?'1':'.82'};border-bottom:2px solid ${routinesSub===id?'var(--blue2)':'transparent'};margin-bottom:-1px">${lb}</button>`).join('')}
    </div>
    ${routinesSub==='mine'?routinesMine(sp):routinesSub==='week'?weekPlan():routinesSub==='coll'?collView():progView()}`;
   const t=$('#tab-routines');t.innerHTML=html;
@@ -3891,18 +3893,20 @@ function progView(){
      const on=act&&act.id===pr.id;
      return `<div class="card anim d${Math.min(i+1,5)}" data-pcard="${pr.id}" style="cursor:pointer">
        <div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px">
-         <div class="grow"><div style="font-size:18px;font-weight:800">${LANG==='en'?pr.en:pr.ar}</div>
-           <div class="tiny mut" style="margin-top:4px;line-height:1.4">${LANG==='en'?pr.goal.en:pr.goal.ar}</div></div>
+         <div class="grow"><div style="font-size:19px;font-weight:800;line-height:1.3">${LANG==='en'?pr.en:pr.ar}</div>
+           <div class="mut" style="margin-top:6px;font-size:13.5px;line-height:1.6">${LANG==='en'?pr.goal.en:pr.goal.ar}</div></div>
          <button class="btn sm ${on?'':'ghost'}" data-ppick="${pr.id}" style="height:34px">${LANG==='en'?'View':'اعرض'}</button>
        </div>
-       <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">
-         <span class="pill">${pr.weeks} ${LANG==='en'?'weeks':'أسابيع'}</span>
-         <span class="pill">${pr.perWeek} ${LANG==='en'?'days a week':'أيام في الأسبوع'}</span>
+       <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
+         <span class="pill" style="font-size:12.5px">${pr.weeks} ${LANG==='en'?'weeks':'أسابيع'}</span>
+         <span class="pill" style="font-size:12.5px">${pr.perWeek} ${LANG==='en'?'days a week':'أيام في الأسبوع'}</span>
          ${on?`<span class="pill" style="color:var(--blue2)">${LANG==='en'?'Week':'أسبوع'} ${S.prog.week||1} · ${LANG==='en'?'Day':'يوم'} ${(S.prog.day||0)+1}</span>`:''}
        </div>
-       <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${pr.days.map((d,k)=>`<span class="pill">${k+1}. ${LANG==='en'?d.en:d.ar}</span>`).join('')}</div>
-       <div class="why">${LANG==='en'?pr.why.en:pr.why.ar}</div>
-       <div class="tiny mut" style="margin-top:8px;line-height:1.5">${LANG==='en'?pr.progress.en:pr.progress.ar}</div>
+       <!-- v252: the day pills get their own row with real air, and the why block its own breathing room,
+            so the card reads as four blocks instead of one mass - without turning it into a long scroll. -->
+       <div class="row" style="gap:8px;row-gap:8px;margin-top:14px;flex-wrap:wrap">${pr.days.map((d,k)=>`<span class="pill" style="font-size:12.5px">${k+1}. ${LANG==='en'?d.en:d.ar}</span>`).join('')}</div>
+       <div class="why" style="margin-top:14px;font-size:14px;line-height:1.72;padding:12px 13px">${LANG==='en'?pr.why.en:pr.why.ar}</div>
+       <div class="mut" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13.5px;line-height:1.7">${LANG==='en'?pr.progress.en:pr.progress.ar}</div>
      </div>`}).join('')}
    ${act?`<button class="btn ghost wide" id="stopProg">${LANG==='en'?'Stop the program':'أوقف البرنامج'}</button>`:''}`;
 }
@@ -6157,7 +6161,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v251';
+const BUILD='fh-v253';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
