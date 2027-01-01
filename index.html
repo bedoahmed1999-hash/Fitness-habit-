@@ -2098,7 +2098,8 @@ const MON=['يناير','فبراير','مارس','أبريل','مايو','يو�
 const dkey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 const todayKey=()=>dkey(new Date());
 const mColor=m=>(DB.muscles[m]||{c:'#4C8DFF'}).c;
-const mAr=m=>(DB.muscles[m]||{ar:m}).ar;
+/* v162: in English this answers in English, so no template can print an Arabic muscle name */
+const mAr=m=>(LANG==='en'?((DB.muscles[m]||{}).en||m):((DB.muscles[m]||{}).ar||m));
 const SHORT={chest:'صدر',back:'ظهر',shoulders:'كتف',frontdelt:'كتف أمامي',sidedelt:'كتف جانبي',reardelt:'كتف خلفي',traps:'ترابيس',lats:'لاتس',lowerback:'أسفل الظهر',biceps:'باي',triceps:'تراي',quads:'أمامي',hams:'خلفي',glutes:'جلوت',calves:'سمانة',abs:'بطن',forearms:'ساعد',wrist:'رسغ',adductors:'ضامة'};
 const mS=m=>SHORT[m]||mAr(m);
 const num=n=>Number(n||0).toLocaleString('en-US');
@@ -5693,7 +5694,8 @@ function drawRunner(){
       <button class="btn sm ghost" id="rSkip">تخطي</button>
     </div>
     ${R.i<R.ex.length-1
-      ? `<button class="btn wide go" id="rNextEx" style="margin-top:8px"><span>${LANG==='en'?'Next exercise':'التمرين اللي بعده'}</span>${IC.back.replace('<svg','<svg style="transform:scaleX('+(LANG==='en'?'-1':'1')+')"')}</button>`
+      ? `<div class="row" style="gap:8px;margin-top:8px"><button class="btn soft" id="rFinishEarly" style="flex:0 0 auto">${IC.check}<span>${LANG==='en'?'Finish':'خلصت'}</span></button>
+         <button class="btn go grow" id="rNextEx"><span>${LANG==='en'?'Next exercise':'التمرين اللي بعده'}</span>${IC.back.replace('<svg','<svg style="transform:scaleX('+(LANG==='en'?'-1':'1')+')"')}</button></div>`
       : `<button class="btn wide go" id="rFinish" style="margin-top:8px">${IC.check}<span>${LANG==='en'?'Done - cool-down':'خلصت التمارين · تهدئة'}</span></button>`}`;
   $$('[data-w]',body).forEach(inp=>{inp.oninput=()=>{const k=+inp.dataset.w;cur.sets[k].w=inp.value;
     if(k===0){cur.sets.forEach((s,j)=>{if(j>0&&(s.w===''||s.w==null))s.w=inp.value})}};inp.onfocus=()=>inp.select()});
@@ -5727,6 +5729,9 @@ function drawRunner(){
   const nextEx=$('#rNextEx',foot);
   if(nextEx)nextEx.onclick=()=>{if(R&&R.i<R.ex.length-1){if(!cur.sets.every(x=>x.done))cur.skipped=true;clearToast();R.i++;drawRunner();startRest(REST_EX);haptic(10)}else{guardFinish()}};
   const finB=$('#rFinish',foot);
+  /* v162: he can end the session from the middle instead of stepping through every exercise */
+  const finE=$('#rFinishEarly',foot);
+  if(finE)finE.onclick=()=>{ const done=R.ex.some(x=>x.sets.some(s=>s.done)); if(!done){ toast(LANG==='en'?'Log one set first':'سجّل مجموعة واحدة على الأقل'); return } startCool(); };
   if(finB)finB.onclick=guardFinish;
   /* v134 D4: the ticker recomputes the remaining time from R.rest.end every 250ms, so adding to
      left alone was overwritten straight away. Move the end too. */
@@ -5763,7 +5768,14 @@ function toggleSet(k){
     if(!isFinite(rv)||rv<1||rv>200||Math.round(rv)!==rv){ toast(LANG==='en'?'Reps have to be a whole number between 1 and 200':'العدات لازم تكون رقم صحيح بين 1 و 200'); drawRunner(); return }
     s.w=wv; s.r=String(rv);
   }
+  const wasDone=s.done;
   s.done=!s.done;
+  /* v162: logging a set hands its weight to the sets still to come */
+  if(s.done&&!wasDone){
+    const wv=Number(String(s.w==null?'':s.w).replace(',','.'))||0;
+    if(wv>0){ for(let j=k+1;j<cur.sets.length;j++){ const t2=cur.sets[j];
+      if(!t2.done && (!String(t2.w==null?'':t2.w).trim() || Number(String(t2.w).replace(',','.'))===0 || Number(String(t2.w).replace(',','.'))!==wv)) t2.w=wv; } }
+  }
   if(!s.done){stopRest();haptic(6);drawRunner();return}
   if(s.done){
     cur.skipped=false;cur.skipOk=false;
@@ -6441,7 +6453,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v161b';
+const BUILD='fh-v162';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -8051,7 +8063,7 @@ async function askCoach(q){
       AI.msgs.push({r:'plan',sid:made.sid,name:made.rec.name,ids:made.rec.ex});
     }else{
       const isFoodQ=/diet|nutrition|calorie|kcal|protein|meal|food|eat|macro|دايت|تغذية|سعرات|بروتين|أكل|اكل|وجب|غذائي/i.test(q);
-      const j=await postJsonRetry({question:langNudge(q)+'\n\n(Answer in three lines at most. No preamble, no restating the question, no closing question or offer.)'+(isFoodQ?foodNumbersNote():'')+(isFoodQ?(function(){const n=nutritionPlan();if(!n)return LANG==='en'?'\n\nBuild a real day of meals with amounts.':'';return LANG==='en'?('\n\nHis numbers, and the only numbers you may use: maintenance '+n.tdee+' kcal, intake '+n.kcal+' kcal, protein '+n.protein+' g, fat '+n.fat+' g, carbs '+n.carbs+' g. Give him an actual day: named meals with food and amounts that add up to those numbers, spread like a real day - breakfast about 400 kcal, lunch about 600, a snack about 300, dinner about 700. No single meal above 800 kcal. Add up your own meals before you answer: the calories must total the intake and the protein must total the protein figure, to within a few grams. Then point at the card above for the breakdown. Never state a different calorie or protein target.'):('\n\nأرقامه، وهي الأرقام الوحيدة المسموحة: ثبات '+n.tdee+' سعرة، دايت '+n.kcal+' سعرة، بروتين '+n.protein+' جم، دهون '+n.fat+' جم، كارب '+n.carbs+' جم. اعملّه يوم حقيقي: وجبات بالاسم وبكميات تجمع للأرقام دي، موزّعة زي أي يوم - فطار حوالي 400 سعرة، غدا حوالي 600، سناك حوالي 300، عشا حوالي 700. مفيش وجبة فوق 800 سعرة. اجمع وجباتك قبل ما ترد: السعرات لازم تجمع للرقم المطلوب والبروتين لازم يجمع لرقم البروتين، بفرق بسيط. وبعدها وجّهه للكارت اللي فوق للتفصيل. ممنوع تقول هدف سعرات أو بروتين مختلف.');})():''),
+      const j=await postJsonRetry({question:langNudge(q)+'\n\n(Answer in three lines at most. No preamble, no restating the question, no closing question or offer.)'+(isFoodQ?foodNumbersNote():'')+(isFoodQ?(function(){const n=nutritionPlan();if(!n)return LANG==='en'?'\n\nBuild a real day of meals with amounts.':'';const m1=Math.round(n.kcal*0.25),m2=Math.round(n.kcal*0.35),m3=Math.round(n.kcal*0.15),m4=n.kcal-m1-m2-m3;const p1=Math.round(n.protein*0.3),p2=Math.round(n.protein*0.3),p3=Math.round(n.protein*0.15),p4=n.protein-p1-p2-p3;return LANG==='en'?('\n\nHis numbers, and the only numbers you may use: maintenance '+n.tdee+' kcal, intake '+n.kcal+' kcal, protein '+n.protein+' g, fat '+n.fat+' g, carbs '+n.carbs+' g. Give him an actual day: named meals with food and amounts that add up to those numbers, spread like a real day with these meal targets that add up to the intake exactly - breakfast '+m1+' kcal and '+p1+' g protein, lunch '+m2+' kcal and '+p2+' g protein, snack '+m3+' kcal and '+p3+' g protein, dinner '+m4+' kcal and '+p4+' g protein. Use these four numbers as the spine of the day and let the foods fill them. Add up your own meals before you answer: the calories must total the intake and the protein must total the protein figure, to within a few grams. Then point at the card above for the breakdown. Never state a different calorie or protein target.'):('\n\nأرقامه، وهي الأرقام الوحيدة المسموحة: ثبات '+n.tdee+' سعرة، دايت '+n.kcal+' سعرة، بروتين '+n.protein+' جم، دهون '+n.fat+' جم، كارب '+n.carbs+' جم. اعملّه يوم حقيقي: وجبات بالاسم وبكميات تجمع للأرقام دي، موزّعة زي أي يوم بأهداف وجبات بتجمع للرقم بالظبط - فطار '+m1+' سعرة و'+p1+' جم بروتين، غدا '+m2+' سعرة و'+p2+' جم بروتين، سناك '+m3+' سعرة و'+p3+' جم بروتين، عشا '+m4+' سعرة و'+p4+' جم بروتين. الأرقام الأربعة دي هي عمود اليوم، والأكل يملّيها. اجمع وجباتك قبل ما ترد: السعرات لازم تجمع للرقم المطلوب والبروتين لازم يجمع لرقم البروتين، بفرق بسيط. وبعدها وجّهه للكارت اللي فوق للتفصيل. ممنوع تقول هدف سعرات أو بروتين مختلف.');})():''),
         lang:AI.ql,replyLang:AI.ql,context:coachContext(),profile:aiProfile(),history:aiHistory(),catalog:aiCatalog()});
       if(j&&j.blocked){
         AI.msgs.push({r:'safe',t:String(j.answer||injuryRefusal())});
