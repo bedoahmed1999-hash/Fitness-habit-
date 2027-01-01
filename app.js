@@ -3269,10 +3269,12 @@ function recInfoHTML(rows){
 function renderRecover(){
   const rows=recRows();
   const en=LANG==='en';
-  const fresh=rows.filter(r=>recState(r).k==='fresh').length;
   const view=REC.view;
   const t=$('#tab-recover');
+  /* v229: the list hides the wrist, so the count must not include it - "17 of 18 fresh" with only 17
+     rows on screen was a number he could not reconcile. */
   const listRows=rows.filter(r=>r.m!=='wrist');
+  const fresh=listRows.filter(r=>recState(r).k==='fresh').length;
   t.innerHTML=`
    <div class="h1" style="margin:10px 0 4px">${en?'Recovery':'الاستشفاء'}</div>
    <div class="mut tiny" style="margin-bottom:12px">${en?'Every muscle is back to 100% after 72 hours':'كل عضلة بترجع 100% بعد 72 ساعة'}</div>
@@ -3305,7 +3307,7 @@ function renderRecover(){
            </div>
          </div>`}).join('')}
        </div>
-       <div class="recfresh">${en?fresh+' of '+rows.length+' fresh':fresh+' من '+rows.length+' جاهزة'}</div>
+       <div class="recfresh">${en?fresh+' of '+listRows.length+' fresh':fresh+' من '+listRows.length+' جاهزة'}</div>
      </div>
    </div>
    <button class="reccta" id="recCta">${IC.bolt}${en?'Train a fresh muscle':'درّب عضلة جاهزة'}</button>
@@ -5923,7 +5925,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v228';
+const BUILD='fh-v229';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -6018,7 +6020,9 @@ function dataCounts(st){
   const w=Array.isArray(st.weights)?st.weights:[];
   const r=(st.body&&Array.isArray(st.body.r))?st.body.r:[];
   const ph=(st.prog&&Array.isArray(st.prog.photos))?st.prog.photos:[];
-  const ds=h.map(x=>x&&x.d).filter(Boolean).sort();
+  /* v229: history records carry a timestamp, not a d field, so the first and last session dates were
+     always empty. Read the date out of the timestamp when there is no explicit one. */
+  const ds=h.map(x=>x&&(x.d||String(x.ts||'').slice(0,10))).filter(Boolean).sort();
   return {h:h.length,w:w.length,r:r.length,ph:ph.length,from:ds[0]||'',to:ds[ds.length-1]||'',
           act:(st.body&&st.body.act)||'low'};
 }
@@ -6600,8 +6604,11 @@ const FE_DAY={push:{en:'Push',ar:'دفع'},pull:{en:'Pull',ar:'سحب'},legs:{en
   upper:{en:'Upper',ar:'علوي'},lower:{en:'Lower',ar:'سفلي'},full:{en:'Full body',ar:'جسم كامل'},
   cardio:{en:'Cardio',ar:'كارديو'}};
 const FE_FALLBACK_SID={push:'push',pull:'pull',legs:'legs',upper:'upper',lower:'lower',full:'full',cardio:'c:full'};
+/* v229: both builders anchor the week on Saturday, which is the order the week list shows, instead of
+   starting from whatever day he happens to open the app. The days are his to change in the week editor. */
+const WEEK_START=6;
 function feWeek(sids,split,per){
-  const t=new Date().getDay(),days={};
+  const t=WEEK_START,days={};
   for(let i=0;i<7;i++)days[(t+i)%7]= i<per ? (sids[i]||'rest') : 'rest';
   S.sched.split=split; S.sched.days=days; S.sched.order=S.sched.order||{}; S.profile.perWeek=per;
 }
@@ -6621,7 +6628,7 @@ function feFixedWeek(goal,per){
             : g==='keep'?['upper','lower']
             : ['push','pull','legs'];
   const split = feSplit(goal,per);
-  const t=new Date().getDay(),days={};
+  const t=WEEK_START,days={};
   for(let i=0;i<7;i++)days[(t+i)%7]= i<per ? pool[i%pool.length] : 'rest';
   S.sched.split=split; S.sched.days=days; S.sched.order=S.sched.order||{}; S.profile.perWeek=per;
 }
