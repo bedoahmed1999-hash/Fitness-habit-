@@ -4846,8 +4846,8 @@ function renderBody(){
       ?'Iraki 2019 (narrative review) · +10%'
       :'Wishnofsky 1958 · Hall 2008 · ACSM/AND/DC 2009'}</div>`:''}
     <div class="tiny mut" style="margin-top:5px;line-height:1.5">${en
-      ?'Both the −500 and the +10% are conventions the app adopts, not measurements of you. No published formula moves the healthy range by goal, so the goal changes your calories and this line, not the healthy range.'
-      :'الـ500 والـ10% دول عُرف التطبيق ماشي عليه، مش قياس لجسمك. ومفيش معادلة منشورة بتحرّك النطاق الصحي حسب الهدف، فالهدف بيغيّر سعراتك والجملة دي، مش النطاق الصحي.'}</div>
+      ?'The deficit and the surplus are conventions the app adopts, not measurements of you: a cut takes the middle of the cutting band, 80 percent of your total burn, and a surplus takes 110 percent. No published formula moves the healthy range by goal, so the goal changes your calories and this line, not the healthy range.'
+      :'العجز والزيادة دول عُرف التطبيق ماشي عليه، مش قياس لجسمك: التنشيف بياخد نص نطاق التنشيف، ٨٠٪ من إجمالي حرقك، والزيادة ١١٠٪. ومفيش معادلة منشورة بتحرّك النطاق الصحي حسب الهدف، فالهدف بيغيّر سعراتك والجملة دي، مش النطاق الصحي.'}</div>
   </div>`;
 
   html+=`<div class="card anim d3" style="margin-top:12px">
@@ -7651,7 +7651,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v203';
+const BUILD='fh-v204';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -10828,8 +10828,8 @@ function calcCardsHTML(c,en,goalWord){
       'TDEE = BMR × activity multiplier')}
     ${workRow(en?'Your target':'هدفك',
       c.target?fmtN(c.target)+' kcal':'—', tgtLine,
-      c.goal==='lose'?'ACSM/AND/DC 2009 · 500 kcal/day ≈ 0.45 kg a week'
-      :c.goal==='gain'?'Iraki 2019 · +300 kcal/day ≈ +0.27 kg a week'
+      c.goal==='lose'?'ACSM/AND/DC 2009 · deficit taken as 20% of your total burn'
+      :c.goal==='gain'?'Iraki 2019 · surplus taken as 10% of your total burn'
       :'ACSM/AND/DC 2009 · maintenance')}
     ${(c.weekly!=null&&c.target)?`<div class="tiny mut" style="margin-top:8px;line-height:1.5">${en
       ?(c.adj===0?'No surplus and no deficit: this holds your weight.':'That is '+(c.weekly>0?'+':'')+kg1(c.weekly)+' kg a week ('+(c.adj>0?'+':'')+c.adj+' kcal a day × 7 ÷ 7700).')
