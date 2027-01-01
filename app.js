@@ -5606,7 +5606,9 @@ function openHistory(){
     body=`<div class="empty">${LANG==='en'?'No sessions logged yet.<br>Start your first workout from the Workout tab.':'لسه مفيش تمارين مسجلة.<br>ابدأ أول تمرين من تاب التمرين.'}</div>`;
   }else{
     const byMonth={};
-    h.forEach(x=>{const d=new Date(x.ts);const k=d.getFullYear()+'-'+d.getMonth();
+    /* v231: the key was year + a zero-based, unpadded month, and the groups are sorted as strings, so
+       once a year had an October and a November the log listed its months in the wrong order. */
+    h.forEach(x=>{const d=new Date(x.ts);const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
       (byMonth[k]=byMonth[k]||[]).push(x)});
     body=Object.keys(byMonth).sort().reverse().map(k=>{
       const arr=byMonth[k];const d0=new Date(arr[0].ts);
@@ -5945,7 +5947,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v230';
+const BUILD='fh-v231';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -7930,6 +7932,9 @@ function nutritionCard(){
     </div>
     <div class="tiny mut" style="margin-top:10px">${en?'Protein at 1.8 g per kg of bodyweight - the same rule as the Body screen. The rate is yours to change:':'البروتين 1.8 جرام لكل كيلو من وزنك - نفس قاعدة شاشة الجسم. المعدل انت اللي تحدده:'}</div>
     <div class="row" style="gap:8px;margin-top:8px">${[0.25,0.5,0.75].map(r=>`<button class="btn sm ${(+S.rate||0.5)===r?'go':'soft'} grow" data-rate="${r}">${r} kg/${en?'wk':'أسبوع'}</button>`).join('')}</div>
+    <div class="tiny mut" style="margin-top:6px;line-height:1.5">${en
+      ?('That rate is a deficit of about '+fmtN(Math.round((+S.rate||0.5)*7700/7))+' kcal a day. Your target above does not move when you change it.')
+      :('المعدل ده يعني عجز حوالي '+fmtN(Math.round((+S.rate||0.5)*7700/7))+' سعرة في اليوم. هدفك اللي فوق مش بيتغير لما تغيّره.')}</div>
     ${(+S.goalKg>0)?(()=>{const g=+S.goalKg;const left=Math.max(0,(+S.profile.weight||0)-g);const wk=left/Math.max(0.1,n.rate);const dt=new Date(Date.now()+wk*7*864e5);const when=dt.toLocaleDateString(en?'en-GB':'ar-EG-u-nu-latn',{day:'numeric',month:'short',year:'numeric'});return `<div class="tiny" style="margin-top:12px;line-height:1.6;color:var(--tint-coral-ink)">${en?`Goal ${kg(g)} kg: ${kg(left)} kg to go, about ${Math.ceil(wk)} weeks at ${n.rate} kg a week, around ${when}.`:`هدفك ${kg(g)} كجم: فاضل ${kg(left)} كجم، حوالي ${Math.ceil(wk)} أسبوع بمعدل ${n.rate} كجم في الأسبوع، يعني حوالي ${when}.`}</div>`})():''}
     <button class="btn sm soft" data-goalkg="1" style="margin-top:10px">${en?'Set goal weight':'حدد وزنك المستهدف'}${(+S.goalKg>0)?' · '+kg(S.goalKg)+(en?' kg':' كجم'):''}</button>
     <div class="tiny mut" style="margin-top:12px;line-height:1.6">${en
@@ -7982,7 +7987,10 @@ function renderCoachBody(){
      </div>
    </div>`;
   $$('[data-q]',t).forEach(b=>b.onclick=()=>askCoach(b.dataset.q));
-  $$('[data-rate]',t).forEach(b=>b.onclick=()=>{S.rate=+b.dataset.rate;save();renderCoach()});
+  $$('[data-rate]',t).forEach(b=>b.onclick=()=>{S.rate=+b.dataset.rate;save();renderCoach();
+    /* v231: the chips changed the rate and re-drew only this screen, so the Body card kept showing the
+       old deficit until he switched tabs. */
+    try{ if(typeof BODY_HOST!=='undefined'&&BODY_HOST)renderBody() }catch(e){} });
   $$('[data-goalkg]',t).forEach(b=>b.onclick=()=>{const v=prompt(LANG==='en'?'Goal weight in kg':'وزنك المستهدف بالكيلو',S.goalKg||'');if(v==null)return;const n=parseFloat(String(v).replace(',','.'));if(!isFinite(n)||n<=0)return;S.goalKg=n;save();renderCoach()});
   const send=$('#aiSend',t), inp=$('#aiIn',t);
   if(send)send.onclick=()=>{const v=inp.value;inp.value='';askCoach(v)};
