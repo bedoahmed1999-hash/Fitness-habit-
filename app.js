@@ -992,6 +992,53 @@ function wzEqOK(eq){
   if(WZ.eq==='garage')return eq==='bodyweight'||eq==='dumbbell'||eq==='barbell';
   return true;
 }
+/* The four focuses a split is written in. Every muscle the library knows maps to exactly one of
+   them, so any pick he makes still produces named days rather than a pile. */
+const WZ_SLOT={chest:0,triceps:0,frontdelt:0,back:1,lats:1,traps:1,lowerback:1,biceps:1,forearms:1,
+  quads:2,hams:2,glutes:2,calves:2,adductors:2,hipflexors:2,
+  shoulders:3,sidedelt:3,reardelt:3,abs:3,obliques:3,neck:3,wrist:3};
+const WZ_SPLIT=[
+  {en:'Chest & triceps',ar:'صدر وترايسبس',core:['chest','triceps']},
+  {en:'Back & biceps',ar:'ظهر وبايسبس',core:['lats','biceps']},
+  {en:'Legs',ar:'أرجل',core:['quads']},
+  {en:'Shoulders & abs',ar:'كتف وبطن',core:['shoulders','abs']}
+];
+function wzGroupName(list,canon){
+  const en=LANG==='en';
+  if(canon)return en?canon.en:canon.ar;
+  const nm=m=>en?mus(m):mAr(m);
+  if(list.length===1)return nm(list[0]);
+  const two=list.slice(0,2).map(nm).join(en?' & ':' و');
+  return list.length>2?two+' +'+(list.length-2):two;
+}
+/* Turn the muscles he picked into exactly `days` training days, each with the muscles it owns. */
+function wzGroups(chosen,days){
+  const buckets=[[],[],[],[]];
+  chosen.forEach(m=>{ const k=(WZ_SLOT[m]!==undefined)?WZ_SLOT[m]:2; buckets[k].push(m) });
+  let gs=[];
+  buckets.forEach((mus,k)=>{
+    if(!mus.length)return;
+    const sp=WZ_SPLIT[k];
+    const canon=sp.core.every(c=>mus.indexOf(c)>=0);
+    gs.push({mus:mus,canon:canon?sp:null});
+  });
+  /* more groups than days: fold the last ones together */
+  while(gs.length>days&&gs.length>1){
+    const a=gs.pop(), b=gs[gs.length-1];
+    b.mus=b.mus.concat(a.mus); b.canon=null;
+  }
+  /* fewer groups than days: split the biggest */
+  let guard=0;
+  while(gs.length<days&&guard++<8){
+    gs.sort((a,b)=>b.mus.length-a.mus.length);
+    const big=gs[0]; if(!big||big.mus.length<2)break;
+    const cut=Math.ceil(big.mus.length/2);
+    gs.splice(0,1,{mus:big.mus.slice(0,cut),canon:null},{mus:big.mus.slice(cut),canon:null});
+  }
+  const rank=m=>(WZ_SLOT[m]!==undefined)?WZ_SLOT[m]:2;
+  gs.sort((a,b)=>rank(a.mus[0])-rank(b.mus[0]));
+  return gs.map(g=>({mus:g.mus,name:wzGroupName(g.mus,g.canon)}));
+}
 function wzGenerate(){
   const en=LANG==='en';
   const days=WZ.goal==='muscle'?4:3;
@@ -1003,16 +1050,39 @@ function wzGenerate(){
   const pool=DB.exercises.filter(e=>e&&EX[e.id]&&wzEqOK(e.eq)&&chosen.indexOf(e.m)>=0);
   /* compounds first, then isolation - the same order a coach would write */
   pool.sort((a,b)=>((b.sec&&b.sec.length?1:0)-(a.sec&&a.sec.length?1:0))||a.id.localeCompare(b.id));
-  const out=[]; let cur=0;
-  for(let d=0;d<days;d++){
-    const want=[];
-    let guard=0;
-    while(want.length<perDay&&guard<pool.length*3){
-      const e=pool[cur%pool.length]; cur++; guard++;
-      if(want.some(x=>x.id===e.id))continue;
-      want.push(e);
+  const out=[];
+  /* v256: four days or more is a split, and each day says what it is for, so the plan reads like a
+     plan. Three days stays full body, which is what three days should be. */
+  if(days>=4){
+    const used={};
+    wzGroups(chosen,days).forEach(g=>{
+      /* a day is built from exercises whose own muscle belongs to it; an exercise that only assists
+         one of its muscles is a last resort, not the first pick */
+      const prim=pool.filter(e=>g.mus.indexOf(e.m)>=0);
+      const sec=pool.filter(e=>g.mus.indexOf(e.m)<0&&(e.sec||[]).some(x=>g.mus.indexOf(x)>=0));
+      const order=prim.filter(e=>!used[e.id]).concat(prim.filter(e=>used[e.id]))
+                  .concat(sec.filter(e=>!used[e.id])).concat(sec.filter(e=>used[e.id]));
+      const want=[];
+      for(const e of order){ if(want.length>=perDay)break; if(want.some(x=>x.id===e.id))continue; want.push(e) }
+      /* a thin muscle pool must not leave a two-exercise day */
+      if(want.length<perDay){
+        for(const e of pool){ if(want.length>=perDay)break; if(used[e.id]||want.some(x=>x.id===e.id))continue; want.push(e) }
+      }
+      want.forEach(e=>{used[e.id]=1});
+      out.push({name:g.name,ex:want.map(e=>({id:e.id,sets:sets,reps:reps,rest:rest}))});
+    });
+  } else {
+    let cur=0;
+    for(let d=0;d<days;d++){
+      const want=[];
+      let guard=0;
+      while(want.length<perDay&&guard<pool.length*3){
+        const e=pool[cur%pool.length]; cur++; guard++;
+        if(want.some(x=>x.id===e.id))continue;
+        want.push(e);
+      }
+      out.push({name:(en?'Day ':'يوم ')+(d+1),ex:want.map(e=>({id:e.id,sets:sets,reps:reps,rest:rest}))});
     }
-    out.push({name:(en?'Day ':'يوم ')+(d+1),ex:want.map(e=>({id:e.id,sets:sets,reps:reps,rest:rest}))});
   }
   return {days:out,sets:sets,reps:reps,rest:rest};
 }
@@ -1076,7 +1146,7 @@ function renderWizard(el){
       ${plan.days.map(d=>`<div class="card tight" style="margin:0 0 10px;padding:12px">
         <div style="font-size:16px;font-weight:800;margin-bottom:6px">${esc(d.name)}</div>
         ${d.ex.map(x=>{const e=EX[x.id]||{};return `<div class="row" style="gap:10px;padding:7px 0;border-top:1px solid var(--line);align-items:center">
-          <div class="tile sm" style="width:36px;height:36px;flex:0 0 auto"><img src="${e.img||''}" alt="" onerror="this.style.display='none'"></div>
+          <div class="tile sm" style="width:36px;height:36px;flex:0 0 auto"><img class="${OVR[x.id]?'ovrkeep':'stillmv'}" src="${cardImg(x.id)}" alt="" onerror="this.style.display='none'"></div>
           <div class="grow" style="min-width:0"><div class="ell" style="font-size:14.5px;font-weight:700">${nm(e)}</div>
             <div class="mut" style="font-size:12.5px;line-height:1.5"><bdi dir="ltr">${x.sets} × ${x.reps}</bdi> ${en?'reps':'عدات'} · ${en?mus(e.m):mAr(e.m)}</div></div>
         </div>`}).join('')}
@@ -3502,21 +3572,33 @@ function mmThumb(mus,size,paint){
 
 /* ---------- recover ---------- */
 const REC={view:'front',sel:null};
+/* v256: every muscle used to clear on the same flat 72 hours, whatever the session had in it - a
+   muscle that took ten sets and one that took two came back together. The clock now runs on what the
+   muscle actually did in the last session that trained it: a day, plus six hours for each set it
+   carried, and half a set for each set where it was only assisting. Capped at five days so one very
+   long session cannot park a muscle for a week. */
+function recNeed(sets){ return Math.max(24,Math.min(120,Math.round(24+6*(sets||0)))) }
 function recRows(){
   const now=Date.now();
   return Object.keys(DB.muscles).filter(m=>MUS_LEGACY.indexOf(m)<0).map(m=>{
-    let last=null;
-    for(const h of S.history){       for(const e of h.ex){         if(!e||!Array.isArray(e.sets)||!e.sets.length)continue;   /* v159: skipped is not trained */         const ex=EX[e.id]||(S.customEx||[]).find(x=>x&&x.id===e.id); if(!ex) continue;
-        if(ex.m===m||(ex.sec||[]).includes(m)){
-          const ts=new Date(h.ts).getTime();
-          if(!last||ts>last) last=ts;
-        }
+    let last=null, lastSets=0;
+    for(const h of S.history){
+      let full=0, half=0, hit=false;
+      for(const e of h.ex){
+        if(!e||!Array.isArray(e.sets)||!e.sets.length)continue;   /* v159: skipped is not trained */
+        const ex=EX[e.id]||(S.customEx||[]).find(x=>x&&x.id===e.id); if(!ex) continue;
+        if(ex.m===m){full+=e.sets.length;hit=true}
+        else if((ex.sec||[]).includes(m)){half+=e.sets.length;hit=true}
       }
+      if(!hit)continue;
+      const ts=new Date(h.ts).getTime();
+      if(!last||ts>last){ last=ts; lastSets=full+half*0.5 }
     }
+    const need=last?recNeed(lastSets):0;
     const hrs=last?(now-last)/3600000:999;
-    const pct=last?Math.min(100,Math.round(hrs/72*100)):100;
-    const left=last?Math.max(0,72-hrs):0;
-    return {m,hrs,pct,left,last};
+    const pct=last?Math.min(100,Math.round(hrs/need*100)):100;
+    const left=last?Math.max(0,need-hrs):0;
+    return {m,hrs,pct,left,last,sets:lastSets,need};
   }).sort((a,b)=>a.pct-b.pct);
 }
 function recState(r){
@@ -3557,7 +3639,7 @@ function renderRecover(){
   const fresh=listRows.filter(r=>recState(r).k==='fresh').length;
   t.innerHTML=`
    <div class="h1" style="margin:10px 0 4px">${en?'Recovery':'الاستشفاء'}</div>
-   <div class="mut tiny" style="margin-bottom:12px">${en?'Every muscle is back to 100% after 72 hours':'كل عضلة بترجع 100% بعد 72 ساعة'}</div>
+   <div class="mut tiny" style="margin-bottom:12px;line-height:1.65">${en?'Recovery runs on the sets: a day plus 6 hours per set, half for a set where the muscle only assists.':'الاستشفاء على قد المجموعات: يوم + ٦ ساعات لكل مجموعة، ونص لمجموعة بتساعد بس.'}</div>
    <div class="recsplit">
      <div class="card reccard anim">
        <div class="rechead">
@@ -3613,12 +3695,35 @@ function renderRecover(){
     openMuscle(m);
   });
   const cta=$('#recCta',t);
-  if(cta)cta.onclick=()=>{go('workout')};
+  if(cta)cta.onclick=recReadySheet;
   const _br=$('#bodyRoot',t);
   if(_br){BODY_HOST=_br;try{renderBody()}catch(e){}}
   const _l=$('#recList',t),_c=t.querySelector('.reccard');
   if(_l&&_c)_l.style.maxHeight=Math.max(170,_c.offsetHeight-26)+'px';
   if(REC.sel)applySel(rows);
+}
+/* v256: this button used to drop him on the Workout tab, which told him nothing he did not already
+   know. It now opens the muscles that are actually back and takes him to their exercises. */
+function recReadySheet(){
+  const en=LANG==='en';
+  const rows=recRows().filter(r=>r.m!=='wrist');
+  const ready=rows.filter(r=>recState(r).k==='fresh');
+  const list=ready.length?ready:rows.slice(0,3);
+  const body=openSheet(en?'Ready to train':'جاهزة للتمرين',`
+    <div class="tiny mut" style="line-height:1.6;margin-bottom:10px">${ready.length
+      ?(en?'These are back to 100%. Tap one for its exercises.':'دول رجعوا 100%. دوس على واحدة تشوف تمارينها.')
+      :(en?'Nothing is fully back yet. These are the closest:':'لسه مفيش حاجة رجعت 100%. دول الأقرب:')}</div>
+    ${list.map(r=>{const s=recState(r);
+      const left=Math.max(1,Math.ceil(r.left));
+      return `<div class="mrow3" data-go-mus="${r.m}" style="border-radius:12px">
+      ${mmMini(r.m,MM_FLAT[s.k])}
+      <div class="grow" style="min-width:0">
+        <div class="nm">${en?mus(r.m):mAr(r.m)}</div>
+        <div class="pct" style="color:${s.c}">${r.pct}%${r.last?' · '+(en?left+'h':arH(left)):''}</div>
+      </div></div>`}).join('')}`);
+  $$('[data-go-mus]',body).forEach(row=>row.onclick=()=>{
+    closeSheet(); exFilter=row.dataset.goMus; exQ=''; go('exercises');
+  });
 }
 function recSelect(m,rows,fromList){
   REC.sel=(REC.sel===m&&!fromList)?null:m;
@@ -3671,6 +3776,9 @@ function openMuscle(m){
     <div class="row" style="justify-content:space-between;padding:3px 0">
       <span class="tiny mut">${en?'Last trained':'آخر تمرين'}</span><span style="font-size:13.5px;font-weight:800"${r.last?' class="num"':''}>${lastTxt}</span>
     </div>
+    ${r.last?`<div class="row" style="justify-content:space-between;padding:3px 0">
+      <span class="tiny mut">${en?'Sets it took':'قد إيه اتشغلت'}</span><span class="num" style="font-size:13.5px;font-weight:800">${Math.round(r.sets*10)/10} ${en?'sets':'مجموعة'} · ${en?Math.round(r.need)+'h':arH(Math.round(r.need))}</span>
+    </div>`:''}
     <div class="row" style="justify-content:space-between;padding:3px 0;align-items:flex-start">
       <span class="tiny mut">${en?'What it needs':'محتاجة إيه'}</span>
       <span style="font-size:13.5px;font-weight:700;text-align:end;max-width:62%;line-height:1.4">${needTxt}</span>
@@ -6314,7 +6422,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v255';
+const BUILD='fh-v256';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
