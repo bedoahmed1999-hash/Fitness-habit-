@@ -1441,6 +1441,57 @@ function pageHead(tab){
   const l=LANG==='en';
   return `<div class="phead"><h1>${l?h.en:h.ar}</h1><div class="psub">${l?h.sub:h.subAr}</div></div>`;
 }
+/* The owner's own entry. It is appended after the Account page draws, so it cannot disturb the page
+   he already knows, and it is not in the markup at all for anyone else. */
+function appendOwnerRow(){
+  if(!isOwner())return;
+  const t=$('#tab-account'); if(!t||t.querySelector('#ownerRow'))return;
+  const en=LANG==='en';
+  t.insertAdjacentHTML('beforeend',`<div class="card anim" id="ownerRow" style="padding:12px 14px;margin-top:12px">
+    <button id="ownerOpen" style="width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;cursor:pointer;text-align:start">
+      <span class="grow" style="min-width:0">
+        <span style="display:block;font-size:15px;font-weight:800">${en?'Access':'الصلاحيات'}</span>
+        <span class="tiny mut" style="display:block;line-height:1.4">${en?'Who is in, and their level':'مين جوّه، وعلى أي مستوى'}</span>
+      </span>
+      <span style="width:16px;height:16px;flex:0 0 auto;color:var(--mu2);transform:scaleX(-1);display:block">${IC.back}</span>
+    </button></div>`);
+  const b=$('#ownerOpen',t); if(b)b.onclick=()=>openOwnerSheet();
+}
+function pickLevel(uid,rec,after){
+  const en=LANG==='en';
+  const sh=openSheet(en?'Access level':'مستوى الوصول',
+    `<div class="tiny mut" style="margin-bottom:8px;line-height:1.5"><bdi dir="auto">${esc((rec&&rec.email)||uid)}</bdi></div>`+
+    [1,2,3].map(n=>`<div class="exrow" data-lv="${n}" style="gap:10px">
+      <div class="grow"><div class="nm" style="font-size:14.5px">${levelName(n)}</div></div>
+      ${rec&&rec.level===n?`<span class="pill">${en?'current':'الحالي'}</span>`:''}</div>`).join(''));
+  $$('[data-lv]',sh).forEach(r=>r.onclick=async()=>{
+    const n=+r.dataset.lv;
+    try{ await SYNC.setLevel(uid,n); closeSheet(); haptic(10); toast(en?'Saved':'اتحفظ'); after&&after(); }
+    catch(e){ toast(en?'Could not save it.':'مقدرش يحفظ.'); }
+  });
+}
+async function openOwnerSheet(){
+  if(!isOwner())return;
+  const en=LANG==='en';
+  const body=openSheet(en?'Access':'الصلاحيات',
+    `<div class="tiny mut" style="margin-bottom:10px;line-height:1.5">${en?'Everyone with an account, and their level.':'كل اللي عندهم حساب، والمستوى بتاع كل واحد.'}</div>
+     <div id="owList" class="tiny mut">${en?'Loading...':'بيحمّل...'}</div>`);
+  const host=$('#owList',body);
+  const paint=async()=>{
+    let list=[];
+    try{ list=await SYNC.listAccess() }catch(e){ if(host)host.textContent=(en?'Could not load the list.':'مقدرتش أجيب القائمة.'); return }
+    if(!host)return;
+    host.innerHTML=list.length?list.map(u=>`<div class="row" data-ow="${u.uid}" style="justify-content:space-between;padding:9px 0;border-top:1px solid var(--line);gap:8px">
+        <div class="grow" style="min-width:0">
+          <div style="font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><bdi dir="auto">${esc(u.email||u.uid)}</bdi></div>
+          <div class="tiny mut">${levelName(u.level)}</div>
+        </div>
+        <span class="tiny" style="color:var(--blue2);font-weight:800;flex:0 0 auto">${en?'Change':'غيّر'}</span></div>`).join('')
+      :`<div class="tiny mut" style="padding:8px 0">${en?'No accounts yet.':'مفيش حسابات لسه.'}</div>`;
+    $$('[data-ow]',body).forEach(r=>r.onclick=()=>pickLevel(r.dataset.ow,list.find(x=>x.uid===r.dataset.ow),paint));
+  };
+  paint();
+}
 function renderTab(tab){
   const _pg=$('#tab-'+tab);
   const _st=_pg?_pg.scrollTop:0;
@@ -1456,7 +1507,7 @@ function renderTab(tab){
     }
     if(tab==='recover')renderRecover();
     if(tab==='coach')renderCoach();
-    if(tab==='account'){renderAccount();renderProgress();}
+    if(tab==='account'){renderAccount();renderProgress();appendOwnerRow();}
     /* every tab opens with the same title block as the entry screen */
     try{
       const pg=$('#tab-'+tab);
@@ -1741,6 +1792,7 @@ function offerEarlyStart(sid,day){
   };
 }
 function openDayEditor(day){
+  if(!needLevel(2))return;
   const cur=S.sched.days[day]||'rest';
   const ev=envOf(day);
   const pick=(id,label,sub)=>`<button class="daypick ${cur===id?'on':''}" data-pick="${id}">
@@ -1766,6 +1818,7 @@ function openDayEditor(day){
     <div class="tiny mut" style="margin-top:10px;line-height:1.5">${LANG==='en'?'The session opens already set to this place, and the exercise list follows it.':'التمرين بيفتح على المكان ده، وقايمة التمارين بتتغير على أساسه.'}</div>
     <button class="btn wide" id="dayDone" style="margin-top:16px">${LANG==='en'?'Done':'تم'}</button>`);
   $$('[data-pick]',body).forEach(b=>b.onclick=()=>{
+    if(!needLevel(2))return;
     S.sched.days[day]=b.dataset.pick;S.sched.mine=1;save();haptic(10);openDayEditor(day);renderTab(curTab);
   });
   $$('[data-env]',body).forEach(b=>b.onclick=()=>{
@@ -1802,8 +1855,8 @@ function weekPlan(){
     const lab=day===today?(LANG==='en'?'Today':'النهاردة'):(LANG==='en'?DAYS[day]:DAYAR[day]);
     rows+=`<div class="dayrow ${day===today?'today':''}" data-day="${day}">
       <div class="dn">${lab}</div>
-      <div class="grow"><div style="font-size:15.5px;font-weight:700;color:${s?'var(--tx)':'var(--mu)'}">${s?nm(s):(LANG==='en'?'Rest day':'يوم راحة')}</div>
-      <div class="tiny mut">${s?(()=>{const title=nm(s);const names=sesMus(s).map(m=>LANG==='en'?mus(m):mAr(m));
+      <div class="grow"><div style="font-size:15.5px;font-weight:700;color:${s?'var(--tx)':'var(--mu)'}">${s?dayTitle(s):(LANG==='en'?'Rest day':'يوم راحة')}</div>
+      <div class="tiny mut">${s?(()=>{const title=dayTitle(s);const names=sesMus(s).map(m=>LANG==='en'?mus(m):mAr(m));
         const rest=names.filter(n=>String(title).indexOf(n)<0);
         return (rest.length?rest.join(' · ')+' · ':'')+envName(ev)})():(LANG==='en'?'Nothing planned':'مفيش حاجة')}</div></div>
       ${s?`<button class="iconbtn" data-start="${v}" data-sday="${day}" style="width:34px;height:34px">${IC.play.replace('viewBox','style="width:15px;height:15px" viewBox')}</button>`:'<span></span>'}
@@ -1826,6 +1879,29 @@ function nm(e){return !e? '' : (LANG==='en'?(e.en||(typeof trText==='function'&&
 /* v174: the English UI must never render the Arabic title. A routine saved with only an Arabic name
    used to fall through to s.ar on every surface that showed it. English now takes the English field,
    then the English name of a custom routine, then a translation, and only then a neutral label. */
+/* v225: the sessions the app builds for him were saved with the Arabic muscle-joined title in both
+   language fields, so English mode had nothing ASCII to show. This repairs what is already on his
+   phone, not only what gets built from now on. */
+function fixSessionTitles(){
+  const bad=v=>!!v&&/[\u0600-\u06FF]/.test(String(v));
+  let n=0;
+  const fix=o=>{
+    if(!o)return;
+    const en=o.en||o.nameEn||'', ar=o.ar||o.nameAr||'';
+    if(!bad(en))return;
+    const m=(typeof musDayName==='function')?musDayName(o.mus||o.muscles||[]):null;
+    let next='';
+    if(m&&m.en&&!bad(m.en))next=m.en;
+    else if(typeof trText==='function'){ const t=trText(ar)||''; if(t&&!bad(t))next=t }
+    if(!next)next='Workout';
+    if(o.en!==undefined)o.en=next; else o.nameEn=next;
+    n++;
+  };
+  try{ Object.keys(DB.sessions||{}).forEach(k=>fix(DB.sessions[k])) }catch(e){}
+  try{ (S.custom||[]).forEach(fix) }catch(e){}
+  if(n)try{save()}catch(e){}
+  return n;
+}
 function dayTitle(s){
   if(!s) return '';
   /* the test is Arabic script, not ASCII: the muscle-joined title carries a middle dot (U+00B7) */
@@ -2713,7 +2789,7 @@ function renderWorkout(){
    </div>
    <div class="card anim" style="margin-bottom:12px">
      <div class="sec" style="margin:2px 0 8px"><h2>${LANG==='en'?"Today's exercises":'تمارين النهاردة'}</h2><span class="tiny mut num">${nEx(ord.length)}</span></div>
-     <div class="tiny mut" style="margin:0 0 4px">${LANG==='en'?'Tap the handle to reorder or swap':'دوس على المقبض ترتّب أو تبدّل'}</div>
+     <div class="tiny mut" style="margin:0 0 4px">${hasLevel(2)?(LANG==='en'?'Tap the handle to reorder or swap':'دوس على المقبض ترتّب أو تبدّل'):(LANG==='en'?'Do these in the order shown':'اعمل التمارين بالترتيب ده')}</div>
      ${ord.slice(0,7).map(id=>{
        const e=EX[id];if(!e)return'';const tg=targetsOf(ns.sid,id);
        return `<div class="exrow" data-ex="${id}">
@@ -2832,6 +2908,12 @@ function openBody(){
    Three cumulative levels on the user's own document: 1 exercises and logging, 2 adds calories, food and
    routines with editing, 3 adds the AI coach. The level is checked where the work happens, not only where
    the button is drawn, and it is stored on the document so it survives a reinstall. */
+/* The three levels, named by him. Both languages, one to one, used verbatim wherever a level is shown. */
+const LEVEL_NAMES={1:{en:'Gym only',ar:'جيم وبس'},2:{en:'Fit and gym',ar:'فتنس وجيم'},3:{en:'Full power of AI',ar:'قوة الذكاء الاصطناعي كاملة'}};
+function levelName(n){ const v=LEVEL_NAMES[n]||LEVEL_NAMES[1]; return LANG==='en'?v.en:v.ar }
+/* The owner is a separate thing from the level: level 3 does not make anyone a manager. */
+const OWNER={uid:'',me:false};
+function isOwner(){ return !!OWNER.me }
 function accessLevel(){
   const n=Number(S&&S.access);
   if(n===1||n===2||n===3)return n;
@@ -2850,12 +2932,12 @@ function needLevel(n){
   return false;
 }
 function lockedCard(n,en){
-  const t=n>=3?(en?'The AI coach':'المدرب الذكي'):(en?'Calories, food and routines':'السعرات والأكل والجداول');
+  /* one short line: the level's own name, then who can change it */
   return `<div class="card anim" style="margin:10px 0">
-    <div style="font-size:15.5px;font-weight:800">${en?'Not included in this access level':'مش ضمن مستوى الوصول ده'}</div>
+    <div style="font-size:15.5px;font-weight:800">${levelName(n)}</div>
     <div class="tiny mut" style="margin-top:6px;line-height:1.6">${en
-      ?(t+' needs access level '+n+'. This account is on level '+accessLevel()+'. Ask the manager to raise it.')
-      :(t+' محتاج مستوى وصول '+n+'. الحساب ده على مستوى '+accessLevel()+'. اطلب من المدير يرفعه.')}</div></div>`;
+      ?'This part needs that level. Ask the owner to raise your access.'
+      :'الجزء ده محتاج المستوى ده. اطلب من صاحب التطبيق يرفع صلاحيتك.'}</div></div>`;
 }
 function renderBody(){
   const t=BODY_HOST; if(!t)return;
@@ -4191,7 +4273,7 @@ function openSessionInfo(sid){
         <span class="tiny mut">${d===new Date().getDay()?(LANG==='en'?'Scheduled for today':'دي تمرينة النهاردة'):(LANG==='en'?'Scheduled for '+r.txt.toLowerCase():'متسجل على '+r.txt)}</span></div>`})()}
     <div class="row" style="gap:8px;margin-bottom:8px">
       <button class="btn sm soft" id="rnOpen">${LANG==='en'?'Rename':'غيّر الاسم'}</button>
-      <span class="tiny mut grow" style="line-height:1.4">${LANG==='en'?'Tap the handle to reorder or swap. It saves to this routine.':'دوس على المقبض ترتّب أو تبدّل. التغيير بيتحفظ في الروتين ده.'}</span>
+      <span class="tiny mut grow" style="line-height:1.4">${hasLevel(2)?(LANG==='en'?'Tap the handle to reorder or swap. It saves to this routine.':'دوس على المقبض ترتّب أو تبدّل. بيتحفظ في الروتين ده.'):(LANG==='en'?'Do these in the order shown.':'اعمل التمارين بالترتيب ده.')}</span>
     </div>
     ${ord.map((id)=>{const e=EX[id];if(!e)return'';const tg=targetsOf(sid,id);
       return `<div class="exrow" data-x="${id}"><div class="tile sm">${EXIMG(e)}</div>
@@ -5576,7 +5658,8 @@ function openSchedule(){
   const bind=()=>{
     const b=el.querySelector('.sbody');
     $$('[data-split]',b).forEach(x=>x.onclick=()=>{S.sched.split=x.dataset.split;save();draw();renderTab(curTab)});
-    $$('[data-day]',b).forEach(sel=>sel.onchange=()=>{S.sched.days[sel.dataset.day]=sel.value;save();renderTab(curTab);toast('اتحفظ الجدول')});
+    $$('[data-day]',b).forEach(sel=>sel.onchange=()=>{if(!needLevel(2)){sel.value=S.sched.days[sel.dataset.day]||'rest';return}
+      S.sched.days[sel.dataset.day]=sel.value;save();renderTab(curTab);toast('اتحفظ الجدول')});
     $$('[data-tog]',b).forEach(t=>t.onclick=()=>{const a=$('#acc-'+t.dataset.tog,b);a.style.display=a.style.display==='none'?'block':'none'});
     $$('[data-up]',b).forEach(x=>x.onclick=()=>move(x.dataset.up,0,-1));
     $$('[data-down]',b).forEach(x=>x.onclick=()=>move(x.dataset.down,0,1));
@@ -5786,7 +5869,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v224';
+const BUILD='fh-v225';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -7095,7 +7178,11 @@ async function postJsonRetry(body){
   }
 }
 async function postJson(body){
-  const res=await fetch(aiUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  /* v225: the call carries the signed-in account's Firebase ID token. Until the Worker checks it this
+     header is simply ignored; once it does, the level is enforced where the browser cannot lie about it. */
+  const h={'Content-Type':'application/json'};
+  try{ const t=(window.SYNC&&SYNC.getIdToken)?await SYNC.getIdToken():''; if(t)h['Authorization']='Bearer '+t }catch(e){}
+  const res=await fetch(aiUrl(),{method:'POST',headers:h,body:JSON.stringify(body)});
   const raw=await res.text();
   let j=null;try{j=JSON.parse(raw)}catch(e){}
   if(!res.ok||!j)throw {code:res.status,msg:(j&&j.error)||raw.slice(0,140)};
@@ -7887,7 +7974,7 @@ const SYNC=(function(){
       db=fs.getFirestore(app);
       SYNC.fs=fs;SYNC.au=au;
       au.onAuthStateChanged(auth,u=>{user=u;try{renderTab('account')}catch(e){}
-        if(u&&claim(u.uid))pull();
+        if(u&&claim(u.uid)){pull();syncAccess().then(()=>{try{renderTab('account')}catch(e){}}).catch(()=>{})}
       });
       return true;
     }catch(e){lastErr=String(e&&e.message||e);return false}
@@ -7944,6 +8031,59 @@ const SYNC=(function(){
     localStorage.setItem('fh_owner',uid);
     location.reload();
     return false;
+  }
+  /* ---------- owner and the access list (v225) ----------
+     The owner is decided by a single document that can be written once, by the account that already
+     holds its own data. Nobody can raise their own level: the level lives in access/<uid>, a new account
+     may only create its own record at level 1, and only the owner may update one. The rules do that,
+     not this code. */
+  function ownerRef(){ return fs.doc(db,'owner','main') }
+  function accessRef(uid){ return fs.doc(db,'access',uid||user.uid) }
+  async function ensureOwner(){
+    if(!user)return false;
+    let uid='';
+    try{ const s=await fs.getDoc(ownerRef()); uid=s.exists()?String((s.data()||{}).uid||''):'' }
+    catch(e){ return false }            /* unreadable: do not claim, do not show the screen */
+    if(!uid){
+      try{
+        const mine=await fs.getDoc(fs.doc(db,'fitness',user.uid));
+        if(mine.exists()){
+          await fs.setDoc(ownerRef(),{uid:user.uid,at:Date.now()});
+          uid=user.uid;
+        }
+      }catch(e){}
+    }
+    OWNER.uid=uid; OWNER.me=!!(uid&&user.uid===uid);
+    try{ localStorage.setItem('fh_owner_uid',uid||'') }catch(e){}
+    return OWNER.me;
+  }
+  async function ensureAccess(){
+    if(!user)return null;
+    try{
+      const s=await fs.getDoc(accessRef());
+      if(s.exists()){ const d=s.data()||{}; return {level:Number(d.level)||1,email:String(d.email||'')} }
+      const level=OWNER.me?3:1;
+      const email=String(user.email||'');
+      await fs.setDoc(accessRef(),{email:email,level:level,at:Date.now()});
+      return {level:level,email:email};
+    }catch(e){ return null }
+  }
+  async function listAccess(){
+    const snap=await fs.getDocs(fs.collection(db,'access'));
+    const out=[];
+    snap.forEach(d=>{ const v=d.data()||{}; out.push({uid:d.id,email:String(v.email||''),level:Number(v.level)||1}) });
+    out.sort((a,b)=>a.email<b.email?-1:(a.email>b.email?1:0));
+    return out;
+  }
+  async function setLevel(uid,level){
+    if(!OWNER.me)throw new Error('not the owner');
+    await fs.setDoc(fs.doc(db,'access',uid),{level:Number(level)||1},{merge:true});
+  }
+  async function syncAccess(){
+    await ensureOwner();
+    const a=await ensureAccess();
+    if(a&&a.level){ S.access=a.level; save(); }
+    return a;
   }
   function photoCol(){ return SYNC.fs.collection(db,'fitness',user.uid,'photos') }
   async function photoList(){
@@ -8058,7 +8198,7 @@ const SYNC=(function(){
     try{
       if(mode==='create')await au.createUserWithEmailAndPassword(auth,email,pass);
       else await au.signInWithEmailAndPassword(auth,email,pass);
-      user=auth.currentUser;lastErr='';if(claim(user.uid))await pull();
+      user=auth.currentUser;lastErr='';if(claim(user.uid)){await pull();try{await syncAccess()}catch(e){}}
       return {ok:true};
     }catch(e){return {ok:false,err:errText(e)}}
   }
@@ -8110,6 +8250,8 @@ const SYNC=(function(){
   }
   window.addEventListener('online',()=>{ if(user){pull()} else if(pending){push()} });
   return {loadCfg,saveCfg,boot,touch,push,pull,signIn,signOutNow,status,errText,resetPassword,
+    ensureOwner,ensureAccess,listAccess,setLevel,syncAccess,
+    async getIdToken(){ try{ return user?await user.getIdToken():'' }catch(e){ return '' } },
     get conflictDoc(){ if(!conflictDoc){ try{const s=localStorage.getItem('fh_sync_conflict'); if(s)conflictDoc=JSON.parse(s)}catch(e){} } return conflictDoc },
     set conflictDoc(v){ conflictDoc=v;
       try{ if(v)localStorage.setItem('fh_sync_conflict',JSON.stringify(v)); else localStorage.removeItem('fh_sync_conflict') }catch(e){} },
@@ -9824,4 +9966,7 @@ try{v156Migrate()}catch(e){}
 
 init();
 try{v156Migrate()}catch(e){}
+/* v225: repair the routine titles already saved on his phone before anything draws */
+try{ fixSessionTitles() }catch(e){}
+try{ if(DB&&DB.sessions)renderTab(curTab) }catch(e){}
 

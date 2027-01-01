@@ -198,13 +198,17 @@ html[dir="rtl"] .tiny,html[dir="rtl"] .mut{line-height:1.55}
 .demowrap{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .demowrap .expand{position:absolute;right:8px;bottom:8px;width:28px;height:28px;border-radius:9px;background:rgba(17,23,38,.52);display:grid;place-items:center;pointer-events:none;z-index:2}
 .demowrap .expand svg{width:15px;height:15px;stroke:var(--ink);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.mstage{background:#0B0F1A;border-radius:16px;overflow:hidden;display:grid;place-items:center;min-height:54vh}
+/* v225: the frame used to be forced to 54/62vh tall, so a 600x338 clip (or a square still) sat in the
+   middle of a dark box with up to 320 px of empty navy above and below, and the white artwork read as a
+   square floating in it. The frame now hugs the artwork: dark behind a clip, the artwork's own white
+   behind a still, no band either way. */
+.mstage{background:#0B0F1A;border-radius:16px;overflow:hidden;display:block;min-height:0}
 .mstage video,.mstage img{width:100%;height:auto;display:block}
 .mhint{text-align:center;margin-top:10px;font-size:12.5px;color:var(--ink-3)}
 .demowrap .playhint{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;background:rgba(11,15,26,.42);color:var(--ink);font-size:12.5px;font-weight:700;z-index:3}
 .demowrap .playhint .pb{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.94);color:#111726;display:grid;place-items:center}
 .demowrap .playhint .pb svg{width:18px;height:18px;fill:currentColor;stroke:none;margin-left:2px}
-.mstage{min-height:62vh;align-content:center}
+.mstage{min-height:0}
 .sbody.mediabody{padding:10px 10px 20px}
 .demo2{position:relative;aspect-ratio:600/338;height:auto;max-height:60vh;width:100%}
 .demo2 img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
@@ -1681,8 +1685,8 @@ const EN={
 "لأ": "No"
 };
 </script>
-<script defer src="library.js?v=fh-v224"></script>
-<script defer src="app.js?v=fh-v224"></script>
+<script defer src="library.js?v=fh-v225"></script>
+<script defer src="app.js?v=fh-v225"></script>
 <script defer onload="try{window.FH_IMG_READY=1;renderAll()}catch(e){}" src="images.bundle.js?v=e1f267a4aca3b98aca99620d51a45811-6"></script>
 <script defer src="media.bundle.js?v=154d897caa626e50d60ce2fcc75d5133"></script>
 </body>
