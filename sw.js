@@ -3,14 +3,14 @@
    next open. The cache is only a fallback for being offline, and for assets whose URL carries the
    version. Installing must never be able to fail: every install fetch is guarded, and the 79 animated
    GIFs are precached here so a card whose picture was never opened still shows offline. */
-const C='fh-v216';
+const C='fh-v217';
 /* v177: media lives in its own cache that no version bump may touch. The shell cache is rebuilt
    per build; the media cache is not, so an update downloads the page and nothing else. */
 const M='fh-media';
 /* v176: the shell only. The media bundles and every clip are downloaded by the app's own download
    screen and kept in the persistent media cache, so a version bump never re-fetches 67 MB. */
 const CORE=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./icon-180.png','./icon-maskable-192.png','./icon-maskable-512.png','./favicon-32.png',
-  './archivo-800.woff2','./dmsans-400-500.woff2','./inter-400-600.woff2','./plexar-400.woff2','./plexar-500.woff2','./plexar-600.woff2'];
+  './library.js','./app.js','./archivo-800.woff2','./dmsans-400-500.woff2','./inter-400-600.woff2','./plexar-400.woff2','./plexar-500.woff2','./plexar-600.woff2'];
 /* v176: everything that is not part of the shell lives in the persistent cache, so no update
    re-downloads a clip, a GIF, a bundle or a picture. */
 const shellPaths=new Set(CORE.map(u=>new URL(u,self.location).pathname));
