@@ -925,31 +925,49 @@ function bodyIcon(m,size,color){
 
 
 function openProgram(pid){
+  /* v251: the programs list only had a Choose button, and tapping the card itself did nothing, so the
+     contents were invisible until he had already committed. The card now opens this detail, and the detail
+     shows every day and every exercise with the sets and reps the program prescribes. Nothing is applied
+     until the button at the foot. */
   const pr=PROGS.find(p=>p.id===pid); if(!pr)return;
-  const on=S.prog&&S.prog.id===pid;
-  const body=`<div class="tiny mut" style="margin-bottom:10px;line-height:1.5">${LANG==='en'?pr.goal.en:pr.goal.ar}</div>
-    <div class="why" style="margin-bottom:12px">${LANG==='en'?pr.why.en:pr.why.ar}</div>
-    ${pr.days.map((d,k)=>`<div class="exrow" style="cursor:default">
-      <div class="tile sm"><img src="${(EX[d.ex[0]]||{}).img||''}" alt=""></div>
-      <div class="grow"><div class="nm">${LANG==='en'?'Day':'يوم'} ${k+1} · ${LANG==='en'?d.en:d.ar}</div>
-        <div class="sub">${nEx(d.ex.length)}</div></div>
-      <button class="btn sm ghost" data-pday="${k}" style="height:32px">${LANG==='en'?'Start':'ابدأ'}</button>
-    </div>`).join('')}
-    <div class="tiny mut" style="margin:12px 0;line-height:1.5">${LANG==='en'?pr.progress.en:pr.progress.ar}</div>
-    <button class="btn wide" id="pGo" style="height:52px">${on?(LANG==='en'?'Continue where I left off':'كمّل من حيث ما وقفت'):(LANG==='en'?'Start this program':'ابدأ البرنامج')}</button>`;
-  openSheet(LANG==='en'?pr.en:pr.ar,body);
-  $('#pGo').onclick=()=>{
-    closeSheet();
-    if(!on){startProg(pid);}
-    const d=activeProg()?S.prog.day||0:0;
-    startSession('p:'+pid+':'+d);
+  const en=LANG==='en', on=!!(S.prog&&S.prog.id===pid);
+  const presc=(k)=>{
+    const ses=DB.sessions['p:'+pid+':'+k];
+    return (ses&&ses.ex)?ses.ex:[];
   };
-  $$('[data-pday]',$('#sheetBody')).forEach(b=>b.onclick=()=>{
-    const k=+b.dataset.pday;
-    if(!on){S.prog={id:pid,week:1,day:k,started:new Date().toISOString()};save()}
-    else {S.prog.day=k;save()}
-    closeSheet();startSession('p:'+pid+':'+k);
-  });
+  const dayRow=(d,k)=>`<div class="card tight" style="margin-top:10px;padding:12px 12px 6px">
+      <div class="row" style="justify-content:space-between;align-items:baseline;gap:10px">
+        <div style="font-size:15.5px;font-weight:800">${en?'Day':'يوم'} ${k+1} · ${en?d.en:d.ar}</div>
+        <span class="pill">${nEx((d.ex||[]).length)}</span>
+      </div>
+      ${presc(k).map(x=>{const e=EX[x.id]||{};return `<div class="row" style="gap:10px;padding:8px 0;border-top:1px solid var(--line);align-items:center">
+        <div class="tile sm" style="width:38px;height:38px;flex:0 0 auto"><img src="${e.img||''}" alt="" onerror="this.style.display='none'"></div>
+        <div class="grow" style="min-width:0"><div class="nm ell" style="font-size:14px">${nm(e)}</div>
+          <div class="tiny mut"><bdi dir="ltr" class="num">${x.sets} × ${x.reps}</bdi> ${en?'reps':'عدات'}</div></div>
+      </div>`}).join('')}
+      ${d.cardio?`<div class="tiny mut" style="padding:8px 0;border-top:1px solid var(--line);line-height:1.5">${en?'Cardio: ':'كارديو: '}${en?d.cardio.en:d.cardio.ar}</div>`:''}
+    </div>`;
+  const body=`<div class="tiny mut" style="margin-bottom:8px;line-height:1.5">${en?pr.goal.en:pr.goal.ar}</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">
+      <span class="pill">${pr.weeks} ${en?'weeks':'أسابيع'}</span>
+      <span class="pill">${pr.perWeek} ${en?'days a week':'أيام في الأسبوع'}</span>
+      <span class="pill">${nEx((pr.days||[]).reduce((a,d)=>a+((d.ex||[]).length),0))}</span>
+    </div>
+    <div class="why">${en?pr.why.en:pr.why.ar}</div>
+    <div class="sec" style="margin-top:14px"><h2>${en?'The days':'الأيام'}</h2></div>
+    ${(pr.days||[]).map(dayRow).join('')}
+    <div class="tiny mut" style="margin:14px 0 4px;line-height:1.5">${en?pr.progress.en:pr.progress.ar}</div>`;
+  const el=mkScreen({title:en?pr.en:pr.ar, body,
+    foot:`<button class="btn wide go" id="pGo" style="height:52px">${on?(en?'Continue this program':'كمّل البرنامج ده'):(en?'Choose this program':'اختار البرنامج ده')}</button>`});
+  openScreen(el);
+  const go=$('#pGo',el);
+  if(go)go.onclick=()=>{
+    if(!needLevel(2))return;
+    if(!on)startProg(pid);
+    closeScreen(el,true);
+    try{ go('workout') }catch(e){}
+    toast(on?(en?'Continuing':'بيكمّل'):(en?'Program chosen':'البرنامج اتحدد'));
+  };
 }
 
 /* ---------- state ---------- */
@@ -1627,6 +1645,8 @@ function renderRoutines(){
   $$('[data-day]',t).forEach(b=>b.onclick=()=>openDayEditor(+b.dataset.day));
   $$('[data-cstart]',t).forEach(b=>b.onclick=e=>{e.stopPropagation();startSession('c:'+b.dataset.cstart)});
   $$('[data-ppick]',t).forEach(b=>b.onclick=e=>{e.stopPropagation();openProgram(b.dataset.ppick)});
+  /* v251: the whole card opens the program, so its contents are never hidden behind a commit */
+  $$('[data-pcard]',t).forEach(c=>c.onclick=()=>openProgram(c.dataset.pcard));
   $$('[data-edit]',t).forEach(b=>b.onclick=e=>{e.stopPropagation();openBuilder(b.dataset.edit)});
   const sp2=$('#stopProg',t); if(sp2)sp2.onclick=stopProg;
   $$('[data-stop-prog]',t).forEach(b=>b.onclick=e=>{e.stopPropagation();stopProg()});
@@ -3869,11 +3889,11 @@ function progView(){
   return `<div class="h1" style="margin:8px 0 6px">${LANG==='en'?'Programs':'برامج جاهزة'}</div>
    ${PROGS.map((pr,i)=>{
      const on=act&&act.id===pr.id;
-     return `<div class="card anim d${Math.min(i+1,5)}">
+     return `<div class="card anim d${Math.min(i+1,5)}" data-pcard="${pr.id}" style="cursor:pointer">
        <div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px">
          <div class="grow"><div style="font-size:18px;font-weight:800">${LANG==='en'?pr.en:pr.ar}</div>
            <div class="tiny mut" style="margin-top:4px;line-height:1.4">${LANG==='en'?pr.goal.en:pr.goal.ar}</div></div>
-         <button class="btn sm ${on?'':'ghost'}" data-ppick="${pr.id}" style="height:34px">${on?(LANG==='en'?'Continue':'كمّل'):(LANG==='en'?'Choose':'اختار')}</button>
+         <button class="btn sm ${on?'':'ghost'}" data-ppick="${pr.id}" style="height:34px">${LANG==='en'?'View':'اعرض'}</button>
        </div>
        <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">
          <span class="pill">${pr.weeks} ${LANG==='en'?'weeks':'أسابيع'}</span>
@@ -6137,7 +6157,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v250';
+const BUILD='fh-v251';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
