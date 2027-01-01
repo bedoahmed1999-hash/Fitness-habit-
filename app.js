@@ -1444,18 +1444,54 @@ function pageHead(tab){
 /* The owner's own entry. It is appended after the Account page draws, so it cannot disturb the page
    he already knows, and it is not in the markup at all for anyone else. */
 function appendOwnerRow(){
-  if(!isOwner())return;
   const t=$('#tab-account'); if(!t||t.querySelector('#ownerRow'))return;
   const en=LANG==='en';
+  /* v237: SYNC is a top-level const, so it is NOT on window - reading window.SYNC here was always
+     undefined and the row silently never drew. Same mistake was in the coach's token header. */
+  const st=(typeof SYNC!=='undefined'&&SYNC.ownerState)||{state:'unknown',signedIn:false};
+  if(!st.signedIn)return;                      /* nothing to say until there is an account */
+  if(st.me){
+    t.insertAdjacentHTML('beforeend',`<div class="card anim" id="ownerRow" style="padding:12px 14px;margin-top:12px">
+      <button id="ownerOpen" style="width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;cursor:pointer;text-align:start">
+        <span class="grow" style="min-width:0">
+          <span style="display:block;font-size:15px;font-weight:800">${en?'Access':'الصلاحيات'}</span>
+          <span class="tiny mut" style="display:block;line-height:1.4">${en?'Who is in, and their level':'مين جوّه، وعلى أي مستوى'}</span>
+        </span>
+        <span style="width:16px;height:16px;flex:0 0 auto;color:var(--mu2);transform:scaleX(-1);display:block">${IC.back}</span>
+      </button></div>`);
+    const b=$('#ownerOpen',t); if(b)b.onclick=()=>openOwnerSheet();
+    return;
+  }
+  /* v237: not set up, and he deserves to know which part. Three states, three plain lines. */
+  let line='', btn='';
+  if(st.state==='denied'){
+    line=en?'Access could not be checked: the database refused to read the owner record (permission denied). The rules in firestore.rules have not been published yet.'
+           :'مش قادر أتحقق من الصلاحيات: قاعدة البيانات رفضت قراءة سجل المالك (permission denied). قواعد firestore.rules لسه ما اتنشرتش.';
+  } else if(st.state==='none'){
+    line=en?'This account is signed in, but no owner is set yet.'
+           :'الحساب ده مسجل دخول، بس لسه مفيش مالك متسجل.';
+    btn=en?'Claim this account as the owner':'خلّي الحساب ده هو المالك';
+  } else if(st.state==='claimfail'){
+    line=(en?'Claiming the owner failed: ':'تسجيل المالك فشل: ')+(st.err||'denied');
+    btn=en?'Try again':'حاول تاني';
+  } else if(st.state==='other'){
+    line=en?'This account is not the owner. Another account owns this app.'
+           :'الحساب ده مش المالك. حساب تاني هو اللي مالك التطبيق.';
+  } else {
+    line=en?'Access could not be checked yet.':'لسه ما قدرتش أتحقق من الصلاحيات.';
+  }
   t.insertAdjacentHTML('beforeend',`<div class="card anim" id="ownerRow" style="padding:12px 14px;margin-top:12px">
-    <button id="ownerOpen" style="width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;cursor:pointer;text-align:start">
-      <span class="grow" style="min-width:0">
-        <span style="display:block;font-size:15px;font-weight:800">${en?'Access':'الصلاحيات'}</span>
-        <span class="tiny mut" style="display:block;line-height:1.4">${en?'Who is in, and their level':'مين جوّه، وعلى أي مستوى'}</span>
-      </span>
-      <span style="width:16px;height:16px;flex:0 0 auto;color:var(--mu2);transform:scaleX(-1);display:block">${IC.back}</span>
-    </button></div>`);
-  const b=$('#ownerOpen',t); if(b)b.onclick=()=>openOwnerSheet();
+    <div style="font-size:14.5px;font-weight:800;margin-bottom:6px">${en?'Access':'الصلاحيات'}</div>
+    <div class="tiny mut" style="line-height:1.55">${esc(line)}</div>
+    ${btn?`<button class="btn sm go wide" id="ownerClaim" style="margin-top:10px">${btn}</button>`:''}
+  </div>`);
+  const c=$('#ownerClaim',t);
+  if(c)c.onclick=async()=>{
+    c.disabled=true;
+    const r=await SYNC.claimOwnerNow();
+    if(r.ok){ toast(en?'You are the owner now':'انت المالك دلوقتي'); renderTab('account') }
+    else { toast((en?'Could not claim it: ':'مقدرش يسجّل: ')+(r.err||'denied')); c.disabled=false }
+  };
 }
 function pickLevel(uid,rec,after){
   const en=LANG==='en';
@@ -2927,7 +2963,7 @@ function openBody(){
 const LEVEL_NAMES={1:{en:'Gym only',ar:'جيم وبس'},2:{en:'Fit and gym',ar:'فتنس وجيم'},3:{en:'Full power of AI',ar:'قوة الذكاء الاصطناعي كاملة'}};
 function levelName(n){ const v=LEVEL_NAMES[n]||LEVEL_NAMES[1]; return LANG==='en'?v.en:v.ar }
 /* The owner is a separate thing from the level: level 3 does not make anyone a manager. */
-const OWNER={uid:'',me:false};
+const OWNER={uid:'',me:false,state:'unknown',err:''};   /* unknown | denied | none | claimed | other */
 function isOwner(){ return !!OWNER.me }
 function accessLevel(){
   const n=Number(S&&S.access);
@@ -6002,7 +6038,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v236';
+const BUILD='fh-v237';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -7323,7 +7359,7 @@ async function postJson(body){
   /* v225: the call carries the signed-in account's Firebase ID token. Until the Worker checks it this
      header is simply ignored; once it does, the level is enforced where the browser cannot lie about it. */
   const h={'Content-Type':'application/json'};
-  try{ const t=(window.SYNC&&SYNC.getIdToken)?await SYNC.getIdToken():''; if(t)h['Authorization']='Bearer '+t }catch(e){}
+  try{ const t=(typeof SYNC!=='undefined'&&SYNC.getIdToken)?await SYNC.getIdToken():''; if(t)h['Authorization']='Bearer '+t }catch(e){}
   const res=await fetch(aiUrl(),{method:'POST',headers:h,body:JSON.stringify(body)});
   const raw=await res.text();
   let j=null;try{j=JSON.parse(raw)}catch(e){}
@@ -8187,23 +8223,50 @@ const SYNC=(function(){
      not this code. */
   function ownerRef(){ return fs.doc(db,'owner','main') }
   function accessRef(uid){ return fs.doc(db,'access',uid||user.uid) }
+  /* v237: this used to fail silently in three different ways - rules not published, no owner yet, or
+     the claim write refused - and the only symptom was a missing row. Each one now leaves a state the
+     Account page can print, so he is never left guessing. It runs on every sign-in and every open, so a
+     failed claim is retried the next time the app starts. */
   async function ensureOwner(){
-    if(!user)return false;
+    if(!user){ OWNER.state='unknown'; OWNER.err=''; return false }
     let uid='';
     try{ const s=await fs.getDoc(ownerRef()); uid=s.exists()?String((s.data()||{}).uid||''):'' }
-    catch(e){ return false }            /* unreadable: do not claim, do not show the screen */
+    catch(e){
+      OWNER.uid=''; OWNER.me=false; OWNER.state='denied';
+      OWNER.err=String((e&&(e.code||e.message))||e||'denied');
+      return false;
+    }
     if(!uid){
-      try{
-        const mine=await fs.getDoc(fs.doc(db,'fitness',user.uid));
-        if(mine.exists()){
+      OWNER.state='none'; OWNER.err='';
+      let mineOk=false;
+      try{ const mine=await fs.getDoc(fs.doc(db,'fitness',user.uid)); mineOk=!!(mine&&mine.exists()) }
+      catch(e){ mineOk=false }
+      if(mineOk){
+        try{
           await fs.setDoc(ownerRef(),{uid:user.uid,at:Date.now()});
-          uid=user.uid;
+          uid=user.uid; OWNER.state='claimed';
+        }catch(e){
+          OWNER.state='claimfail'; OWNER.err=String((e&&(e.code||e.message))||e||'denied');
         }
-      }catch(e){}
+      }
     }
     OWNER.uid=uid; OWNER.me=!!(uid&&user.uid===uid);
+    if(OWNER.me)OWNER.state='claimed';
+    else if(uid&&!OWNER.me&&OWNER.state!=='claimfail')OWNER.state='other';
     try{ localStorage.setItem('fh_owner_uid',uid||'') }catch(e){}
     return OWNER.me;
+  }
+  /* the manual claim, for the case where the automatic one ran before his data existed */
+  async function claimOwnerNow(){
+    if(!user)return {ok:false,err:'noaccount'};
+    try{
+      await fs.setDoc(ownerRef(),{uid:user.uid,at:Date.now()});
+      OWNER.uid=user.uid; OWNER.me=true; OWNER.state='claimed'; OWNER.err='';
+      return {ok:true};
+    }catch(e){
+      OWNER.state='claimfail'; OWNER.err=String((e&&(e.code||e.message))||e||'denied');
+      return {ok:false,err:OWNER.err};
+    }
   }
   async function ensureAccess(){
     if(!user)return null;
@@ -8398,7 +8461,8 @@ const SYNC=(function(){
   }
   window.addEventListener('online',()=>{ if(user){pull()} else if(pending){push()} });
   return {loadCfg,saveCfg,boot,touch,push,pull,signIn,signOutNow,status,errText,resetPassword,
-    ensureOwner,ensureAccess,listAccess,setLevel,syncAccess,
+    ensureOwner,ensureAccess,listAccess,setLevel,syncAccess,claimOwnerNow,
+    get ownerState(){ return {state:OWNER.state,err:OWNER.err,me:OWNER.me,signedIn:!!user} },
     async getIdToken(){ try{ return user?await user.getIdToken():'' }catch(e){ return '' } },
     get conflictDoc(){ if(!conflictDoc){ try{const s=localStorage.getItem('fh_sync_conflict'); if(s)conflictDoc=JSON.parse(s)}catch(e){} } return conflictDoc },
     set conflictDoc(v){ conflictDoc=v;
