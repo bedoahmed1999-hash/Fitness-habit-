@@ -1180,6 +1180,15 @@ img,video{filter:var(--img-filter);background:var(--art-pad)!important}
    washing every card heading in light. Fold it into the background, which paints under content. */
 .card:before,.rcard:before,.wcard:before{display:none!important}
 .card,.rcard,.altcard,.stat,.wcard,.exhero,.sheet-card{background-image:linear-gradient(180deg,var(--sheen),transparent 38%)!important}
+/* v215: readable type and real line structure in the coach answer, and isolation for every run of
+   digits or Latin inside an Arabic sentence. He asked for bigger text in every app we have built him. */
+.aib.ab .cl{font-size:15.5px;line-height:1.8;margin:0 0 9px;unicode-bidi:plaintext;text-align:start;white-space:normal}
+.aib.ab .cl:last-child{margin-bottom:0}
+.aib.ab .cl-name{font-weight:800;font-size:13.5px;line-height:1.5;color:var(--ink-2);margin-bottom:2px;letter-spacing:.01em}
+.aib.ab .cl-body{font-size:15.5px;line-height:1.8}
+.aib bdi{unicode-bidi:isolate}
+html[dir="rtl"] .aib.ab .cl,html[dir="rtl"] .aib.ab .cl-body{font-size:16.5px;line-height:1.95}
+html[dir="rtl"] .aib.ab .cl-name{font-size:14px;line-height:1.6}
 /* coach bubbles: the base rules are dark-theme only, so in light the answer was navy on brown */
 .aib.ab{background:var(--card)!important;border:1px solid var(--line)!important;color:var(--ink)!important;
   box-shadow:var(--card-shadow)!important}
@@ -4797,7 +4806,7 @@ function renderBody(){
     const col=d>0?'var(--butter)':'var(--coral)';
     return `<span class="tiny num" data-nol10n style="color:${col};font-weight:800">${d>0?'+':''}${kg(d)} ${unit}</span>`;
   };
-  const goalWord = c.goal==='lose'?(en?'lose weight':'تخسيس'):c.goal==='gain'?(en?'gain':'تضخيم'):c.goal==='keep'?(en?'maintain':'تثبيت'):(en?'no goal set yet':'مفيش هدف متحدد');
+  const goalWord = c.goal==='lose'?(en?'lose weight':'خسارة وزن'):c.goal==='gain'?(en?'gain':'تضخيم'):c.goal==='keep'?(en?'maintain':'تثبيت'):(en?'no goal set yet':'مفيش هدف متحدد');
 
   let html='';
 
@@ -7695,7 +7704,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v214';
+const BUILD='fh-v215';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -9540,15 +9549,32 @@ function aiThinking(){
   const L=LANG==='en';
   return `<div class="aib ab thinking" data-nol10n aria-live="polite"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span><span style="font-size:12px;opacity:.7;margin-inline-start:6px">${L?'thinking':'بيفكر'}</span></div>`;
 }
+/* v215: the answer was one escaped blob in a box whose direction resolved to LTR, so digits and Latin
+   runs drifted into the wrong clause ("... و 2 شريحة توست Vollkorn 627 سعرة") and three meals ran as one
+   paragraph. Each line is now its own block, a meal label is set apart, and every digit or Latin run is
+   isolated so it stays where the sentence put it. */
+function coachBdi(s){
+  return String(s||'').replace(/([A-Za-z][A-Za-z0-9%.,'’\-\/]*|\d+(?:[.,]\d+)*)/g,m=>'<bdi>'+m+'</bdi>');
+}
+function coachHTML(raw){
+  const meal=/^(إفطار|فطار|غداء|عشاء|سناك|وجبة[^:：]{0,14}|Breakfast|Lunch|Dinner|Snack|Meal\s*\d{0,2})\s*[:：\-–]\s*(.+)$/i;
+  const lines=String(raw||'').replace(/\r/g,'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  if(!lines.length)return '';
+  return lines.map(ln=>{
+    const m=ln.match(meal);
+    if(m)return `<div class="cl"><div class="cl-name">${esc(m[1])}</div><div class="cl-body">${coachBdi(esc(m[2]))}</div></div>`;
+    return `<div class="cl">${coachBdi(esc(ln))}</div>`;
+  }).join('');
+}
 function aiBubble(m){
-  if(m.r==='u')return `<div class="aib ub${m.pending?' pending':''}" data-nol10n>${esc(m.t).replace(/\n/g,'<br>')}${m.pending?`<span class="sentmark">${LANG==='en'?'sending…':'بيتبعت…'}</span>`:''}</div>`;
+  if(m.r==='u')return `<div class="aib ub${m.pending?' pending':''}" dir="auto">${esc(m.t).replace(/\n/g,'<br>')}${m.pending?`<span class="sentmark">${LANG==='en'?'sending…':'بيتبعت…'}</span>`:''}</div>`;
   if(m.r==='a'&&m.meals&&m.meals.length>=2)return aiMealsCard(m);
   if(m.r==='plan')return aiPlanCard(m);
   if(m.r==='safe')return `<div class="aib ab" data-nol10n style="border:1px solid rgba(255,170,60,.45);background:rgba(255,170,60,.10)"><div style="font-size:14px;line-height:1.65;white-space:pre-wrap">${esc(m.t)}</div></div>`;
   if(m.r==='note')return `<div data-nol10n style="font-size:11.5px;line-height:1.5;opacity:.6;padding:2px 4px 8px">${esc(m.t)}</div>`;
   if(m.r==='e')return `<div class="aib ab err" data-nol10n><div style="font-size:13px;line-height:1.55">${esc(m.t)}</div>
     <button class="btn sm soft" id="aiRetry" style="margin-top:8px">${LANG==='en'?'Try again':'جرّب تاني'}</button></div>`;
-  return `<div class="aib ab" data-nol10n><div style="font-size:14px;line-height:1.65;white-space:pre-wrap">${esc(m.t)}</div></div>`;
+  return `<div class="aib ab" dir="auto">${coachHTML(m.t)}</div>`;
 }
 function fadeChips(){
   $$('.chips').forEach(el=>{
@@ -10258,12 +10284,20 @@ function parseInBody(raw,words){
   };
   const find=(re)=>lines.find(l=>re.test(l))||'';
   /* header */
+  /* v215: this read every date day-first and never asked whether the result was in the future, so a
+     sheet printed month-first stored a date months ahead ("8 Oct 2027" on a January sheet). Try day-first,
+     fall back to month-first when only that one is not in the future, and if both are ahead of today the
+     printout is not trusted for a date at all and today is used. */
   const dm=text.match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})/);
   if(dm){
-    const dd=+dm[1],mm=+dm[2],yy=+dm[3];
-    if(dd>=1&&dd<=31&&mm>=1&&mm<=12&&yy>=2000&&yy<=2100){
-      F.d=yy+'-'+String(mm).padStart(2,'0')+'-'+String(dd).padStart(2,'0');
-    }
+    const a=+dm[1],b=+dm[2],yy=+dm[3];
+    const endOfToday=(()=>{const t=new Date();t.setHours(23,59,59,999);return t})();
+    const mk=(dd,mm)=>{ if(!(dd>=1&&dd<=31&&mm>=1&&mm<=12&&yy>=2000&&yy<=2100))return null;
+      const d=new Date(yy,mm-1,dd); if(isNaN(d.getTime())||d.getMonth()!==mm-1)return null; return d; };
+    const d1=mk(a,b), d2=mk(b,a);
+    const pick=(d1&&d1<=endOfToday)?d1:((d2&&d2<=endOfToday)?d2:null);
+    const use=pick||new Date();
+    F.d=use.getFullYear()+'-'+String(use.getMonth()+1).padStart(2,'0')+'-'+String(use.getDate()).padStart(2,'0');
   }
   const hl=lines.find(l=>/height/i.test(l));
   if(hl){
@@ -10400,7 +10434,7 @@ function openScanReview(P,meta){
       ?'This is what I read off your '+(meta.source==='pdf'?'PDF':'photo')+'. Anything I could not read is empty for you to type. Nothing is saved until you press Save.'
       :'ده اللي قريته من '+(meta.source==='pdf'?'الملف':'الصورة')+'. أي حاجة مقدرتش أقراها فاضية وانت تكتبها. مفيش حاجة بتتحفظ غير لما تدوس حفظ.'}</div>
     <div class="tiny mut" style="margin-top:12px">${en?'Test date':'تاريخ الفحص'}</div>
-    <input class="inp" type="date" id="sc_d" value="${F.d||todayISO()}" style="height:44px;margin-top:5px;text-align:start;padding:0 12px">
+    <input class="inp" type="date" id="sc_d" value="${F.d||todayISO()}" max="${todayISO()}" style="height:44px;margin-top:5px;text-align:start;padding:0 12px">
     <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:2px">${NUM.map(x=>cell(x[0],x[1],x[2])).join('')}</div>
     ${(F.seg||F.segp)?`<div class="tiny mut" style="margin-top:16px;font-weight:800">${en?'Segmental lean':'العضل في الأطراف'}</div>
       ${segRow('la',en?'Left arm':'ذراع شمال')}${segRow('ra',en?'Right arm':'ذراع يمين')}${segRow('tr',en?'Trunk':'الجذع')}${segRow('ll',en?'Left leg':'رجل شمال')}${segRow('rl',en?'Right leg':'رجل يمين')}`:''}
@@ -10840,7 +10874,7 @@ function calcCardsHTML(c,en,goalWord){
       ?'Worked out on the '+(c.band.en)+' band, multiplier '+c.band.use+'. Pick another band and the number follows.'
       :'محسوبة على نطاق '+(c.band.ar)+'، المضاعف '+c.band.use+'. اختار نطاق تاني والرقم يتغير.'}</div>`:''}
     ${c.rng?`<div style="margin-top:12px;border-top:1px solid var(--line)">
-      ${[['maint',en?'Maintenance':'ثبات الوزن','var(--ink-2)'],
+      ${[['maint',en?'Maintenance':'تثبيت الوزن','var(--ink-2)'],
          ['cut',en?'Cutting':'تنشيف','var(--cut-ink)'],
          ['gain',en?'Gaining':'تضخيم','var(--gain-ink)']].map(([k,lab,col])=>`
         <div class="row" style="justify-content:space-between;align-items:baseline;gap:10px;padding:9px 0;border-top:1px solid var(--line)">
