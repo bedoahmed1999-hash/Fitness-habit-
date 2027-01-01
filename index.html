@@ -6,8 +6,10 @@
 (function () {
   var KEY = 'fh-theme', root = document.documentElement, pref = 'system';
   try { pref = localStorage.getItem(KEY) || 'system'; } catch (e) {}
-  var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  var theme = (pref === 'light' || pref === 'dark') ? pref : (sysDark ? 'dark' : 'light');
+  /* v192: light is the only theme. The device's dark mode used to decide the app surface, so every
+     light-theme fix was invisible on his phone (he told us twice, and the screenshot proved it).
+     The stored preference is still read so a future dark theme can be switched on deliberately. */
+  var theme = 'light';
   root.setAttribute('data-theme', theme);
   root.style.colorScheme = theme;
   var mt = document.querySelector('meta[name="theme-color"]');
@@ -658,7 +660,13 @@ input,select{font-family:inherit;color:inherit}
 .mm.focus [data-m="__skin"]:not(.sel){opacity:.88}
 /* v191: the selected muscle was a white glow on a white model, so the selection was invisible.
    It now carries a coral outline and a dark halo, which reads on both views. */
-.mm [data-m].sel{filter:drop-shadow(0 0 2px rgba(0,0,0,.55)) drop-shadow(0 0 10px rgba(255,106,61,.85));stroke:var(--coral)!important;stroke-width:2!important;paint-order:stroke fill;fill:rgba(255,106,61,.30)!important}
+/* v192: coral is the tired colour, so a coral selection made a fresh muscle and a tired muscle look
+   the same. The selection now carries no state meaning: a white outline plus a slow pulse, with the
+   fill left to the state. */
+.mm [data-m].sel{filter:drop-shadow(0 0 3px rgba(255,255,255,.95)) drop-shadow(0 0 1px rgba(20,16,14,.85));stroke:#241A15!important;stroke-width:2.2!important;paint-order:stroke fill;animation:fhSelPulse 2.4s ease-in-out infinite}
+.mm [data-m].sel path{stroke:#241A15!important;stroke-width:1.5!important}
+@keyframes fhSelPulse{0%,100%{opacity:1}50%{opacity:.72}}
+@media (prefers-reduced-motion: reduce){.mm [data-m].sel{animation:none}}
 .mm [data-m].sel path{stroke:rgba(255,255,255,.92);stroke-width:1.1}
 .recinfo{position:relative;z-index:3;display:flex;align-items:center;justify-content:center;gap:8px;min-height:32px;margin-top:0}
 .recinfo .nm{font-size:15px;font-weight:800}
@@ -709,7 +717,11 @@ details.src[open]>summary:before{content:'\25BE'}
 .reclist{overflow-y:auto;overscroll-behavior:contain;padding-right:2px;scrollbar-width:none;-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.55) calc(100% - 26px),transparent);mask-image:linear-gradient(180deg,rgba(0,0,0,.55) calc(100% - 26px),transparent)}
 .reclist::-webkit-scrollbar{display:none}
 .mrow3{display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--card);border:1px solid rgba(255,255,255,.11);border-radius:13px;margin-bottom:7px;cursor:pointer;transition:border-color .2s,background .2s}
-.mrow3.on{border-color:rgba(92,139,255,.6);background:#1A2135}
+/* v192: the selected row was a dark blue fill tuned for the dark theme, so on the light surface it
+   read as disabled and dimmer than its neighbours. Selected is now a tinted surface with an ink
+   accent bar, and the text keeps full contrast. */
+.mrow3.on{border-color:rgba(36,26,21,.42);background:rgba(36,26,21,.07);box-shadow:inset 3px 0 0 #241A15}
+.mrow3.on .nm,.mrow3.on .pct{color:var(--ink);opacity:1}
 .mrow3 .mini{width:36px;height:47px;flex:0 0 36px;border-radius:9px;background:var(--raised);overflow:hidden;display:grid;place-items:center}
 .mrow3 .mini svg{width:100%;height:100%}
 .mrow3 .nm{font-size:11.5px;font-weight:800;line-height:1.15;letter-spacing:-.01em}
@@ -2555,8 +2567,8 @@ const dayShort=d=>LANG==='en'?DAYS_SHORT_EN[d.getDay()]:DAYS_SHORT[d.getDay()];
 function fhThemePref(){ try{ return localStorage.getItem('fh-theme')||'system' }catch(e){ return 'system' } }
 function fhApplyTheme(){
   const pref=fhThemePref();
-  let sysDark=false; try{ sysDark=window.matchMedia('(prefers-color-scheme: dark)').matches }catch(e){}
-  const theme=(pref==='dark'||(pref==='system'&&sysDark))?'dark':'light';
+  /* v192: the device preference is no longer consulted. Light is the app's surface, always. */
+  const theme='light';
   const root=document.documentElement;
   const changed=root.getAttribute('data-theme')!==theme;
   root.setAttribute('data-theme',theme);
@@ -2568,6 +2580,9 @@ function fhApplyTheme(){
 }
 function fhSyncAppearanceControl(){
   const box=document.getElementById('themeSeg'); if(!box)return;
+  /* v192: with one theme there is nothing to choose, so the control is not shown */
+  try{ const wrap=box.closest('.card')||box.parentElement; if(wrap)wrap.style.display='none' }catch(e){}
+  return;
   const pref=fhThemePref();
   box.querySelectorAll('[data-theme-opt]').forEach(b=>b.classList.toggle('on',b.dataset.themeOpt===pref));
 }
@@ -4192,7 +4207,7 @@ function openCardioDetail(id){
         :(!hasPic(c)&&!hasClip(id))?`<div class="demowrap" style="display:flex;align-items:center;justify-content:center;padding:22px 16px;background:var(--card2)"><div class="tiny mut" style="text-align:center;line-height:1.5">${LANG==='en'?'No picture for this one yet. The steps below are the movement.':'مفيش صورة للتمرين ده لسه. الخطوات اللي تحت هي الحركة نفسها.'}</div></div>`:`<div class="demo2" style="height:210px"><img class="f1 stillmv" src="${c.img}" alt="">${has2(c)?`<img class="f2" src="${img2(c)}" alt="">`:''}</div>`}
     </div>
     ${(!hasClip(id)&&ovrUse(id))?ovrCred():''}
-    <div class="tiny mut" style="margin:0 2px 10px">${eqLabel(c.eq)} · ${en?c.ar:c.en}</div>
+    <div class="tiny mut" style="margin:0 2px 10px">${eqLabel(c.eq)}</div>
     <div class="sec"><h2>${en?'Details':'التفاصيل'}</h2></div>
     <div class="card tight">
       <div class="row" style="gap:10px;align-items:center;padding:8px 0">
@@ -4226,7 +4241,7 @@ function openCardioDetail(id){
 function openCardioLog(id){
   const c=CAR[id]; if(!c)return;
   const body=openSheet(LANG==='en'?c.en:c.ar,`
-    <div class="tiny mut" style="margin-bottom:14px">${grpLabel(c.grp)} · ${LANG==='en'?c.ar:c.en}</div>
+    <div class="tiny mut" style="margin-bottom:14px">${eqLabel(c.eq)}</div>
     <div class="row" style="justify-content:space-between;margin-bottom:12px"><div style="font-weight:700">${LANG==='en'?'Duration (min)':'المدة (دقيقة)'}</div>
       <div class="row" style="gap:8px"><button class="btn sm soft" id="cdM">-5</button>
       <input class="inp num" id="cdDur" inputmode="numeric" value="15" style="width:74px;text-align:center">
@@ -4773,7 +4788,9 @@ function recRows(){
   }).sort((a,b)=>a.pct-b.pct);
 }
 function recState(r){
-  if(r.pct>=90) return {k:'fresh',en:'Fresh',ar:'جاهزة',c:'var(--raised)'};
+  /* v192: the fresh state used a surface colour as its ink, so on the light theme the word "Fresh"
+     came out near-white on cream. State ink is now a readable muted ink in both. */
+  if(r.pct>=90) return {k:'fresh',en:'Fresh',ar:'جاهزة',c:'var(--mu)'};
   if(r.pct>=50) return {k:'recover',en:'Recovering',ar:'بترجع',c:'#FFB347'};
   return {k:'tired',en:'Tired',ar:'مجهدة',c:'var(--danger-ink)'};
 }
@@ -4882,7 +4899,12 @@ function applySel(rows){
   if(info)info.innerHTML=recInfoHTML(rows);
   if(big){
     big.classList.toggle('focus',!!REC.sel);
-    $$('[data-m]',big).forEach(g=>g.classList.toggle('sel',!!REC.sel&&g.dataset.m===REC.sel));
+    /* v192: a muscle in the list does not always own a shape of its own. Shoulders is three shapes
+       (front, side and rear delt), and neck, wrist and hip flexors have no shape in the model at all,
+       so selecting them painted nothing. Shoulders now selects all three of its shapes. */
+    const ALIAS={shoulders:['frontdelt','sidedelt','reardelt']};
+    const want=REC.sel?(ALIAS[REC.sel]||[REC.sel]):[];
+    $$('[data-m]',big).forEach(g=>g.classList.toggle('sel',want.indexOf(g.dataset.m)>=0));
     const r=rows.find(x=>x.m===REC.sel);
     if(r){const s=recState(r);big.style.setProperty('--g-glow',s.c+'cc')}
   }
@@ -5640,7 +5662,7 @@ function openExercise(id){
   const body=`
     <div class="exhero">
       <div class="row" style="justify-content:space-between;align-items:flex-start">
-        <span class="lvl">${LANG==='en'?'Level '+lv:'مستوى '+lv}</span>
+        <span></span>
         <div class="row" style="gap:6px">${e.custom===1?`<button class="iconbtn light" id="exDel" aria-label="${LANG==='en'?'Delete this exercise':'امسح التمرين'}">${IC.trash||IC.close}</button>`:''}<button class="iconbtn light" id="exShare">${IC.share||''}</button></div>
       </div>
       ${EX_FIG[id]?`<div class="stfigwrap"><img class="stfig" src="${EX_FIG[id]}" alt=""></div>`
@@ -7374,7 +7396,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v191';
+const BUILD='fh-v192';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
