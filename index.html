@@ -3395,9 +3395,12 @@ function routinesMine(sp){
   return progBanner()+newBtn+all.map((sid,i)=>{
     const s=DB.sessions[sid];
     const ord=orderOf(sid);
-    const mus=[...new Set(ord.map(id=>EX[id]?EX[id].m:null).filter(Boolean))];
+    /* v193: this local array was called `mus`, which shadowed the global mus() muscle-name helper.
+       The English branch then called mus(m) and got an array, so the whole Routines tab failed to
+       draw in English while Arabic was fine. Renamed, and the same shadowing is checked below. */
+    const musIds=[...new Set(ord.map(id=>EX[id]?EX[id].m:null).filter(Boolean))];
     const _snm=String((DB.sessions[sid]&&DB.sessions[sid].en)||'').toLowerCase();
-     const showMus=mus.filter(m=>m!==_snm).slice(0,5);
+     const showMus=musIds.filter(m=>m!==_snm).slice(0,5);
     return `<div class="rcard anim d${Math.min(i+1,5)}" style="--acc:${mColor(showMus[0]||'chest')}2e">
       <div class="top">
         <span class="arrow">${IC.back}</span>
@@ -7396,7 +7399,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v192';
+const BUILD='fh-v193';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
