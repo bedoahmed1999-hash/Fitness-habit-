@@ -2656,7 +2656,13 @@ function openCardioLog(id){
        a duration that contradict each other, and an empty duration is no longer saved as one minute */
     if(!d&&dist>0)d=Math.max(1,Math.round(dist/WALK_KMH*60));
     if(!dist&&d>0&&c.dist)dist=Math.round((d/60*WALK_KMH)*10)/10;
-    if(!d&&!dist){ d=1; }
+    /* v236: an empty form used to save a one-minute session. It now says what is missing and saves
+       nothing, so the log cannot gain a record he never did. */
+    if(!d&&!dist){
+      toast(LANG==='en'?'Add a time or a distance first':'اكتب الوقت أو المسافة الأول');
+      try{ (durIn||distIn).focus() }catch(e){}
+      return;
+    }
     if(!dist&&c.dist&&d)dist=Math.round((d/60*WALK_KMH)*10)/10;
     const lvl=c.lvl?(+$('#cdLvl',body).value||5):0;
     const inc=c.id==='treadmill'?Math.max(0,Math.min(15,Math.round(+$('#cdInc',body).value||0))):0;
@@ -5678,9 +5684,13 @@ function openHistoryItem(id){
   const x=S.history.find(y=>y.id===id); if(!x)return;
   const d=new Date(x.ts);
   const delFoot=`<button class="btn wide danger" id="delH">${IC.trash}<span>${LANG==='en'?'Delete this whole session':'امسح الجلسة كلها'}</span></button>`;
-  const askDel=(what)=>{
-    const b=openSheet(LANG==='en'?'Delete it?':'تأكيد المسح',
-      `<div class="tiny mut">${LANG==='en'?'This will be removed from your log for good.':'الكارديو ده هيتشال من السجل نهائي.'}</div>`);
+  const askDel=()=>{
+    /* v236: the Arabic line said "this cardio" whatever he was deleting, so deleting a lifting session
+       talked about cardio. It now names the thing in front of him. */
+    const line=LANG==='en'
+      ?(x.cardio?'This cardio session will be removed from your log for good.':'This session and every set in it will be removed from your log for good.')
+      :(x.cardio?'جلسة الكارديو دي هتتشال من السجل نهائي.':'الجلسة دي وكل مجموعاتها هتتشال من السجل نهائي.');
+    const b=openSheet(LANG==='en'?'Delete it?':'تأكيد المسح',`<div class="tiny mut">${line}</div>`);
     b.insertAdjacentHTML('beforeend',`<div class="row" style="gap:10px;margin-top:14px">
       <button class="btn grow soft" id="dNo">${LANG==='en'?'No':'لأ'}</button><button class="btn grow danger" id="dYes">${LANG==='en'?'Delete':'امسح'}</button></div>`);
     $('#dNo',b).onclick=closeSheet;
@@ -5992,7 +6002,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v235';
+const BUILD='fh-v236';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -6427,7 +6437,11 @@ function openProfile(){
     else if(String($('#pWt',body).value||'').trim()!==''){toast(LANG==='en'?'Weight has to be between 30 and 300 kg':'الوزن لازم يكون بين 30 و 300 كجم');return}
     const gWt=parseFloat(String($('#pGoalWt',body).value||'').replace(',','.'));
     if(isFinite(gWt)&&gWt>=30&&gWt<=300)S.goalKg=gWt;
-    const hNew=+$('#pH',body).value||0;
+    const hRaw=String($('#pH',body).value||'').trim();
+    const hNew=hRaw?+hRaw:0;
+    /* v236: height was accepted with no range at all, so a typo became a permanent number and every
+       BMI and calorie figure built on it was wrong. Same treatment the weight field already gets. */
+    if(hRaw!==''&&!(hNew>=100&&hNew<=250)){toast(LANG==='en'?'Height has to be between 100 and 250 cm':'الطول لازم يكون بين 100 و 250 سم');return}
     if(hNew>0){p.height=hNew;p.hSet=true}
     const prevKey=goalKey(p.goal);
     p.goal=goalAr($('#pGoal',body).value); p.gSet=true;
@@ -9872,8 +9886,11 @@ function runSnap(){
     elapsed:Math.max(0,Math.round((Date.now()-(R.t0||Date.now()))/1000))};
 }
 function saveRun(){ try{const s=runSnap(); if(!s){localStorage.removeItem(RUN_KEY);return} localStorage.setItem(RUN_KEY,JSON.stringify(s))}catch(e){} }
-function clearRun(){ try{localStorage.removeItem(RUN_KEY)}catch(e){}
-function markLangSwitch(){ try{localStorage.setItem('fh_run_switch','1')}catch(e){} } }
+function clearRun(){ try{localStorage.removeItem(RUN_KEY)}catch(e){} }
+/* v236: clearRun was missing its closing brace, so markLangSwitch was defined INSIDE it and the call
+   at the language switch threw a ReferenceError that the surrounding try/catch swallowed. The marker
+   that keeps a running session across a language change has never been written. */
+function markLangSwitch(){ try{localStorage.setItem('fh_run_switch','1')}catch(e){} }
 function mountResumed(v){
   R={sid:v.sid,t0:Date.now()-Math.max(0,(v.elapsed||0))*1000,i:Math.min(v.i|0,v.ex.length-1),rest:{left:0,total:0,timer:null},
      changed:false,keepAnswer:null,ex:v.ex,raw:v.raw,pair:v.pair,dropped:v.dropped,stage:v.stage||'work'};

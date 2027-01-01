@@ -202,6 +202,11 @@ html[dir="rtl"] .tiny,html[dir="rtl"] .mut{line-height:1.55}
 .demowrap{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .demowrap .expand{position:absolute;right:8px;bottom:8px;width:28px;height:28px;border-radius:9px;background:rgba(17,23,38,.52);display:grid;place-items:center;pointer-events:none;z-index:2}
 .demowrap .expand svg{width:15px;height:15px;stroke:var(--ink);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+/* v236: dragging across the media screen or an exercise page selected the page's own text, so a pan
+   left the title highlighted blue. Text selection is off on those surfaces and explicitly back on for
+   every field, so the note box and the other inputs still select, copy and paste normally. */
+.mstage,.mstage *,.screen{user-select:none;-webkit-user-select:none}
+.screen input,.screen textarea,.screen select,.screen .inp{user-select:text;-webkit-user-select:text}
 /* v225: the frame used to be forced to 54/62vh tall, so a 600x338 clip (or a square still) sat in the
    middle of a dark box with up to 320 px of empty navy above and below, and the white artwork read as a
    square floating in it. The frame now hugs the artwork: dark behind a clip, the artwork's own white
@@ -1689,8 +1694,8 @@ const EN={
 "لأ": "No"
 };
 </script>
-<script defer src="library.js?v=fh-v235"></script>
-<script defer src="app.js?v=fh-v235"></script>
+<script defer src="library.js?v=fh-v236"></script>
+<script defer src="app.js?v=fh-v236"></script>
 <script defer onload="try{window.FH_IMG_READY=1;renderAll()}catch(e){}" src="images.bundle.js?v=e1f267a4aca3b98aca99620d51a45811-6"></script>
 <script defer src="media.bundle.js?v=154d897caa626e50d60ce2fcc75d5133"></script>
 </body>
