@@ -260,6 +260,7 @@ html[dir="rtl"] .tiny,html[dir="rtl"] .mut{line-height:1.55}
   --danger-ink:#C4451F;
   --tint-coral:#FFE8DC;
   --tint-coral-ink:#B4431F;
+  --reltag-ink:#9E3A1A;   /* v223: the Tomorrow badge ink, deepened so 11px clears AA on its own pill */
   --tint-sage:#E8F6EE;
   --tint-sage-ink:#2E7A58;
   --tint-lilac:#EFE9FF;
@@ -352,6 +353,7 @@ html[data-theme="dark"]{
   --danger-ink:#FF8A6A;
   --tint-coral:rgba(255,122,77,.14);
   --tint-coral-ink:#FFAE90;
+  --reltag-ink:#FFAE90;
   --tint-sage:rgba(79,183,140,.13);
   --tint-sage-ink:#8FE0BE;
   --tint-lilac:rgba(172,155,234,.16);
@@ -1072,9 +1074,13 @@ html[dir="rtl"] #aiSend svg{transform:scaleX(-1)}
 .pill[style*="rgba(255,106,61"]{color:var(--tint-coral-ink)!important;background:var(--tint-coral)!important}
 .pill[style*="#7C8798"],.pill[style*="#EAB308"]{color:var(--ink-2)!important;background:var(--raised)!important}
 .reltag,.reltag.today,.reltag.tomorrow,.reltag.week{color:var(--ink-3)!important}
-/* v217: the Today badge was muted ink on a 20% orange pill - 3.96:1 at 11px, under AA for small text,
-   while Tomorrow and the weekday tags passed. Same shape and weight, solid coral with the on-coral ink. */
+/* v217: the Today badge was muted ink on a 20% orange pill - 3.96:1 at 11px, under AA for small text.
+   v223: the same fault sat in the rest of the family (the weekday tag measured 3.92:1 in dark, Tomorrow
+   4.55:1 in light). The whole family now clears 4.5:1 at 11px in both themes: Today keeps the solid coral
+   with the on-coral ink, Tomorrow takes the deeper coral ink, and the weekday tag takes --ink-2. */
 .reltag.today{background:var(--coral)!important;color:var(--on-coral)!important;box-shadow:0 0 0 1px var(--coral)!important}
+.reltag.tomorrow{color:var(--reltag-ink)!important}
+.reltag.week{color:var(--ink-2)!important}
 .pct{color:var(--ink-2)!important}
 .chip.on,.envchip.on{color:var(--on-active)!important}
 
@@ -1362,7 +1368,7 @@ h1,h2,h3,h4,.h1,.h2,.h3,.ttl{font-family:var(--fontHead)!important;font-weight:8
 /* coral used as ink: 2.85:1 in light is not decoration when it marks the selected exercise.
    Every accent-as-text place takes --tint-coral-ink (5.58 light / 9.57 dark on cards). */
 .tab.on,.fabtab.on .fablab,.sec .link,.btn.ghost,.step:active,.dayrow.today .dn,.dayrow.tomorrow .dn,
-.reltag.tomorrow,.daypick .tickmark,#dlChip .num,.mtab.on,.tab[data-tab="coach"].on,
+.daypick .tickmark,#dlChip .num,.mtab.on,.tab[data-tab="coach"].on,
 .tab[data-tab="coach"].on .fablab{color:var(--tint-coral-ink)!important}
 .daypick .tickmark svg{stroke:var(--tint-coral-ink)!important}
 [style^="color:var(--blue2)"],[style*=";color:var(--blue2)"],
@@ -1675,8 +1681,8 @@ const EN={
 "لأ": "No"
 };
 </script>
-<script defer src="library.js?v=fh-v221"></script>
-<script defer src="app.js?v=fh-v221"></script>
+<script defer src="library.js?v=fh-v223"></script>
+<script defer src="app.js?v=fh-v223"></script>
 <script defer onload="try{window.FH_IMG_READY=1;renderAll()}catch(e){}" src="images.bundle.js?v=e1f267a4aca3b98aca99620d51a45811-6"></script>
 <script defer src="media.bundle.js?v=154d897caa626e50d60ce2fcc75d5133"></script>
 </body>

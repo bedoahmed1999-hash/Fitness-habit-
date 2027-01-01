@@ -1005,19 +1005,45 @@ function syncMerge(local,remote){
   const aiMsgs=union(L.aiMsgs,R.aiMsgs,kA,{}).sort((a,b)=>(a.ts<b.ts?-1:1)).slice(-60);
   const cfg=remoteNewer?R:L;
   /* the week plan merges day by day; the rest of the config comes from the newer side */
+  /* v224: his programme position travels whole now. The week list still unions by date, and the
+     pointer (id, week, day, started) comes from the newer side. */
   let prog=null;
   if(L.prog||R.prog){
-    const pw=union((L.prog&&L.prog.w)||[],(R.prog&&R.prog.w)||[],x=>x&&x.d,{});
-    const fri=((R.prog&&R.prog.fri)!==undefined&&remoteNewer)?R.prog.fri:((L.prog&&L.prog.fri)!==undefined?L.prog.fri:true);
-    prog={w:pw,fri:fri};
+    const base=((remoteNewer?R.prog:L.prog)||{}), other=((remoteNewer?L.prog:R.prog)||{});
+    const pw=union(base.w||[],other.w||[],x=>x&&x.d,{});
+    prog={id:base.id||other.id||'',week:base.week||other.week||1,
+      day:(base.day!==undefined?base.day:(other.day!==undefined?other.day:0))||0,
+      started:base.started||other.started||'',
+      w:pw,fri:(base.fri!==undefined?base.fri:(other.fri!==undefined?other.fri:true))};
   }
-  return {history:history,weights:weights,scans:scans,aiMsgs:aiMsgs,del:del,cfg:cfg,remoteNewer:remoteNewer,prog:prog};
+  /* v224: the food log and his notes merge key by key instead of last-writer-wins, so a phone that has
+     been logging offline is never emptied by an older copy coming down. */
+  const mergeMap=(base,fill)=>{const o=Object.assign({},base||{});Object.keys(fill||{}).forEach(k=>{if(o[k]===undefined)o[k]=fill[k]});return o};
+  const food=mergeMap(remoteNewer?R.food:L.food, remoteNewer?L.food:R.food);
+  const names=mergeMap(remoteNewer?R.names:L.names, remoteNewer?L.names:R.names);
+  const exNotes=mergeMap(remoteNewer?R.exNotes:L.exNotes, remoteNewer?L.exNotes:R.exNotes);
+  const custom=union(L.custom,R.custom,x=>x&&x.id,{});
+  const customEx=union(L.customEx,R.customEx,x=>x&&x.id,{});
+  const calc=remoteNewer?(R.calc||L.calc||null):(L.calc||R.calc||null);
+  const act=(remoteNewer?((R.body&&R.body.act)||(L.body&&L.body.act)):((L.body&&L.body.act)||(R.body&&R.body.act)))||'low';
+  const onboarded=!!(L.onboarded||R.onboarded);
+  return {history:history,weights:weights,scans:scans,aiMsgs:aiMsgs,del:del,cfg:cfg,remoteNewer:remoteNewer,prog:prog,
+    food:food,names:names,exNotes:exNotes,custom:custom,customEx:customEx,calc:calc,act:act,onboarded:onboarded};
 }
 function applyMerged(m){
   S.history=m.history; S.weights=m.weights;
   S.body=S.body||{}; S.body.r=m.scans;
+  /* v224: the activity band was uploaded and never applied, so it only ever came down on a fresh install */
+  if(m.act)S.body.act=m.act;
   S.aiMsgs=m.aiMsgs; S.del=m.del;
   if(m.prog)S.prog=Object.assign({},S.prog||{},m.prog,{photos:(S.prog&&S.prog.photos)||[]});
+  /* the merged stores, applied only when they carry something or the phone has nothing */
+  const put=(k,v)=>{ const empty=v==null||(Array.isArray(v)&&!v.length)||(typeof v==='object'&&!Array.isArray(v)&&!Object.keys(v).length);
+    const localEmpty=S[k]==null||(Array.isArray(S[k])&&!S[k].length)||(typeof S[k]==='object'&&S[k]&&!Object.keys(S[k]).length);
+    if(!empty||localEmpty)S[k]=v; };
+  put('food',m.food||{}); put('names',m.names||{}); put('exNotes',m.exNotes||{}); put('custom',m.custom||[]); put('customEx',m.customEx||[]);
+  if(m.calc!=null)S.calc=m.calc;
+  if(m.onboarded)S.onboarded=true;
   const c=m.cfg||{};
   ['profile','sched','notif','lang','env','envToday','seen','warmPick','goalKg','rate','favs','recent'].forEach(k=>{
     if(c[k]!==undefined)S[k]=c[k];
@@ -2661,7 +2687,12 @@ function renderWorkout(){
     const sc=$('#wSched',t); if(sc)sc.onclick=()=>{try{openSchedule()}catch(e){}};
     return;
   }
-  const s=DB.sessions[ns.sid];
+  /* v224: a custom routine synced down from another device is not in DB.sessions, and this line used to
+     throw on s.mus[0] and replace the whole Workout tab with the failure card. It now resolves the custom
+     routine from his own list, and falls back to an empty shape rather than throwing. */
+  let s=DB.sessions[ns.sid];
+  if(!s){ const cr=(S.custom||[]).find(r=>r&&r.id===ns.sid); if(cr)s={ar:cr.name,en:cr.name,mus:(cr.mus&&cr.mus.length?cr.mus:['chest']),ex:(cr.ex||[])}; }
+  if(!s||!Array.isArray(s.mus)||!s.mus.length)s={ar:'',en:'',mus:['chest'],ex:[]};
   const ord=orderOf(ns.sid);
   const done=trainedToday();
   const showSid=sid||ns.sid;
@@ -3804,7 +3835,7 @@ function bundleIdx(){
   if(BUNDLE_IDX&&Object.keys(BUNDLE_IDX).length)return BUNDLE_IDX;
   BUNDLE_IDX={};
   try{
-    const src=window.IMG_B64||{};
+    const src=window.IMG_URL||window.IMG_B64||{};
     Object.keys(src).forEach(k=>{
       const base=k.replace(/^images\//,'').replace(/\.(jpe?g|png|webp)$/i,'');
       BUNDLE_IDX[k]=src[k];
@@ -3819,7 +3850,14 @@ function bundlePic(key){
   const idx=bundleIdx();
   const bare=key.replace(/^images\//,'').replace(/\.(jpe?g|png|webp)$/i,'');
   const hit=idx[key]||idx[bare]||idx['images/'+bare+'.jpg']||idx['images/'+bare+'.jpeg']||idx['images/'+bare+'.png'];
-  return hit?('data:image/jpeg;base64,'+hit):'';
+  /* v222: the bundle carries file names now, not base64, so a value that is already a URL or a path
+     is returned as it is. Only a raw base64 payload still needs the data: prefix. */
+  if(!hit)return '';
+  /* the URL map holds file names; the base64 bundle holds payloads. Decide by which map answered,
+     never by looking at the string, because base64 contains slashes too. */
+  if(window.IMG_URL)return hit;
+  if(hit.indexOf('data:')===0)return hit;
+  return 'data:image/jpeg;base64,'+hit;
 }
 function picUrl(e){
   if(!e)return '';
@@ -4747,7 +4785,10 @@ function drawRunner(){
   if(!R)return;
   if(R.stage==='warm'){drawWarm();return}
   if(R.stage==='cool'){drawCool();return}
-  const cur=R.ex[R.i]; const e=EX[cur.id]; const tg=cur.tg;
+  const cur=R.ex[R.i];
+  /* v224: a custom exercise inside a built-in routine is not in EX, and drawRunner used to throw on it */
+  const e=EX[cur.id]||(S.customEx||[]).find(x=>x&&x.id===cur.id)||{id:cur.id,ar:cur.id,en:cur.id,img:'',eq:'',m:''};
+  const tg=cur.tg;
   const total=R.ex.reduce((a,x)=>a+x.sets.length,0);
   const doneSets=R.ex.reduce((a,x)=>a+x.sets.filter(s=>s.done).length,0);
   const pr=$('#rProg'); if(pr)pr.style.width=Math.round(doneSets/Math.max(1,total)*100)+'%';
@@ -5709,7 +5750,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v221';
+const BUILD='fh-v223';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -7166,12 +7207,17 @@ function foodNumbersNote(){
   const t=foodTotals(foodToday());
   let n=null; try{ n=nutritionPlan() }catch(e){}
   const kcal=n?n.kcal:null, prot=n?n.protein:null;
+  /* v223: fat and carbs are stated only when every entry carries them, so the coach is never handed a
+     total that is really a partial sum */
+  const fatOK=t.n>0&&t.fMiss===0, carbOK=t.n>0&&t.cMiss===0;
+  const fatEn=fatOK?(', '+fmtN(t.f)+' g fat'):'', carbEn=carbOK?(', '+fmtN(t.c)+' g carbs'):'';
+  const fatAr=fatOK?('، و'+fmtN(t.f)+' جم دهون'):'', carbAr=carbOK?('، و'+fmtN(t.c)+' جم كارب'):'';
   if(LANG==='en'){
-    return '\n\n(The only totals you may state: today logged '+fmtN(t.kcal)+' kcal and '+fmtN(t.p)+' g protein'
+    return '\n\n(The only totals you may state: today logged '+fmtN(t.kcal)+' kcal and '+fmtN(t.p)+' g protein'+fatEn+carbEn
       +(kcal!=null?(', and the daily target '+fmtN(kcal)+' kcal and '+fmtN(prot)+' g protein from the Body screen'):'')
       +'. Never print any other total. If you list meals, their own numbers must add up to the target you were given.)';
   }
-  return '\n\n(الأرقام الوحيدة اللي مسموح تقولها: النهاردة متسجل '+fmtN(t.kcal)+' سعرة و'+fmtN(t.p)+' جم بروتين'
+  return '\n\n(الأرقام الوحيدة اللي مسموح تقولها: النهاردة متسجل '+fmtN(t.kcal)+' سعرة و'+fmtN(t.p)+' جم بروتين'+fatAr+carbAr
     +(kcal!=null?(', والهدف اليومي '+fmtN(kcal)+' سعرة و'+fmtN(prot)+' جم بروتين زي شاشة الجسم'):'')
     +'. ممنوع تقول أي رقم تاني. ولو كتبت وجبات، أرقامها لازم تجمع للهدف اللي اتديك.)';
 }
@@ -7782,9 +7828,14 @@ const SYNC=(function(){
     return out;
   }
   function parts(){
-    return {profile:S.profile,sched:S.sched,history:S.history,notif:S.notif,prog:S.prog?{w:(S.prog.w||[]),fri:(S.prog.fri!==false)}:null,
+    /* v224: this payload left out everything he writes about food and his own routines, so the food log,
+       his custom routines, his custom exercises and his per-exercise notes never left the phone, and
+       prog was cut down to {w,fri} so his programme position never synced either. */
+    return {profile:S.profile,sched:S.sched,history:S.history,notif:S.notif,
+      prog:S.prog?{id:S.prog.id||'',week:S.prog.week||1,day:S.prog.day||0,started:S.prog.started||'',w:(S.prog.w||[]),fri:(S.prog.fri!==false)}:null,
       weights:S.weights,favs:S.favs,recent:S.recent,lang:S.lang,env:S.env,envToday:S.envToday,seen:S.seen,warmPick:S.warmPick||'treadmill',
-      body:{r:(S.body&&Array.isArray(S.body.r))?S.body.r:[],act:(S.body&&S.body.act)||'low'},aiMsgs:(S.aiMsgs||[]).slice(-60),goalKg:S.goalKg||null,rate:S.rate||0.5,del:(S.del||{h:{},w:{},r:{}})};
+      body:{r:(S.body&&Array.isArray(S.body.r))?S.body.r:[],act:(S.body&&S.body.act)||'low'},aiMsgs:(S.aiMsgs||[]).slice(-60),goalKg:S.goalKg||null,rate:S.rate||0.5,del:(S.del||{h:{},w:{},r:{}}),
+      food:S.food||{},custom:S.custom||[],customEx:S.customEx||[],names:S.names||{},exNotes:S.exNotes||{},calc:S.calc||null,onboarded:!!S.onboarded};
   }
   async function boot(){
     if(!cfg)return false;
@@ -7812,20 +7863,32 @@ const SYNC=(function(){
     if(!cfg||!user||busy)return;
     if(navigator.onLine===false){pending=true;return}
     const fs=SYNC.fs,au=SYNC.au;if(!fs||!au)return;
-    const p=parts(),patch={};
+    /* v224: sent[k] used to be written before the network call, so a failed upload was recorded as
+       delivered and never retried, and the Upload now button toasted "Uploaded" either way. The mark is
+       only committed after the write lands, and push() now returns whether it actually landed. */
+    const p=parts(),patch={},staged={};
     Object.keys(p).forEach(k=>{
       const j=JSON.stringify(p[k]);
-      if(sent[k]!==j){patch[k]=p[k];sent[k]=j}
+      if(sent[k]!==j){patch[k]=p[k];staged[k]=j}
     });
-    if(!Object.keys(patch).length){pending=false;return}
+    if(!Object.keys(patch).length){pending=false;return true}
     busy=true;
+    let ok=false;
     try{
       await fs.setDoc(fs.doc(db,'fitness',user.uid),
         Object.assign({},patch,{updatedAt:Date.now(),app:'fitness-habit'}),{merge:true});
-      lastAt=Date.now();pending=false;lastErr='';
+      Object.keys(staged).forEach(k=>{sent[k]=staged[k]});
+      lastAt=Date.now();pending=false;lastErr='';ok=true;
       try{renderTab('account')}catch(e){}
-    }catch(e){lastErr=String(e&&e.message||e);pending=true}
+    }catch(e){
+      lastErr=String(e&&e.message||e);pending=true;
+      /* a failed upload is retried on the same timer the edits use, with a backoff */
+      clearTimeout(timer);
+      const wait=Math.min(60000,3000*(1+(SYNC.retry=(SYNC.retry||0)+1)));
+      timer=setTimeout(()=>{push()},wait);
+    }
     busy=false;
+    return ok;
   }
   /* one phone, several accounts: each account gets its own local copy */
   function claim(uid){
@@ -8120,7 +8183,9 @@ function openSync(){
     return;
   }
   $('#fbNow',el).onclick=async()=>{if(errBox)errBox.textContent=LANG==='en'?'Uploading...':'بيرفع...';
-    await SYNC.push();closeSheet();toast(LANG==='en'?'Uploaded':'اترفع');renderTab('account')};
+    const ok=await SYNC.push();closeSheet();
+    toast(ok?(LANG==='en'?'Uploaded':'اترفع'):(LANG==='en'?'Upload failed. It will retry.':'الرفع فشل. هيحاول تاني.'));
+    renderTab('account')};
   $('#fbOut',el).onclick=()=>{closeSheet();setTimeout(confirmSignOut,140)};
 }
 
@@ -8677,44 +8742,57 @@ function portionEN(p){
   return s.replace(/\s+/g,' ').trim();
 }
 const FOOD_LIST=[
- ['فول','Foul medames',220,14,'طبق صغير · 200 جم'],
- ['طعمية','Taameya (one)',70,2,'قرص'],
- ['عيش بلدي','Baladi bread',130,4,'رغيف'],
- ['عيش فينو','Fino bread',150,5,'واحد'],
- ['جبنة بيضاء','White cheese',60,4,'30 جم'],
- ['جبنة رومي','Roumi cheese',110,7,'30 جم'],
- ['بيضة مسلوقة','Boiled egg',75,6,'واحدة'],
- ['بيض مقلي','Fried eggs',200,13,'اتنين'],
- ['لبن','Milk',150,8,'كوباية 240 مل'],
- ['زبادي','Yoghurt',100,6,'علبة 170 جم'],
- ['فراخ مشوية','Grilled chicken',250,45,'صدر 150 جم'],
- ['لحمة مشوية','Grilled beef',330,40,'150 جم'],
- ['سمك مشوي','Grilled fish',200,30,'150 جم'],
- ['رز','Rice',260,5,'طبق 200 جم'],
- ['مكرونة','Pasta',300,10,'طبق 200 جم'],
- ['بطاطس محمرة','Fried potatoes',320,4,'طبق صغير'],
- ['سلطة خضرا','Green salad',60,2,'طبق'],
- ['فاكهة','Fruit',80,0,'تفاحة أو برتقالة'],
- ['موز','Banana',105,1,'واحدة'],
- ['تمر','Dates',60,0,'3 حبات'],
- ['مكسرات','Nuts',180,5,'حفنة 30 جم'],
- ['شاي بلبن','Tea with milk',90,3,'كوباية'],
- ['شاورما فراخ','Chicken shawarma',450,25,'ساندويتش'],
- ['كشري','Koshari',700,20,'طبق متوسط'],
- ['حواوشي','Hawawshi',500,22,'واحد'],
- ['فطير مشلتت','Feteer meshaltet',400,6,'قطعة'],
- ['برجر لحم','Beef burger',500,25,'ساندويتش'],
- ['بيتزا','Pizza',280,12,'شريحة'],
- ['كولا','Cola',140,0,'330 مل']
+ ['فول','Foul medames',220,14,'طبق صغير · 200 جم',6,30],
+ ['طعمية','Taameya (one)',70,2,'قرص',4,6],
+ ['عيش بلدي','Baladi bread',130,4,'رغيف',1,26],
+ ['عيش فينو','Fino bread',150,5,'واحد',2,28],
+ ['جبنة بيضاء','White cheese',60,4,'30 جم',4,1],
+ ['جبنة رومي','Roumi cheese',110,7,'30 جم',8,1],
+ ['بيضة مسلوقة','Boiled egg',75,6,'واحدة',5,1],
+ ['بيض مقلي','Fried eggs',200,13,'اتنين',15,1],
+ ['لبن','Milk',150,8,'كوباية 240 مل',8,12],
+ ['زبادي','Yoghurt',100,6,'علبة 170 جم',5,8],
+ ['فراخ مشوية','Grilled chicken',250,45,'صدر 150 جم',6,0],
+ ['لحمة مشوية','Grilled beef',330,40,'150 جم',18,0],
+ ['سمك مشوي','Grilled fish',200,30,'150 جم',8,0],
+ ['رز','Rice',260,5,'طبق 200 جم',1,56],
+ ['مكرونة','Pasta',300,10,'طبق 200 جم',2,58],
+ ['بطاطس محمرة','Fried potatoes',320,4,'طبق صغير',15,42],
+ ['سلطة خضرا','Green salad',60,2,'طبق',3,6],
+ ['فاكهة','Fruit',80,0,'تفاحة أو برتقالة',0,20],
+ ['موز','Banana',105,1,'واحدة',0,27],
+ ['تمر','Dates',60,0,'3 حبات',0,16],
+ ['مكسرات','Nuts',180,5,'حفنة 30 جم',16,6],
+ ['شاي بلبن','Tea with milk',90,3,'كوباية',3,9],
+ ['شاورما فراخ','Chicken shawarma',450,25,'ساندويتش',20,40],
+ ['كشري','Koshari',700,20,'طبق متوسط',18,110],
+ ['حواوشي','Hawawshi',500,22,'واحد',28,40],
+ ['فطير مشلتت','Feteer meshaltet',400,6,'قطعة',26,34],
+ ['برجر لحم','Beef burger',500,25,'ساندويتش',26,40],
+ ['بيتزا','Pizza',280,12,'شريحة',10,34],
+ ['كولا','Cola',140,0,'330 مل',0,35],
 ];
 function foodKey(d){const x=d||new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
 function foodDays(){S.food=S.food||{};return S.food}
 function foodToday(){return foodDays()[foodKey()]||[]}
-function foodTotals(arr){return (arr||[]).reduce((a,x)=>({kcal:a.kcal+(+x.kcal||0),p:a.p+(+x.p||0)}),{kcal:0,p:0})}
-function foodAdd(name,kcal,prot){
+/* v223: an entry carries fat and carbs as well as protein. A figure he did not give is stored as null,
+   which is not zero: the card says "untracked" for that macro instead of drawing a bar that can never
+   reach its target. */
+function foodTotals(arr){
+  const o={kcal:0,p:0,f:0,c:0,fMiss:0,cMiss:0,n:0};
+  (arr||[]).forEach(x=>{
+    o.n++;
+    o.kcal+=(+x.kcal||0); o.p+=(+x.p||0);
+    if(x.f==null||x.f===''||!isFinite(+x.f))o.fMiss++; else o.f+=(+x.f);
+    if(x.c==null||x.c===''||!isFinite(+x.c))o.cMiss++; else o.c+=(+x.c);
+  });
+  return o;
+}
+function foodAdd(name,kcal,prot,fat,carb){
   const k=foodKey(), f=foodDays();
+  const num=v=>(v==null||v===''||!isFinite(+v))?null:Math.max(0,Math.round(+v));
   f[k]=f[k]||[];
-  f[k].push({n:String(name||'').slice(0,40),kcal:Math.max(0,Math.round(+kcal||0)),p:Math.max(0,Math.round(+prot||0)),t:Date.now()});
+  f[k].push({n:String(name||'').slice(0,40),kcal:Math.max(0,Math.round(+kcal||0)),p:Math.max(0,Math.round(+prot||0)),f:num(fat),c:num(carb),t:Date.now()});
   save();
 }
 function foodDel(i){const k=foodKey(), f=foodDays(); if(f[k]&&f[k][i]!=null){f[k].splice(i,1); if(!f[k].length)delete f[k]; save();}}
@@ -8732,11 +8810,34 @@ function missingProfileField(){
 function foodCardHTML(c,en){
   const arr=foodToday(), t=foodTotals(arr), target=(c&&c.target)?c.target:null;
   const left=target!=null?target-t.kcal:null;
-  const proteinLine=t.p>0?(en?(' · '+fmtN(t.p)+' g protein'):(' · '+fmtN(t.p)+' جم بروتين')):'';
-  const rows=arr.map((x,i)=>`<div class="row" style="justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);gap:8px">
-      <span class="grow" style="min-width:0;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.n||'')}</span>
-      <span class="num tiny mut" style="white-space:nowrap">${fmtN(x.kcal)} ${en?'kcal':'سعرة'}${x.p?' · '+x.p+(en?'g':'جم'):''}</span>
-      <button class="iconbtn" data-fooddel="${i}" style="width:26px;height:26px;flex:0 0 auto">${IC.close}</button></div>`).join('');
+  /* v223: the card shows protein, fat and carbs against the targets the calorie card already prints.
+     A macro that any entry left blank is reported as untracked for the day rather than summed as zero. */
+  const rows=arr.map((x,i)=>{
+    const mac=[];
+    if(x.p)mac.push(x.p+(en?' g protein':' جم بروتين'));
+    if(x.f!=null&&x.f!=='')mac.push((+x.f)+(en?' g fat':' جم دهون'));
+    if(x.c!=null&&x.c!=='')mac.push((+x.c)+(en?' g carbs':' جم كارب'));
+    return `<div class="row" style="justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);gap:8px">
+      <div class="grow" style="min-width:0">
+        <div style="font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.n||'')}</div>
+        ${mac.length?`<div class="tiny mut" style="margin-top:1px">${mac.join(' · ')}</div>`:''}
+      </div>
+      <span class="num tiny mut" style="white-space:nowrap">${fmtN(x.kcal)} ${en?'kcal':'سعرة'}</span>
+      <button class="iconbtn" data-fooddel="${i}" style="width:26px;height:26px;flex:0 0 auto">${IC.close}</button></div>`;
+  }).join('');
+  const mRow=(label,val,tgt,miss)=>{
+    const t=tgt!=null&&isFinite(+tgt)&&+tgt>0?+tgt:null;
+    const pct=(t!=null&&!miss)?Math.max(0,Math.min(100,Math.round(val/t*100))):null;
+    const right=miss?(en?'untracked':'مش متسجل'):(t!=null?(fmtN(val)+' / '+fmtN(t)+' '+(en?'g':'جم')):(fmtN(val)+' '+(en?'g':'جم')));
+    return `<div class="row" style="justify-content:space-between;gap:10px;padding:3px 0">
+      <span class="tiny mut" style="flex:0 0 62px">${label}</span>
+      <div class="grow" style="height:5px;border-radius:3px;background:var(--line);overflow:hidden;opacity:${pct==null?0:1}">${pct!=null?`<div style="height:100%;width:${pct}%;background:var(--acc,#FF6A3D);border-radius:3px"></div>`:''}</div>
+      <span class="num tiny${miss?' mut':''}" style="flex:0 0 auto;white-space:nowrap">${right}</span></div>`;
+  };
+  const macroHTML=(t.n?`<div style="margin-top:8px">
+      ${mRow(en?'Protein':'بروتين',t.p,c&&c.prot?c.prot.g:null,false)}
+      ${mRow(en?'Fat':'دهون',t.f,c&&c.fat?c.fat.g:null,t.fMiss>0)}
+      ${mRow(en?'Carbs':'كارب',t.c,c&&c.carb?c.carb.g:null,t.cMiss>0)}</div>`:'');
   const keys=Object.keys(foodDays()).sort().slice(-7).reverse();
   const days=keys.map(k=>{const tt=foodTotals(foodDays()[k]);
     return `<div class="row" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)">
@@ -8744,12 +8845,13 @@ function foodCardHTML(c,en){
   return `<div class="card anim d2" style="margin-top:12px" id="foodCard">
     <div class="row" style="justify-content:space-between;align-items:baseline">
       <span style="font-size:15.5px;font-weight:800">${en?'Food today':'الأكل النهاردة'}</span>
-      <span class="num" style="font-size:22px;font-weight:800">${fmtN(t.kcal)}<span class="tiny mut" style="font-weight:600"> ${en?'kcal':'سعرة'}${proteinLine}</span></span>
+      <span class="num" style="font-size:22px;font-weight:800">${fmtN(t.kcal)}<span class="tiny mut" style="font-weight:600"> ${en?'kcal':'سعرة'}</span></span>
     </div>
     <div class="tiny mut" style="margin-top:2px;line-height:1.5">${target!=null
       ?(en?('of '+fmtN(target)+' · '+(left>=0?fmtN(left)+' left':fmtN(-left)+' over')):('من '+fmtN(target)+' · '+(left>=0?'فاضل '+fmtN(left)+' سعرة':'زيادة '+fmtN(-left)+' سعرة')))
       :(en?(missingProfileField()==='weight'?'add your weight above to get a daily target':'add your age and height above to get a daily target')
         :(missingProfileField()==='weight'?'حط وزنك فوق عشان يطلعلك هدف يومي':'حط سنك وطولك فوق عشان يطلعلك هدف يومي'))}</div>
+    ${macroHTML}
     ${rows?`<div style="margin-top:10px">${rows}</div>`:`<div class="tiny mut" style="margin-top:10px">${en?'Nothing logged yet today':'لسه مسجلتش حاجة النهاردة'}</div>`}
     <button class="btn wide go" id="foodAdd" style="margin-top:12px;height:42px">${en?'Add food':'أضف أكل'}</button>
     ${days?`<details class="src" style="margin-top:10px"><summary>${en?'Last days':'آخر الأيام'}</summary><div style="margin-top:6px">${days}</div></details>`:''}
@@ -8763,16 +8865,21 @@ function openFoodSheet(){
       <input id="fName" class="inp grow" placeholder="${en?'Food name':'اسم الأكل'}" style="padding:0 12px">
       <input id="fKcal" class="inp" inputmode="numeric" placeholder="${en?'kcal':'سعرة'}" style="width:86px;text-align:center">
     </div>
-    <div class="row" style="gap:8px;margin-bottom:12px">
-      <input id="fProt" class="inp grow" inputmode="numeric" placeholder="${en?'Protein in grams (optional)':'بروتين بالجرام (اختياري)'}" style="padding:0 12px">
-      <button class="btn go" id="fAdd" style="min-width:92px">${en?'Add':'ضيف'}</button>
+    <div class="row" style="gap:8px;margin-bottom:8px">
+      <input id="fProt" class="inp grow" inputmode="numeric" placeholder="${en?'Protein g':'بروتين جم'}" style="padding:0 12px">
+      <input id="fFat" class="inp grow" inputmode="numeric" placeholder="${en?'Fat g':'دهون جم'}" style="padding:0 12px">
+      <input id="fCarb" class="inp grow" inputmode="numeric" placeholder="${en?'Carbs g':'كارب جم'}" style="padding:0 12px">
     </div>
+    <div class="row" style="gap:8px;margin-bottom:6px">
+      <button class="btn go wide" id="fAdd" style="min-width:92px">${en?'Add':'ضيف'}</button>
+    </div>
+    <div class="tiny mut" style="margin-bottom:12px;line-height:1.5">${en?'Protein, fat and carbs are optional. Leave one blank and the day reports it as untracked instead of guessing.':'بروتين ودهون وكارب اختياريين. لو سيبت واحد فاضي، اليوم بيقول عليه مش متسجل بدل ما يخمّن.'}</div>
     <div class="row" style="gap:8px;margin-bottom:10px">
       <input id="fSearch" class="inp grow" placeholder="${en?'Search the list, English or Arabic':'دوّر في القائمة، عربي أو إنجليزي'}" style="padding:0 12px">
     </div>
     <div id="fList"></div>
     <div class="tiny mut" style="margin-top:10px;line-height:1.5">${en?'Portion estimates. Correct any of them and the app keeps what you typed.':'أرقام تقريبية للوجبة الواحدة. عدّلها زي ما تحب، والتطبيق بيحفظ اللي كتبته.'}</div>`);
-  const name=$('#fName',body), kcal=$('#fKcal',body), prot=$('#fProt',body);
+  const name=$('#fName',body), kcal=$('#fKcal',body), prot=$('#fProt',body), fatIn=$('#fFat',body), carbIn=$('#fCarb',body);
   const add=()=>{
     const n=(name.value||'').trim(), k=+kcal.value||0;
     if(!n){ name.focus(); return }
@@ -8780,7 +8887,7 @@ function openFoodSheet(){
     if(_raw&&!/^[0-9]+([.,][0-9]+)?$/.test(_raw)){toast(en?'That is not a number':'دي مش رقم');kcal.focus();return}
     if(!isFinite(k)||k<0||k>5000){toast(en?'Calories have to be between 1 and 5000':'السعرات لازم تكون بين 1 و 5000');kcal.focus();return}
     if(!k){ toast(en?'Calories have to be between 1 and 5000':'السعرات لازم تكون بين 1 و 5000'); kcal.focus(); return }
-    foodAdd(n,k,+prot.value||0);
+    foodAdd(n,k,prot.value,fatIn.value,carbIn.value);
     closeSheet(); renderBody(); haptic(12);
     toast(en?'Added':'اتضاف');
   };
@@ -8793,11 +8900,12 @@ function openFoodSheet(){
     .replace(/[\u064B-\u0652\u0640]/g,'').replace(/\s+/g,' ').trim();
   const fRow=(f,i)=>`<div class="exrow" data-food="${i}">
       <div class="grow"><div class="nm ell" style="font-size:14.5px">${en?f[1]:f[0]}</div>
-      <div class="sub" data-nol10n><bdi dir="auto">${en?portionEN(f[4]):(f[4]||'')}</bdi>${f[3]?' · '+f[3]+(en?'g protein':'جم بروتين'):''}</div></div>
+      <div class="sub" data-nol10n><bdi dir="auto">${en?portionEN(f[4]):(f[4]||'')}</bdi>${f[3]?' · '+f[3]+(en?'g protein':'جم بروتين'):''}${f[5]!=null?' · '+f[5]+(en?'g fat':'جم دهون'):''}${f[6]!=null?' · '+f[6]+(en?'g carbs':'جم كارب'):''}</div></div>
       <span class="num tiny" style="font-weight:800;white-space:nowrap">${fmtN(f[2])} ${en?'kcal':'سعرة'}</span></div>`;
   const fWire=()=>{ $$('[data-food]',body).forEach(r=>r.onclick=()=>{
       const f=FOOD_LIST[+r.dataset.food]; if(!f)return;
       name.value=LANG==='en'?f[1]:f[0]; kcal.value=f[2]; prot.value=f[3]||'';
+      fatIn.value=(f[5]==null?'':f[5]); carbIn.value=(f[6]==null?'':f[6]);
       haptic(6); kcal.focus();
     }); };
   const fPaint=q=>{
@@ -9565,6 +9673,7 @@ function cardImg(id){
       if(b&&b!==FH_PHICON)return b} }catch(err){}
   let p=''; try{ p=loopUrl(id,'p')||'' }catch(err){}
   if(p)return p;
+  if(window.IMG_URL&&e.imgName&&window.IMG_URL[e.imgName])return window.IMG_URL[e.imgName];
   if(window.IMG_B64&&e.imgName&&window.IMG_B64[e.imgName])return 'data:image/jpeg;base64,'+window.IMG_B64[e.imgName];
   /* the one movement whose picture ships under a different name in the bundle */
   try{ const FIXPIC={'jumping-jack-toe-touch':'tf_jumpingjacks'};
@@ -9584,6 +9693,19 @@ function hydrateVideos(){
   });
 }
 function fhSwapImgs(){
+  /* v222: the pictures are real files now, so this points at them instead of decoding 1,519 base64
+     blobs into object URLs at boot. The browser caches each file and only fetches the ones on screen. */
+  if(window.IMG_URL){
+    let n2=0;
+    for(const k in window.IMG_URL){ if(!FH_IMG[k]){ FH_IMG[k]=window.IMG_URL[k]; n2++; } }
+    if(n2){
+      DB.exercises.forEach(e=>{ if(e.imgName&&FH_IMG[e.imgName]) e.img=FH_IMG[e.imgName]; });
+      CARDIO.forEach(c=>{ if(c&&c.imgName&&FH_IMG[c.imgName]) c.img=FH_IMG[c.imgName]; });
+      if(typeof STRETCH!=='undefined') STRETCH.forEach(x=>{ if(x.img&&FH_IMG[x.img]) x.img=FH_IMG[x.img]; });
+      try{ if(typeof curTab!=='undefined'&&curTab&&$('#tab-'+curTab)) renderTab(curTab); }catch(e){}
+    }
+    return true;
+  }
   if(!window.IMG_B64)return false;
   let n=0;
   for(const k in window.IMG_B64){ if(!FH_IMG[k]){ FH_IMG[k]=URL.createObjectURL(fhBlob(window.IMG_B64[k],'image/jpeg')); n++; } }
