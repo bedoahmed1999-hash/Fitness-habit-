@@ -3404,7 +3404,15 @@ function routinesMine(sp){
     return `<div class="rcard anim d${Math.min(i+1,5)}" style="--acc:${mColor(showMus[0]||'chest')}2e">
       <div class="top">
         <span class="arrow">${IC.back}</span>
-        <span class="ttl">${nm(s)} ${relBadge(sid)}</span>
+        <span class="ttl">${(()=>{try{
+          /* v194: a generated routine's stored name was baked in Arabic, so the English UI showed an
+             Arabic title with an English day word appended. The title is rebuilt from the session's
+             own muscles in the language the app is in now, for old routines as well as new ones. */
+          const ms=(typeof sesMus==='function')?sesMus(s):[];
+          const gen=(ms&&ms.length&&typeof musDayName==='function')?musDayName(ms):null;
+          const g=gen?(LANG==='en'?(gen.en||gen.ar):(gen.ar||gen.en)):null;
+          return g||nm(s);
+        }catch(e){return nm(s)}})()} ${relBadge(sid)}</span>
         ${String(sid).indexOf('u:')===0?`<button class="iconbtn" data-edit="${sid}" style="width:30px;height:30px" aria-label="edit">${IC.doc}</button>`:''}
         <button class="btn sm go" data-start="${sid}" style="height:34px">${IC.play}<span>${LANG==='en'?'Start':'ابدأ'}</span></button>
       </div>
@@ -3763,6 +3771,9 @@ const CARDIO_MACHINE={treadmill:1,briskwalk:1,elliptical:1,stairclimber:1,rower:
 CARDIO.forEach(c=>{if(!c)return;c.kind='cardio';
   c.eq=CARDIO_MACHINE[c.id]?'cardio':'bodyweight';});
 const CAR={}; CARDIO.forEach(c=>{if(c)CAR[c.id]=c});
+/* v194: the strength library carries 30 cardio movements (runs, rides, rows, swims, sled, ropes) with
+   eq 'cardio' and no kind, so their page printed Exercise Type: Strength. Typed at the data level. */
+(DB.exercises||[]).forEach(e=>{if(e&&/cardio/i.test(String(e.eq||'')))e.kind='cardio';});
 const CGRP={mach:'أجهزة الجيم',none:'بدون أداة',band:'استيك'};
 const CGRP_EN={mach:'Gym machine',none:'No equipment',band:'Resistance band'};
 const grpLabel=g=>(LANG==='en'?(CGRP_EN[g]||g):(CGRP[g]||g));
@@ -5645,7 +5656,13 @@ function logNote(e,en){
 function openExercise(id){
   const e=EX[id]; if(!e)return;
   if(LOOPS[id])loadClipChunk(id);
-  const alts=DB.exercises.filter(x=>x.id!==id&&x.m===e.m).slice(0,8);
+  /* v194: alternatives were chosen by muscle alone, so a treadmill run offered barbell squats.
+     Family first (cardio / bodyweight / loaded), then muscle, and a cardio movement only ever
+     offers cardio. */
+  const _fam=x=>/cardio/i.test(String((x&&x.eq)||''))?'cardio':(/body|bodyweight/i.test(String((x&&x.eq)||''))?'body':'loaded');
+  const alts=(_fam(e)==='cardio'
+    ? DB.exercises.filter(x=>x.id!==id&&_fam(x)==='cardio')
+    : DB.exercises.filter(x=>x.id!==id&&_fam(x)!=='cardio'&&x.m===e.m)).slice(0,8);
   const st=exStats(id);
   const lv=exLevel(e), mode=exPairing(e), aka=exAka(e);
   const shares=muscleShares(e);
@@ -7399,7 +7416,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v193';
+const BUILD='fh-v194';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
