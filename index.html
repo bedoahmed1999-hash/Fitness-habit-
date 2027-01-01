@@ -4864,7 +4864,7 @@ function renderBody(){
       :'المعادلات دي مش متفقين مع بعض، ومفيش واحدة فيهم هدف. النطاق اللي فوق هو اللي له أساس منشور على مستوى السكان، والمعادلات اتبنت على بيانات تأمين لناس مش رياضيين في الأغلب.'}</div>
     </details><div class="tiny" style="margin-top:10px;line-height:1.55;color:var(--warn-ink)">${en
       ?'This range is a population measure, not a verdict on you. BMI cannot tell muscle from fat, and someone who lifts can sit above the top of it while lean. Your InBody reading is the better measure of your own body.'
-      :'النطاق ده مقياس على مستوى السكان، مش حكم عليك. الـBMI مش بيفرّق بين العضل والدهون، واللي بيرفع أوزان ممكن يكون فوق آخر النطاق وهو رفيع. قراءة InBody بتاعتك مقياس أدق لجسمك.'}</div>
+      :'النطاق ده مقياس على مستوى السكان، مش حكم عليك. مؤشر كتلة الجسم مش بيفرّق بين العضل والدهون، واللي بيرفع أوزان ممكن يكون فوق آخر النطاق وهو رفيع. قراءة InBody بتاعتك مقياس أدق لجسمك.'}</div>
     `:`<div class="tiny mut" style="margin-top:8px;line-height:1.5">${en?'Add your height and this shows your healthy weight range for it.':'ضيف طولك وهتلاقي هنا نطاق الوزن الصحي لطولك.'}</div>
       <button class="btn ghost" id="hwEdit" style="margin-top:10px;height:40px">${en?'Add height':'ضيف الطول'}</button>`}
     <div class="tiny mut" style="margin-top:12px;margin-bottom:6px">${en?'Your goal':'هدفك'}</div>
@@ -4906,7 +4906,7 @@ function renderBody(){
     </div>
     <div class="tiny mut" style="margin-bottom:8px;line-height:1.5">${en
       ?'Your weight, BMI and InBody scans over time. A weigh-in and a scan both land here.'
-      :'وزنك والـ BMI وفحوص InBody بمرور الوقت. الوزن والفحص الاتنين بيتسجلوا هنا.'}</div>
+      :'وزنك ومؤشر كتلة الجسم وفحوص InBody بمرور الوقت. الوزن والفحص الاتنين بيتسجلوا هنا.'}</div>
     ${list.length?list.map((r,i)=>{
       const nx=list[i+1];
       return `<div class="exrow" data-rd="${r.id}" style="padding:10px 0;border-top:1px solid var(--line)">
@@ -5372,7 +5372,7 @@ function renderAccount(){
      </div>
      <div class="row" style="align-items:flex-end;gap:10px;margin-top:10px">
        <div style="font-size:${v==null?'22px':'38px'};font-weight:800;line-height:${v==null?'1.5':'1'};${v==null?'color:var(--mu)':''}" class="num" id="bmiVal">${v==null?'—':v}</div>
-       <div class="mut tiny" style="padding-bottom:6px">BMI · ${LANG==='en'?'healthy 18.5-24.9':'الصحي 18.5-24.9'}</div>
+       <div class="mut tiny" style="padding-bottom:6px">${LANG==='en'?'BMI':'مؤشر كتلة الجسم'} · ${LANG==='en'?'healthy 18.5-24.9':'الصحي 18.5-24.9'}</div>
      </div>
      ${v==null?'<div class="bmibar"></div>':`<div class="bmibar"><i style="inset-inline-start:${Math.max(2,Math.min(97,(v-14)/(42-14)*100))}%"></i></div>`}
      <div class="bmiticks">${[14,18.5,25,30,42].map(v=>`<span class="tiny mut" style="inset-inline-start:${Math.max(0,Math.min(100,(v-14)/(42-14)*100))}%">${v}</span>`).join('')}</div>
@@ -7690,7 +7690,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v212';
+const BUILD='fh-v213';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -8163,7 +8163,7 @@ function updateWeight(){
      instead of sending him to the profile form, where there is no weight field at all */
   const needH=!p.height;
   const body=openSheet(en?'Your weight':'الوزن',`
-    ${needH?`<div class="tiny mut" style="margin-bottom:8px;line-height:1.5">${en?'BMI needs your height too. Add it here and the number works straight away.':'الـBMI محتاج طولك كمان. اكتبه هنا والرقم يشتغل على طول.'}</div>
+    ${needH?`<div class="tiny mut" style="margin-bottom:8px;line-height:1.5">${en?'BMI needs your height too. Add it here and the number works straight away.':'مؤشر كتلة الجسم محتاج طولك كمان. اكتبه هنا والرقم يشتغل على طول.'}</div>
     <div class="row" style="gap:10px;align-items:center;margin-bottom:14px">
       <input class="inp num" id="hIn" inputmode="numeric" placeholder="${en?'height':'الطول'}" value="" style="font-size:20px;height:52px">
       <span class="mut" style="flex:0 0 auto;white-space:nowrap">${en?'cm':'سم'}</span>
@@ -10357,7 +10357,7 @@ function openScanReview(P,meta){
     ['smm',en?'Skeletal muscle mass':'كتلة العضل',en?'kg':'كجم'],
     ['bfm',en?'Body fat mass':'كتلة الدهون',en?'kg':'كجم'],
     ['pbf',en?'Percent body fat':'نسبة الدهون','%'],
-    ['bmi','BMI',''],
+    ['bmi',en?'BMI':'مؤشر كتلة الجسم',''],
     ['tbw',en?'Total body water':'مياه الجسم',en?'L':'لتر'],
     ['prot',en?'Protein':'البروتين',en?'kg':'كجم'],
     ['min',en?'Minerals':'المعادن',en?'kg':'كجم'],
@@ -10868,10 +10868,10 @@ function calcCardsHTML(c,en,goalWord){
     <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0 2px">
       ${PAL_BANDS.map(b=>`<button class="chip ${c.band&&c.band.k===b.k?'on':''}" data-pal="${b.k}" style="height:34px;font-size:12px;flex:0 0 auto;padding:0 11px">${en?b.en:b.ar} <span class="num" style="opacity:.75;font-weight:700">${b.use}</span></button>`).join('')}
     </div>
-    ${workRow(en?'Total burn · TDEE':'إجمالي الحرق · TDEE',
+    ${workRow(en?'Total burn · TDEE':'إجمالي الحرق',
       c.tdee?fmtN(c.tdee)+' kcal':'—',
       c.tdee?(fmtN(c.bmr)+' × '+c.palUse+' = '+fmtN(c.tdee)+' kcal'):(en?'needs the resting burn and the multiplier':'محتاج حرق الراحة والمعامل'),
-      'TDEE = BMR × activity multiplier')}
+      en?'TDEE = BMR × activity multiplier':'إجمالي الحرق = حرق الراحة × معامل الحركة')}
     ${workRow(en?'Your target':'هدفك',
       c.target?fmtN(c.target)+' kcal':'—', tgtLine,
       c.goal==='lose'?'ACSM/AND/DC 2009 · deficit taken as 20% of your total burn'
@@ -10956,7 +10956,7 @@ function scanAnalysis(rec){
   add('smm',en?'Skeletal muscle mass':'كتلة العضل',rec.smm,en?'kg':'كجم',rng.smm?rng.smm[0]:null,rng.smm?rng.smm[1]:null,en?'sheet':'الورقة');
   add('bfm',en?'Body fat mass':'كتلة الدهون',rec.bfm,en?'kg':'كجم',rng.bfm?rng.bfm[0]:null,rng.bfm?rng.bfm[1]:null,en?'sheet':'الورقة');
   add('pbf',en?'Percent body fat':'نسبة الدهون',rec.pbf,'%',male?10:18,male?20:28,en?'InBody band':'نطاق InBody');
-  add('bmi','BMI',rec.bmi,'',18.5,24.9,'WHO');
+  add('bmi',en?'BMI':'مؤشر كتلة الجسم',rec.bmi,'',18.5,24.9,'WHO');
   add('vfl',en?'Visceral fat level':'الدهون الحشوية',rec.vfl,'',1,9,en?'sheet (1-9)':'الورقة (1-9)');
   add('whr',en?'Waist-hip ratio':'نسبة الوسط للفخذ',rec.whr,'',0.8,0.9,en?'sheet':'الورقة');
   add('deg',en?'Obesity degree':'درجة السمنة',rec.deg,'%',90,110,en?'sheet (90-110)':'الورقة (90-110)');
