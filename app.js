@@ -1367,6 +1367,21 @@ function positionFab(){
      it. It now shows on every tab except the coach itself, in the same place above the tab bar; the pages
      carry bottom padding so it sits under the last row instead of over a button. */
   f.classList.toggle('hide',curTab==='coach');
+  /* v246: on Recovery the button sat on top of the sticky primary action, so a tap at that end of
+     "Train a fresh muscle" opened the coach instead of starting the session. The button now lifts above
+     any primary action that sits at the foot of the current page. */
+  let lift=0;
+  try{
+    const pg=$('#tab-'+curTab);
+    if(pg){
+      const tb=document.getElementById('tabbar').getBoundingClientRect();
+      [...pg.querySelectorAll('button')].forEach(el=>{
+        const r=el.getBoundingClientRect();
+        if(r.height>=30 && r.width>120 && r.bottom>tb.top-140) lift=Math.max(lift,Math.round(tb.top-r.top)+8);
+      });
+    }
+  }catch(e){}
+  f.style.bottom=lift?('calc(var(--tabH) + 18px + '+lift+'px)'):'calc(var(--tabH) + 10px)';
 }
 function go(tab){
   try{clearToast()}catch(e){}
@@ -2959,8 +2974,11 @@ function workRow(label,big,formula,cite){
       <span class="tiny mut">${label}</span>
       <span class="num" dir="ltr" style="font-size:17px;font-weight:800;white-space:nowrap">${big}</span></div>
     <details class="src"><summary>${LANG==='en'?'Where this comes from':'مصدر الرقم'}</summary>
-    <div class="tiny" data-nol10n style="margin-top:5px;color:var(--mu);line-height:1.55;direction:ltr;text-align:start">${formula}</div>
-    <div class="tiny" dir="ltr" style="margin-top:3px;color:var(--mu2);line-height:1.45;text-align:start">${cite}</div></details></div>`;
+    <!-- v246: these were pinned to direction:ltr, which is right for an English formula and wrong for an
+         Arabic sentence with numbers in it. The direction now follows the language, and the numeric runs are
+         isolated in <bdi dir="ltr"> so a range or a negative cannot be reordered by the bidi algorithm. -->
+    <div class="tiny" data-nol10n style="margin-top:5px;color:var(--mu);line-height:1.55;direction:${LANG==='en'?'ltr':'rtl'};text-align:start">${formula}</div>
+    <div class="tiny" dir="${LANG==='en'?'ltr':'rtl'}" style="margin-top:3px;color:var(--mu2);line-height:1.45;text-align:start">${cite}</div></details></div>`;
 }
 
 let BODY_HOST=null;
@@ -4266,8 +4284,14 @@ function openExercise(id){
     /* the two ends lead, two of each so the pair is visible side by side, then the rest in ladder
        order - otherwise a muscle with nine level-1 movements filled every slot before a single
        harder one was reached, which is what he saw */
-    byLvl(lo).slice(0,1).forEach(x=>out.push(x));
-    if(hi!==lo)byLvl(hi).slice(0,1).forEach(x=>out.push(x));
+    /* v246: the two ends only lead when there are two ends worth showing. For a level-3 exercise the
+       alternatives are often only levels 1 and 2, so "one from each end" put an L2 second and then ran
+       L1, L1, L2 - which read as harder-before-easier. With adjacent levels the row is simply a ladder
+       from easiest up; with a real spread the easiest and the hardest lead it. */
+    if(hi-lo>=2){
+      byLvl(lo).slice(0,1).forEach(x=>out.push(x));
+      byLvl(hi).slice(0,1).forEach(x=>out.push(x));
+    }
     lvls.forEach(l=>byLvl(l).forEach(x=>{ if(out.indexOf(x)<0)out.push(x) }));
     return out;
   };
@@ -5684,9 +5708,9 @@ function kcalBlock(rec){
   return `<div class="card" style="margin-top:14px;background:linear-gradient(180deg,rgba(255,106,61,.16),rgba(255,106,61,.04));border-color:rgba(92,139,255,.35)">
     <div class="row" style="justify-content:space-between;align-items:baseline">
       <span class="tiny mut">${en?'Calories burned':'السعرات المحروقة'}</span>
-      <span class="num" style="font-size:30px;font-weight:800">${num(Math.round(e.total))}<span class="tiny mut" style="font-weight:700"> kcal</span></span>
+      <span class="num" style="font-size:30px;font-weight:800">${num(Math.round(e.total))}<span class="tiny mut" style="font-weight:700"> ${en?'kcal':'سعرة'}</span></span>
     </div>
-    <div class="tiny mut" style="margin-top:6px">${en?'At your weight of ':'على وزنك '}${Math.round(e.kg)} kg</div>
+    <div class="tiny mut" style="margin-top:6px">${en?'At your weight of ':'على وزنك '}<bdi dir="ltr">${Math.round(e.kg)}</bdi> ${en?'kg':'كجم'}</div>
     <div class="tiny" data-nol10n dir="ltr" style="margin-top:4px;line-height:1.6;color:var(--mu)">${f(e.metRT,e.rtMin)}</div>
     ${e.walkMin>0?`<div class="tiny" data-nol10n dir="ltr" style="margin-top:2px;line-height:1.6;color:var(--mu)">${f(e.metWalk,e.walkMin)}</div>`:''}
     <div class="tiny" dir="ltr" style="margin-top:6px;line-height:1.5;color:var(--mu2)">2011 Compendium of Physical Activities · 02054 resistance training 8-15 reps · 17190 walking 2.8-3.2 mph</div>
@@ -6107,7 +6131,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v245';
+const BUILD='fh-v246';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -7128,6 +7152,16 @@ function dlPaint(){
     if(b)b.style.width=p+'%'; if(pc)pc.textContent=p+'%'; if(mb)mb.textContent=t; if(st)st.textContent=l;
     if(hd)hd.textContent=DL.mode==='update'?(LANG==='en'?'Updating':'بنحدّث'):(LANG==='en'?'Getting your library ready':'بنجهّز مكتبتك');
     sp.classList.toggle('checking',DL.phase==='preparing'||DL.phase==='measuring');
+    /* v246: an update he cannot skip held him on this screen with no way out - the state his phone drops into
+       after a cache clear, when the media library has to come down again. The update keeps going either way. */
+    if(DL.mode==='update'&&!DL.done&&!document.getElementById('splSkip')){
+      const sk=document.createElement('button');
+      sk.id='splSkip'; sk.type='button';
+      sk.style.cssText='margin-top:16px;background:none;border:0;color:var(--mu);font-size:13px;font-weight:700;text-decoration:underline;padding:8px';
+      sk.textContent=LANG==='en'?'Open the app while it finishes':'افتح التطبيق وهو بيكمّل';
+      sk.onclick=()=>{ DL.skipped=true; try{ splashHide() }catch(e){} try{ chipShow() }catch(e){} };
+      sp.appendChild(sk);
+    }
   }
   const ch=document.getElementById('dlChip');
   if(ch){ const cp=document.getElementById('dlChipPct'), cm=document.getElementById('dlChipMb');
@@ -7146,6 +7180,9 @@ function dlPaint(){
 function dlGate(){
   if(DL.gating)return;
   if(!DL.wantSplash||DL.done||DL.phase==='retry')return;
+  /* v246: he can step past an update. The download keeps running on the corner chip; the full-screen
+     overlay only comes back if he never skipped it. */
+  if(DL.skipped)return;
   DL.gating=true;
   try{
     /* while the questions are on screen the download only gets a corner chip */
@@ -9484,7 +9521,7 @@ function calcCardsHTML(c,en,goalWord){
     <div class="tiny mut" style="margin-top:2px;line-height:1.5">${c.target
       ?(en?'target to ':'الهدف ')+goalWord+' · '+(en
         ?((c.adj>0?'+':'')+c.adj+' kcal/day'+(c.weekly?' · '+(c.weekly>0?'+':'')+kg1(c.weekly)+' kg/week':''))
-        :('<span dir="rtl" style="display:inline-block">'+(c.adj>0?'+':'−')+fmtN(Math.abs(c.adj))+' سعرة في اليوم'+(c.weekly?' · '+(c.weekly>0?'+':'−')+Math.abs(c.weekly).toFixed(2)+' كجم في الأسبوع':'')+'</span>'))
+        :('<bdi dir="ltr">'+(c.adj>0?'+':'−')+fmtN(Math.abs(c.adj))+'</bdi> سعرة في اليوم'+(c.weekly?' · <bdi dir="ltr">'+(c.weekly>0?'+':'−')+Math.abs(c.weekly).toFixed(2)+'</bdi> كجم في الأسبوع':'')))
       :(en?'not worked out yet - the missing line below says what it needs':'لسه مش محسوبة - السطر الناقص تحت بيقول محتاجة إيه')}</div>
     ${(c.band)?`<div class="tiny mut" style="margin-top:8px;line-height:1.5">${en
       ?'Worked out on the '+(c.band.en)+' band, multiplier '+c.band.use+'. Pick another band and the number follows.'
@@ -9502,7 +9539,8 @@ function calcCardsHTML(c,en,goalWord){
         :'نقطة بداية، مش هدف. قيسها على وزنك لمدة أسبوعين وحرّكها على حسب اللي الميزان بيقوله.'}</div>
     </div>`:''}
     ${workRow(en?'Weight used':'الوزن المستخدم', (c.wt>0?kg(c.wt)+U('kg'):'—'), (c.wt>0?(srcTxt+' · '+kg(c.wt)+U('kg')):srcTxt),
-      c.wSrc.kind==='scan'?'latest stored scan':(c.wSrc.kind==='weigh'?'latest weigh-in':'profile weight'))}
+      en?(c.wSrc.kind==='scan'?'latest stored scan':(c.wSrc.kind==='weigh'?'latest weigh-in':'profile weight'))
+        :(c.wSrc.kind==='scan'?'آخر قياس محفوظ':(c.wSrc.kind==='weigh'?'آخر وزن مسجّل':'وزن البروفايل')))}
     ${floorLine}${c.stale?staleLine:''}${newer}
     ${workRow(en?'Resting burn · Mifflin-St Jeor':'حرق الراحة · ميفلين-سانت جور',
       c.bmrM!=null?fmtN(c.bmrM)+' kcal':'—', bmrLine,
@@ -9553,15 +9591,24 @@ function macrosCardHTML(c,en){
       <span class="tiny mut">${en?'per day':'في اليوم'}</span>
     </div>
     ${c.target?`
-    ${workRow(en?'Protein':'بروتين',en?(c.prot.g+' g · '+fmtN(c.prot.k)+' kcal'):(c.prot.g+' جم · '+fmtN(c.prot.k)+' سعرة'),
-      '1.8 g/kg × '+kg(c.wt)+' kg = '+c.prot.g+' g;  '+c.prot.g+' × 4 = '+fmtN(c.prot.k)+' kcal  ('+c.prot.pct+'% of '+fmtN(c.target)+')',
-      'ISSN 2017 position stand · 1.4–2.0 g/kg for training')}
-    ${workRow(en?'Fat':'دهون',en?(c.fat.g+' g · '+fmtN(c.fat.k)+' kcal'):(c.fat.g+' جم · '+fmtN(c.fat.k)+' سعرة'),
-      '25% × '+fmtN(c.target)+' = '+fmtN(c.fat.k)+' kcal;  '+fmtN(c.fat.k)+' ÷ 9 = '+c.fat.g+' g',
-      'IOM 2005 AMDR · fat 20–35%')}
+    /* v246: each row now prints the exact product of its own grams (protein and carbs x4, fat x9) and the
+       carb row takes the remainder, so the three rows add up to the target instead of landing 3 kcal short
+       (fat printed 70 g but 627 kcal, where 70 x 9 is 630). The why-lines carry the same arithmetic, and are
+       in his language with the formula isolated so Arabic does not reorder the numbers. */
+    ${workRow(en?'Protein':'بروتين',en?(c.prot.g+' g · '+fmtN(Math.round(c.prot.g*4))+' kcal'):(c.prot.g+' جم · '+fmtN(Math.round(c.prot.g*4))+' سعرة'),
+      en?('1.8 g/kg × '+kg(c.wt)+' kg = '+c.prot.g+' g;  '+c.prot.g+' × 4 = '+fmtN(Math.round(c.prot.g*4))+' kcal  ('+c.prot.pct+'% of '+fmtN(c.target)+')')
+        :('<bdi dir="ltr">1.8 جم/كجم × '+kg(c.wt)+' كجم = '+c.prot.g+' جم؛ '+c.prot.g+' × 4 = '+fmtN(Math.round(c.prot.g*4))+' سعرة</bdi> ('+c.prot.pct+'% من '+fmtN(c.target)+')'),
+      en?'ISSN 2017 position stand · 1.4–2.0 g/kg for training':'<bdi dir="ltr">ISSN 2017 · 1.4–2.0 جم/كجم</bdi>')}
+    ${workRow(en?'Fat':'دهون',en?(c.fat.g+' g · '+fmtN(Math.round(c.fat.g*9))+' kcal'):(c.fat.g+' جم · '+fmtN(Math.round(c.fat.g*9))+' سعرة'),
+      en?(c.fat.g+' g × 9 = '+fmtN(Math.round(c.fat.g*9))+' kcal;  25% of '+fmtN(c.target)+' = '+fmtN(c.fat.k)+' kcal, rounded to whole grams')
+        :('<bdi dir="ltr">'+c.fat.g+' جم × 9 = '+fmtN(Math.round(c.fat.g*9))+' سعرة</bdi> · 25% من '+fmtN(c.target)+' = '+fmtN(c.fat.k)+' سعرة، مقرّبة لجرامات صحيحة'),
+      en?'IOM 2005 AMDR · fat 20–35%':'<bdi dir="ltr">IOM 2005 · دهون 20–35%</bdi>')}
+    /* the carb row carries the remainder so the three rows add up to the target exactly, whatever the grams
+       rounded to - one kcal of rounding is invisible, a row that does not add up is not */
     ${workRow(en?'Carbs':'كارب',en?(c.carb.g+' g · '+fmtN(c.carb.k)+' kcal'):(c.carb.g+' جم · '+fmtN(c.carb.k)+' سعرة'),
-      fmtN(c.target)+' − '+fmtN(c.prot.k)+' − '+fmtN(c.fat.k)+' = '+fmtN(c.carb.k)+' kcal;  '+fmtN(c.carb.k)+' ÷ 4 = '+c.carb.g+' g  ('+c.carb.pct+'%)',
-      'IOM 2005 AMDR · carbs 45–65%')}
+      en?(fmtN(c.target)+' − '+fmtN(Math.round(c.prot.g*4))+' − '+fmtN(Math.round(c.fat.g*9))+' = '+fmtN(c.carb.k)+' kcal;  ÷ 4 = '+c.carb.g+' g  ('+c.carb.pct+'%)')
+        :('<bdi dir="ltr">'+fmtN(c.target)+' − '+fmtN(Math.round(c.prot.g*4))+' − '+fmtN(Math.round(c.fat.g*9))+' = '+fmtN(c.carb.k)+' سعرة؛ ÷ 4 = '+c.carb.g+' جم</bdi> ('+c.carb.pct+'%)'),
+      en?'IOM 2005 AMDR · carbs 45–65%':'<bdi dir="ltr">IOM 2005 · كارب 45–65%</bdi>')}
     <div class="tiny mut" style="margin-top:10px;line-height:1.5">${en
       ?'Protein is set at 1.8 g per kg of bodyweight - the training end of the range, not a sedentary one. '+c.prot.g+' g a day.'
       :'البروتين 1.8 جم لكل كجم من وزنك - الطرف الخاص بالتمرين مش بتاع قاعد. '+c.prot.g+' جم في اليوم.'}</div>

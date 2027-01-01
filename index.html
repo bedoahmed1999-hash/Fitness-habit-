@@ -445,7 +445,7 @@ button{font-family:inherit;color:inherit;background:none;border:0;padding:0;curs
 input,select{font-family:inherit;color:inherit}
 ::-webkit-scrollbar{width:0;height:0}
 .hide{display:none!important}
-.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;direction:ltr;unicode-bidi:isolate}
 
 /* ---------- shell ---------- */
 #app{position:fixed;inset:0;display:flex;flex-direction:column}
@@ -1335,7 +1335,10 @@ h1,h2,h3,h4,.h1,.h2,.h3,.ttl{font-family:var(--fontHead)!important;font-weight:8
 .lvlbar .seg{flex:1;height:8px;border-radius:999px;background:var(--line-strong);position:relative}
 .lvlbar .seg.on{background:var(--coral)}
 .lvlbar .seg.now{box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--coral)}
-.lvlbar .seg b{position:absolute;inset:auto 0 -16px 0;text-align:center;font-size:9.5px;font-weight:800;color:var(--ink-3)}
+/* v246: these digits sat at #9C8878 on the coral bar, 1.31:1. They now carry their own opaque backing in the
+   card colour, so they read on the coral, on the card, and in both themes. */
+.lvlbar .seg b{position:absolute;inset:auto 0 -16px 0;text-align:center;font-size:9.5px;font-weight:800;color:var(--ink);
+  background:var(--card);border-radius:6px;padding:1px 0;box-shadow:0 0 0 3px var(--card)}
 .lvlnote{display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;color:var(--ink-3);margin:20px 2px 2px;letter-spacing:.04em;text-transform:uppercase}
 .mrow{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
 .mrow:first-of-type{border-top:0}
@@ -1715,8 +1718,8 @@ const EN={
 "لأ": "No"
 };
 </script>
-<script defer src="library.js?v=fh-v245"></script>
-<script defer src="app.js?v=fh-v245"></script>
+<script defer src="library.js?v=fh-v246"></script>
+<script defer src="app.js?v=fh-v246"></script>
 <script defer onload="try{window.FH_IMG_READY=1;renderAll()}catch(e){}" src="images.bundle.js?v=e1f267a4aca3b98aca99620d51a45811-6"></script>
 <script defer src="media.bundle.js?v=154d897caa626e50d60ce2fcc75d5133"></script>
 </body>
