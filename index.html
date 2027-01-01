@@ -3307,7 +3307,7 @@ function exMuscles(sid){return sesMus(sid)}
 const TABS=[
  {id:'routines',ar:'الروتينات',en:'Routines',ic:IC.list},
  {id:'exercises',ar:'التمارين',en:'Exercises',ic:IC.run},
- {id:'workout',ar:'حصتي',en:'Workout',ic:IC.dumbbell},
+ {id:'workout',ar:'التمرين',en:'Workout',ic:IC.dumbbell},
  {id:'recover',ar:'استشفاء',en:'Recovery',ic:IC.heart},
  {id:'account',ar:'الحساب',en:'Account',ic:IC.user}
 ];
@@ -7651,7 +7651,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v201';
+const BUILD='fh-v202';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -8769,7 +8769,11 @@ async function dlRun(){
   if(!queue.length){ DL.done=true; DL.phase='done'; S.dlAt=S.dlAt||Date.now(); save(); dlFinish(); return }
   DL.busy=true; DL.phase='downloading'; dlPaint();
   try{ if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist() }catch(e){}
-  let cache=null; try{ cache=await caches.open(BUILD) }catch(e){}
+  /* v202: this wrote every media file into a cache named after the build, and the worker deletes every
+     cache that is not the current build or the media cache on activate. So each build threw the whole
+     library away and the next update re-downloaded all of it: 179 files, 54.8 MB, for a one-file change.
+     The download now lands in the same persistent media cache the worker keeps across builds. */
+  let cache=null; try{ cache=await caches.open('fh-media') }catch(e){}
   for(const it of queue){
     if(!navigator.onLine)break;
     try{
@@ -10763,10 +10767,13 @@ function calcCardsHTML(c,en,goalWord){
   const palLine=c.palUse!=null
     ? `${c.sess} ${en?'sessions a week':'حصة في الأسبوع'} → ${c.base}${c.move.add?'  +  '+c.move.add+' ('+(en?c.move.en:c.move.ar)+')':''}  =  ${c.palUse}`
     : (en?'needs your sessions a week and how much you move':'محتاج عدد حصصك في الأسبوع ومقدار حركتك');
+  /* v202: this line still printed the flat -500 rule the app stopped using at v186, so the working read
+     "2,830 - 500 = 2,264", which is not arithmetic. It now prints the rule that is actually applied,
+     the band midpoint as a percentage, with the difference alongside it. */
+  const pctTxt=c.adjPct!=null?String(Math.round(c.adjPct*100)/100):null;
   const tgtLine=c.target!=null
-    ? (c.goal==='lose'?fmtN(c.tdee)+' − 500 = '+fmtN(c.target)+' kcal'
-      :c.goal==='gain'?fmtN(c.tdee)+' + 300 = '+fmtN(c.target)+' kcal'
-      :fmtN(c.tdee)+' + 0 = '+fmtN(c.target)+' kcal')
+    ? (fmtN(c.tdee)+(c.goal==='keep'?' × 1.00 = ':' × '+pctTxt+' = ')+fmtN(c.target)+' kcal'
+      +(c.adj!=null?'  ('+(c.adj>0?'+':'')+fmtN(Math.round(c.adj))+' kcal)':''))
     : (en?'needs your total burn and a goal':'محتاج إجمالي حرقك وهدف');
   return `<div class="card anim d1" style="margin-top:12px" id="calcCard">
     <div class="row" style="justify-content:space-between;align-items:baseline">
