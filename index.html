@@ -656,7 +656,9 @@ input,select{font-family:inherit;color:inherit}
 .mm [data-m]:not([data-m="__skin"]) path{stroke:rgba(8,11,18,.30);stroke-width:.45;vector-effect:non-scaling-stroke}
 .mm.focus [data-m]:not(.sel){opacity:.66}
 .mm.focus [data-m="__skin"]:not(.sel){opacity:.88}
-.mm [data-m].sel{filter:drop-shadow(0 0 10px var(--g-glow,rgba(255,255,255,.6)))}
+/* v191: the selected muscle was a white glow on a white model, so the selection was invisible.
+   It now carries a coral outline and a dark halo, which reads on both views. */
+.mm [data-m].sel{filter:drop-shadow(0 0 2px rgba(0,0,0,.55)) drop-shadow(0 0 10px rgba(255,106,61,.85));stroke:var(--coral)!important;stroke-width:2!important;paint-order:stroke fill;fill:rgba(255,106,61,.30)!important}
 .mm [data-m].sel path{stroke:rgba(255,255,255,.92);stroke-width:1.1}
 .recinfo{position:relative;z-index:3;display:flex;align-items:center;justify-content:center;gap:8px;min-height:32px;margin-top:0}
 .recinfo .nm{font-size:15px;font-weight:800}
@@ -1249,12 +1251,32 @@ h1,h2,h3,h4,.h1,.h2,.h3,.ttl{font-family:var(--fontHead)!important;font-weight:8
    date to one character per line and turned the Thursday name into a vertical column (audit v189).
    Two grid columns: the date keeps its own width and never wraps, the session name takes the rest
    and truncates with an ellipsis. */
+/* v191: the coach thread. Bubbles rise as they land, the thinking bubble pulses while a call is in
+   flight, and his own message carries a sent mark until the reply arrives. */
+@keyframes fhRise{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.aib{animation:fhRise .18s ease-out both}
+@media (prefers-reduced-motion: reduce){.aib{animation:none}}
+.aib.pending{opacity:.72}
+.sentmark{display:block;font-size:10.5px;opacity:.55;margin-top:4px}
+.aib.thinking{display:flex;align-items:center;gap:4px;padding:12px 14px}
+.tdot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.35;animation:fhDot 1.05s infinite}
+.tdot:nth-child(2){animation-delay:.15s}.tdot:nth-child(3){animation-delay:.3s}
+@keyframes fhDot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:.9;transform:translateY(-2px)}}
+@media (prefers-reduced-motion: reduce){.tdot{animation:none;opacity:.6}}
+/* room under every tab page for the floating layer, so the last row is never cut */
+.tabpage{padding-bottom:calc(var(--tabH) + 84px)}
 .wkrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
 .wkdate{display:flex;align-items:baseline;gap:6px;white-space:nowrap;min-width:0}
 .wkd,.wkn{white-space:nowrap}
 .wksess{min-width:0;display:flex;gap:6px;align-items:center;justify-content:flex-end;overflow:hidden}
 .wksess>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%}
 .demowrap,.demo2,.gifbox{background:#FFFFFF!important}
+/* v191: the artwork was never dark. The renders are light-background JPEGs, and the dark theme
+   inverts every img/video with --img-filter, so a white plate underneath changed nothing because
+   the picture itself had been turned into a dark one. The exercise artwork keeps its own colours
+   and sits on a white pad in both themes; the page around it stays dark. */
+.stfig,.stillmv,.demo2 img,.tile img,.stfigwrap img,.gifbox img,.gifbox video,
+.demowrap video,video.demo,.demo2 video,.exhero video,.stfigwrap video{filter:none!important;background:#FFFFFF!important;mix-blend-mode:normal!important}
 .demowrap video,.demo2 img{mix-blend-mode:normal}
 /* focus */
 .btn:focus-visible,.chip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -3098,10 +3120,21 @@ function coachFab(){
   }
   f.setAttribute('aria-label',label);
   f.setAttribute('aria-pressed',curTab==='coach'?'true':'false');
-  /* v190: the coach tab owns the composer at the bottom of the screen, and at 320 the docked
-     button landed on top of Send (audit: FAB 255-309 x 708-762 over Send 248-294 x 710-754).
-     The button is a shortcut to the coach tab, so on that tab it has nothing to do. */
-  f.classList.toggle('hide',curTab==='coach');
+  positionFab();
+}
+/* v191: the floating coach button has now collided with Send on the coach tab, and with the
+   full-width "Train a fresh muscle" button on Recovery. Screen-by-screen hiding was the wrong fix.
+   The rule is now general: the button does not render on the coach tab, and it does not render on
+   any tab whose page carries a full-width primary action at the bottom. Tab pages also carry bottom
+   padding for the floating layer, so the last item is always reachable. */
+function positionFab(){
+  const f=$('#coachFab'); if(!f)return;
+  let clash=(curTab==='coach');
+  try{
+    const pg=$('#tab-'+curTab);
+    if(pg&&pg.querySelector('.btn.wide,.btn.grow.go'))clash=true;
+  }catch(e){}
+  f.classList.toggle('hide',clash);
 }
 function go(tab){
   try{clearToast()}catch(e){}
@@ -3204,6 +3237,7 @@ function renderTab(tab){
       if(pg&&PHEAD[tab]&&!pg.querySelector('.phead'))pg.insertAdjacentHTML('afterbegin',pageHead(tab));
     }catch(e){}
     requestAnimationFrame(fadeChips);
+    requestAnimationFrame(positionFab);
   }catch(e){
     try{
       /* a failed draw must leave its own panel on screen: hide every other page,
@@ -3354,14 +3388,14 @@ function routinesMine(sp){
         <span class="arrow">${IC.back}</span>
         <span class="ttl">${nm(s)} ${relBadge(sid)}</span>
         ${String(sid).indexOf('u:')===0?`<button class="iconbtn" data-edit="${sid}" style="width:30px;height:30px" aria-label="edit">${IC.doc}</button>`:''}
-        <button class="btn sm go" data-start="${sid}" style="height:34px">${IC.play}<span>ابدأ</span></button>
+        <button class="btn sm go" data-start="${sid}" style="height:34px">${IC.play}<span>${LANG==='en'?'Start':'ابدأ'}</span></button>
       </div>
-      <div class="mrow">${showMus.map(m=>`<div class="mcell"><div class="lb">${mAr(m)}</div>${mmThumb(m,46,'var(--raised)')}</div>`).join('')}</div>
+      <div class="mrow">${showMus.map(m=>`<div class="mcell"><div class="lb">${LANG==='en'?mus(m):mAr(m)}</div>${mmThumb(m,46,'var(--raised)')}</div>`).join('')}</div>
       <div class="thumbs">${ord.slice(0,7).map(id=>`<div class="t" data-open="${sid}">${EX[id]?`<img src="${EX[id].img}" alt="">`:''}</div>`).join('')}
         ${ord.length>7?`<div class="more">+${ord.length-7}</div>`:''}</div>
       <div class="row" style="margin-top:12px;gap:8px">
         <span class="pill">${IC.clock.replace('<svg','<svg style="width:13px;height:13px;stroke:currentColor;fill:none"')} ${nEx(ord.length)}</span>
-        <span class="pill">${sesMus(s).map(m=>mAr(m)).slice(0,2).join(' · ')}</span>
+        <span class="pill">${sesMus(s).map(m=>LANG==='en'?mus(m):mAr(m)).slice(0,2).join(' · ')}</span>
       </div>
     </div>`;
   }).join('')+`<div class="card tight" style="margin-top:2px"><div class="row"><span class="grow tiny mut">${LANG==='en'?'Routine set: '+SPLIT(S.sched.split).en:'التقسيم: '+SPLIT(S.sched.split).ar}</span>
@@ -3677,7 +3711,9 @@ function initLang(){
 
 /* ---------- cardio ---------- */
 const CARDIO=[
- {id:'treadmill',eq:'cardio',img:'images/tf_treadmill-run.jpg',ar:'مشاية كهربائية',en:'Treadmill',grp:'mach',dist:1,lvl:1},
+ /* v191: eq was the literal token 'cardio', which printed as lowercase "cardio" under Equipment,
+    and the type fell through to Strength because a cardio entry has no kind (audit, v190). */
+ {id:'treadmill',eq:'cardio',kind:'cardio',img:'images/tf_treadmill-run.jpg',ar:'مشاية كهربائية',en:'Treadmill',grp:'mach',dist:1,lvl:1},
  {id:'bike',eq:'cardio',img:'images/tf_bike.jpg',ar:'عجلة ثابتة',en:'Stationary Bike',grp:'mach',dist:1,lvl:1},
  {id:'rower',eq:'cardio',img:'images/c_rower_0.jpg',ar:'جهاز تجديف',en:'Rowing Machine',grp:'mach',dist:1,lvl:1},
  {id:'elliptical',eq:'cardio',img:'images/tf_elliptical.jpg',ar:'إليبتيكال',en:'Elliptical',grp:'mach',dist:1,lvl:1},
@@ -3701,6 +3737,13 @@ const CARDIO=[
  {id:'side-shuffle-swing',eq:'bodyweight',img:'images/c_side-shuffle-swing_0.jpg',ar:'خطوات جانبية مع تمرير الإيد',en:'Side Shuffle with Arm Swing',grp:'none'}
 ];
 /* id -> cardio entry, and the group labels used by the log sheet and the picker */
+/* v191: every cardio movement is typed cardio, so nothing in this list can read as Strength */
+/* v191: cardio equipment was the literal token 'cardio', which printed as lowercase "cardio", and
+   two walks carried a lifting equipment code ('lever') that printed as "Leverage" on a treadmill.
+   Machine cardio is machine, an outdoor walk or jog is bodyweight, and nothing here is leverage. */
+const CARDIO_MACHINE={treadmill:1,briskwalk:1,elliptical:1,stairclimber:1,rower:1,bike:1,cycle:1,assaultbike:1};
+CARDIO.forEach(c=>{if(!c)return;c.kind='cardio';
+  c.eq=CARDIO_MACHINE[c.id]?'cardio':'bodyweight';});
 const CAR={}; CARDIO.forEach(c=>{if(c)CAR[c.id]=c});
 const CGRP={mach:'أجهزة الجيم',none:'بدون أداة',band:'استيك'};
 const CGRP_EN={mach:'Gym machine',none:'No equipment',band:'Resistance band'};
@@ -4042,12 +4085,30 @@ function openCustomEx(){
     renderExercises();toast(LANG==='en'?'Added':'اتضاف');
   };
 }
+/* v191: the tab used to build 815 rows and 815 images in one pass, which cost about a second every
+   time it opened. Idle, it now shows collapsed groups by primary muscle; the moment anything filters
+   (search text, type, equipment, muscle, favourites) it falls back to the flat list, so a match can
+   never be hidden inside a collapsed group. */
+function _exGroups(list,row){
+  const g=new Map();
+  list.forEach(x=>{const k=(x.mus&&x.mus[0])||'cardio'; if(!g.has(k))g.set(k,[]); g.get(k).push(x)});
+  const lbl=k=>k==='cardio'?(LANG==='en'?'Cardio':'كارديو'):(LANG==='en'?(mus(k)||k):(mAr(k)||k));
+  window.__exG={};
+  return [...g.entries()].sort((a,b)=>b[1].length-a[1].length).map(([k,arr],i)=>{
+    window.__exG[i]=arr;
+    return `<details class="exgrp" data-g="${i}"><summary style="display:flex;align-items:center;gap:8px;padding:11px 0;cursor:pointer;font-weight:800;font-size:14px;list-style:none">
+       <span class="grow">${lbl(k)}</span><span class="tiny mut" style="font-weight:600">${arr.length}</span></summary>
+     <div class="gb"></div></details>`;
+  }).join('');
+}
 function renderExercises(){
   const t=$('#tab-exercises'); if(!t)return;
   const list=libList();
+  const _exFiltering=!!exQ||exKind!=='all'||exEq!=='all'||exFilter!=='all'||!!exFav;
   const recents=(S.recent||[]).map(id=>libById(id)).filter(x=>!!x&&(!exFav||isFav(x.id))).slice(0,3);
   const nameOf=x=>LANG==='en'?(x.en||x.ar):(x.ar||x.en);
   const subOf=x=>x.mus.length?x.mus.map(m=>LANG==='en'?mus(m):mAr(m)).join(' · '):(LANG==='en'?'Cardio':'كارديو');
+  window.__exRow=null;
   const row=x=>`<div class="exrow" data-lib="${x.id}">
       <div class="tile"><img class="${OVR[x.id]?'ovrkeep':'stillmv'}" src="${cardImg(x.id)}" alt="" onerror="this.style.display='none'"></div>
       <div class="grow" style="min-width:0">
@@ -4084,7 +4145,7 @@ function renderExercises(){
    ${recents.length&&!exQ?`<div class="sec"><h2>${LANG==='en'?'Recent exercises':'آخر تمارين'}</h2><button class="link" id="clearRecent" style="background:none;border:0;padding:0;font:inherit;cursor:pointer">${LANG==='en'?'Clear':'مسح'}</button></div>
      <div class="card" style="padding:4px 14px">${recents.map(row).join('')}</div>`:''}
    <div class="sec"><h2>${exFav?(LANG==='en'?'Favourites':'المفضلة'):(LANG==='en'?'All exercises':'كل التمارين')}</h2><button class="link" id="exCustom" style="background:none;border:0;padding:0;font:inherit;cursor:pointer">+ ${LANG==='en'?'Custom Exercise':'تمرين جديد'}</button></div>
-   <div class="card" style="padding:4px 14px">${list.length?list.map(row).join(''):`<div class="empty">${LANG==='en'?'Nothing matches these filters':'مفيش تمرين بالفلاتر دي'}
+   <div class="card" style="padding:4px 14px">${list.length?(_exFiltering?list.map(row).join(''):_exGroups(list,row)):`<div class="empty">${LANG==='en'?'Nothing matches these filters':'مفيش تمرين بالفلاتر دي'}
         <div style="margin-top:12px"><button class="btn sm go" id="exClear">${LANG==='en'?'Clear all filters':'امسح كل الفلاتر'}</button></div></div>`}</div>`;
   const ec=$('#exClear',t);
   if(ec)ec.onclick=()=>{exQ='';exKind='all';exEq='all';exFilter='all';exFav=false;renderExercises();toast(LANG==='en'?'Filters cleared':'الفلاتر اتمسحت')};
@@ -4092,8 +4153,24 @@ function renderExercises(){
   si.oninput=()=>{exQ=si.value.trim();const pos=si.selectionStart;renderExercises();const n=$('#exSearch');n.focus();n.setSelectionRange(pos,pos)};
   $$('[data-fs]',t).forEach(b=>b.onclick=()=>exPickSheet(b.dataset.fs));
   const ft=$('[data-favtoggle]',t); if(ft)ft.onclick=()=>{exFav=!exFav;renderExercises()};
-  $$('[data-lib]',t).forEach(r=>r.onclick=e=>{if(e.target.closest('[data-favx]'))return;libOpen(r.dataset.lib)});
-  $$('[data-favx]',t).forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFav(b.dataset.favx)});
+  window.__exRow=row;
+  const wireRows=()=>{
+    $$('[data-lib]',t).forEach(r=>r.onclick=e=>{if(e.target.closest('[data-favx]'))return;libOpen(r.dataset.lib)});
+    $$('[data-favx]',t).forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFav(b.dataset.favx)});
+  };
+  wireRows();
+  /* v191: a group builds its rows the first time it is opened, so the idle tab carries 23 headers
+     instead of 815 rows and 815 images */
+  $$('.exgrp',t).forEach(d=>{
+    d.addEventListener('toggle',()=>{
+      if(!d.open)return;
+      const box=$('.gb',d); if(!box||box.dataset.built)return;
+      const arr=(window.__exG||{})[d.dataset.g]||[];
+      box.innerHTML=arr.map(x=>window.__exRow(x)).join('');
+      box.dataset.built='1';
+      wireRows();
+    });
+  });
   const cr=$('#clearRecent'); if(cr)cr.onclick=()=>{S.recent=[];save();renderExercises()};
   const cx=$('#exCustom'); if(cx)cx.onclick=openCustomEx;
 }
@@ -4115,7 +4192,25 @@ function openCardioDetail(id){
         :(!hasPic(c)&&!hasClip(id))?`<div class="demowrap" style="display:flex;align-items:center;justify-content:center;padding:22px 16px;background:var(--card2)"><div class="tiny mut" style="text-align:center;line-height:1.5">${LANG==='en'?'No picture for this one yet. The steps below are the movement.':'مفيش صورة للتمرين ده لسه. الخطوات اللي تحت هي الحركة نفسها.'}</div></div>`:`<div class="demo2" style="height:210px"><img class="f1 stillmv" src="${c.img}" alt="">${has2(c)?`<img class="f2" src="${img2(c)}" alt="">`:''}</div>`}
     </div>
     ${(!hasClip(id)&&ovrUse(id))?ovrCred():''}
-    <div class="tiny mut" style="margin:0 2px 10px">${grpLabel(c.grp)} · ${en?c.ar:c.en}</div>
+    <div class="tiny mut" style="margin:0 2px 10px">${eqLabel(c.eq)} · ${en?c.ar:c.en}</div>
+    <div class="sec"><h2>${en?'Details':'التفاصيل'}</h2></div>
+    <div class="card tight">
+      <div class="row" style="gap:10px;align-items:center;padding:8px 0">
+        <span style="width:34px;height:34px;border-radius:10px;background:var(--card2);display:grid;place-items:center;color:var(--mu)">${IC.dumbbell||''}</span>
+        <span class="grow" style="font-size:14px">${en?'Equipment':'الأدوات'}</span>
+        <span style="font-size:13.5px;font-weight:700">${eqLabel(c.eq)}</span>
+      </div>
+      <div class="row" style="gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)">
+        <span style="width:34px;height:34px;border-radius:10px;background:var(--card2);display:grid;place-items:center;color:var(--mu)">${IC.list||''}</span>
+        <span class="grow" style="font-size:14px">${en?'Exercise Type':'نوع التمرين'}</span>
+        <span style="font-size:13.5px;font-weight:700">${typeLabel('cardio')}</span>
+      </div>
+      ${(c.mus&&c.mus.length)?`<div class="row" style="gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)">
+        <span style="width:34px;height:34px;border-radius:10px;background:var(--card2);display:grid;place-items:center;color:var(--mu)">${IC.heart||''}</span>
+        <span class="grow" style="font-size:14px">${en?'Working muscles':'العضلات العاملة'}</span>
+        <span style="font-size:13.5px;font-weight:700">${c.mus.map(m=>en?mus(m):mAr(m)).join(' · ')}</span>
+      </div>`:''}
+    </div>
     <div class="sec"><h2>${en?'How to log it':'إزاي تسجله'}</h2></div>
     <div class="card">${fields.map((f,i)=>`<div class="row" style="gap:10px;padding:8px 0;align-items:flex-start;border-top:${i?'1px solid var(--line)':'none'}">
       <span class="num tiny mut" style="width:16px">${i+1}</span>
@@ -6779,7 +6874,13 @@ function finishSession(){
   if(_lineupChanged&&!R.keepAnswer){askKeepSession();return}
   /* v187: volume is weight x reps for every logged set that carries a weight, whatever the equipment.
      A bodyweight set with no load adds zero on its own, and a weighted push-up now counts. */
-  const vol=R.ex.reduce((a,x)=>a+x.sets.filter(s=>s.done).reduce((b,s)=>b+Number(s.w||0)*Number(s.r||0),0),0);
+  /* v191: this is the second place that computed volume, and it is the one the Done screen prints.
+     A band set logs a band level in the weight column, so level x reps was being reported as kilos
+     (audit, third report: Band Pull-Apart level 2 x 10 read "20 kg volume"). Band work now adds no
+     kilos, and a session with no loaded movement reports reps instead of a fake mass. */
+  const _bandOnly=R.ex.filter(x=>x.sets.some(t=>t.done)).every(x=>isBandEx(EX[x.id]));
+  const _repsDone=R.ex.reduce((a,x)=>a+x.sets.filter(t=>t.done).reduce((b,t)=>b+Number(t.r||0),0),0);
+  const vol=R.ex.reduce((a,x)=>a+(isBandEx(EX[x.id])?0:x.sets.filter(t=>t.done).reduce((b,t)=>b+Number(t.w||0)*Number(t.r||0),0)),0);
   const dur=Math.round((Date.now()-R.t0)/1000);
   const warmSecs=R.warm?Math.max(0,(R.warm.done||0)+((R.warm.total||0)-(R.warm.left||0))):0;
   const coolSecs=R.cool?Math.max(0,(R.cool.done||0)+((R.cool.total||0)-(R.cool.left||0))):0;
@@ -6792,7 +6893,7 @@ function finishSession(){
   const rec={id:'h'+Date.now(),ts:new Date().toISOString(),sid:R.sid,
     name:(LANG==='en'?((_rnm&&_rnm.en)||_s.en||_s.ar):((_rnm&&_rnm.ar)||_s.ar||_s.en))||'',
     nameEn:(_rnm&&_rnm.en)||_s.en||'',nameAr:(_rnm&&_rnm.ar)||_s.ar||'',
-    kept:(R.changed&&R.keepAnswer!=='once')?1:0,dur,vol,
+    kept:(R.changed&&R.keepAnswer!=='once')?1:0,dur,vol,bandOnly:_bandOnly,reps:_repsDone,
     warm:warmSecs?{pick:(R.warm&&R.warm.pick)||'',secs:warmSecs}:null,
     cool:coolSecs?{secs:coolSecs}:null,
     walk:(R.walk&&(R.walk.mins||R.walk.km))?{mins:R.walk.mins||null,km:R.walk.km||null,from:R.walk.from||''}:null,
@@ -6907,7 +7008,7 @@ function showSummary(rec){
     <div class="stats" style="margin-top:18px">
       <div class="stat"><div class="v num">${mins(rec.dur)}</div><div class="k">${LANG==='en'?'min':'دقيقة'}</div></div>
       <div class="stat"><div class="v num">${rec.ex.reduce((a,x)=>a+x.sets.length,0)}</div><div class="k">${lbl(rec.ex.reduce((a,x)=>a+x.sets.length,0),'set','sets','مجموعة','مجموعات')}</div></div>
-      <div class="stat"><div class="v num">${num(rec.vol)}</div><div class="k">${LANG==='en'?'kg volume':'كجم حجم'}</div></div>
+      <div class="stat"><div class="v num">${rec.bandOnly?num(rec.reps):num(rec.vol)}</div><div class="k">${rec.bandOnly?(LANG==='en'?'reps logged':'عدات مسجلة'):(LANG==='en'?'kg volume':'كجم حجم')}</div></div>
     </div>
     ${kcalBlock(rec)}
     ${(rec.warm||rec.cool)?`<div class="tiny mut" style="text-align:center;margin-top:10px;line-height:1.6">${
@@ -7273,7 +7374,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v190';
+const BUILD='fh-v191';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -8192,8 +8293,10 @@ function aiProfile(){
 function aiHistory(){
   return (AI.msgs||[]).filter(m=>m.r==='u'||m.r==='a').slice(-6).map(m=>({role:m.r==='u'?'user':'coach',text:String(m.t||'').slice(0,600)}));
 }
-function aiLoad(){try{if(Array.isArray(S.aiMsgs)&&S.aiMsgs.length){AI.msgs=S.aiMsgs.slice(-60)}}catch(e){}}
-function aiSave(){try{S.aiMsgs=AI.msgs.slice(-60);save()}catch(e){}}
+function aiLoad(){try{if(Array.isArray(S.aiMsgs)&&S.aiMsgs.length){AI.msgs=S.aiMsgs.slice(-400)}}catch(e){}}
+/* v191: the thread is kept whole (bounded at 400 turns so storage cannot run away); what goes over
+   the wire per call is still only the last six messages, capped at 600 characters each. */
+function aiSave(){try{S.aiMsgs=AI.msgs.slice(-400);save()}catch(e){}}
 /* v134 D13: offline for the whole library. The service worker already keeps whatever it serves;
    this walks the complete media list once, in order, and shows how far it has got. */
 const OFF_KEY='fh_offline_v134';
@@ -8513,6 +8616,17 @@ function aiError(e){
   if(e&&e.own)return String(e.msg||'');
   if(e&&e.code===429)return en?'The coach is taking too many requests at once. Give it a moment and try again.':'المدرب عليه طلبات كتير في نفس اللحظة. استنى لحظة وجرّب تاني.';
   if(e&&e.code>=500)return en?('The coach server returned an error (HTTP '+e.code+'). Try again in a moment.'):('سيرفر المدرب رجّع خطأ (HTTP '+e.code+'). جرّب تاني بعد لحظة.');
+  /* v191: when the allowance is gone he gets a sentence in his language, never a status code.
+     The reset hour is the one assumption in this line: the daily window is taken to end at
+     midnight UTC until the worker confirms it, which is 02:00 in Cairo. */
+  /* v191: Cloudflare passes its own code through, so a capacity 429 (3040) is a different thing from
+     a spent daily allocation (3036). Telling him he is out of allowance when the model is only busy
+     would be wrong, so the two get different sentences. */
+  const em=String((e&&e.msg)||'');
+  if(/3040|capacity|overloaded|busy/i.test(em))return en
+    ?'The coach is busy right now. Try again in a minute - nothing you wrote is lost.'
+    :'المدرب مشغول دلوقتي. جرّب تاني بعد دقيقة - ومفيش حاجة كتبتها ضاعت.';
+  if((e&&e.code===429)||/3036|quota|allowance|daily limit|exceed/i.test(em))return aiLimitLine();
   if(e&&e.code)return en?('The coach is not answering right now (HTTP '+e.code+'). '+(e.msg?String(e.msg).slice(0,120):'')):('المدرب مش بيرد دلوقتي (HTTP '+e.code+'). '+(e.msg?String(e.msg).slice(0,120):''));
   return en?'Could not reach the coach - the request did not get an answer. Your connection looks fine, so this is the coach endpoint. Try again.':'مش قادر أوصل للمدرب - الطلب مجابش رد. النت شغال، فالمشكلة في سيرفر المدرب. جرّب تاني.';
 }
@@ -8541,11 +8655,24 @@ function wantsPlan(q){
 }
 /* v139: the coach dropped one request in three while the network was fine. A 429/5xx/timeout gets one
    automatic retry; anything else is a real answer and is passed straight through. */
+const AI_RESET_UTC_HOUR=0;
+function aiLimitLine(){
+  let hh='02:00';
+  try{
+    const now=new Date();
+    const reset=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1,AI_RESET_UTC_HOUR,0,0));
+    hh=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',hour12:false}).format(reset);
+  }catch(e){}
+  return LANG==='en'
+    ?('The coach has used its daily allowance. It comes back at '+hh+' your time. Everything you already wrote stays saved.')
+    :('المدرب خلّص حصة النهاردة. بيرجع الساعة '+hh+' بتوقيتك. وكل اللي كتبته محفوظ زي ما هو.');
+}
 async function postJsonRetry(body){
   try{ return await postJson(body) }
   catch(e){
     const code=(e&&e.code)||0;
-    const retriable=(!code||code===0||code===408||code===425||code===429||code>=500);
+    /* v191: 429 is the allowance being gone. Retrying it spent a second request at the worst moment. */
+    const retriable=(!code||code===0||code===408||code===425||code>=500);
     if(!retriable)throw e;
     await new Promise(r=>setTimeout(r,900));
     return await postJson(body);
@@ -8850,7 +8977,7 @@ async function askCoach(q){
     }
   }
   AI.last=q;
-  AI.msgs.push({r:'u',t:q});
+  AI.msgs.push({r:'u',t:q,pending:true});
   AI.busy=true;renderCoach();
   const box=$('#tab-coach'); if(box)box.scrollTop=box.scrollHeight;
   try{
@@ -8911,7 +9038,10 @@ async function askCoach(q){
     }else{
       const isFoodQ=/diet|nutrition|calorie|kcal|protein|meal|food|eat|macro|دايت|تغذية|سعرات|بروتين|أكل|اكل|وجب|غذائي/i.test(q);
       const j=await postJsonRetry({question:langNudge(q)+'\n\n(Answer in three lines at most. No preamble, no restating the question, no closing question or offer.)'+(isFoodQ?foodNumbersNote():'')+(isFoodQ?(function(){const n=nutritionPlan();if(!n)return LANG==='en'?'\n\nBuild a real day of meals with amounts.':'';const m1=Math.round(n.kcal*0.25),m2=Math.round(n.kcal*0.35),m3=Math.round(n.kcal*0.15),m4=n.kcal-m1-m2-m3;const p1=Math.round(n.protein*0.3),p2=Math.round(n.protein*0.3),p3=Math.round(n.protein*0.15),p4=n.protein-p1-p2-p3;return LANG==='en'?('\n\nHis numbers, and the only numbers you may use: maintenance '+n.tdee+' kcal, intake '+n.kcal+' kcal, protein '+n.protein+' g, fat '+n.fat+' g, carbs '+n.carbs+' g. Give him an actual day: named meals with food and amounts that add up to those numbers, spread like a real day with these meal targets that add up to the intake exactly - breakfast '+m1+' kcal and '+p1+' g protein, lunch '+m2+' kcal and '+p2+' g protein, snack '+m3+' kcal and '+p3+' g protein, dinner '+m4+' kcal and '+p4+' g protein. Use these four numbers as the spine of the day and let the foods fill them. Add up your own meals before you answer: the calories must total the intake and the protein must total the protein figure, to within a few grams. Then point at the card above for the breakdown. Never state a different calorie or protein target.'):('\n\nأرقامه، وهي الأرقام الوحيدة المسموحة: ثبات '+n.tdee+' سعرة، دايت '+n.kcal+' سعرة، بروتين '+n.protein+' جم، دهون '+n.fat+' جم، كارب '+n.carbs+' جم. اعملّه يوم حقيقي: وجبات بالاسم وبكميات تجمع للأرقام دي، موزّعة زي أي يوم بأهداف وجبات بتجمع للرقم بالظبط - فطار '+m1+' سعرة و'+p1+' جم بروتين، غدا '+m2+' سعرة و'+p2+' جم بروتين، سناك '+m3+' سعرة و'+p3+' جم بروتين، عشا '+m4+' سعرة و'+p4+' جم بروتين. الأرقام الأربعة دي هي عمود اليوم، والأكل يملّيها. اجمع وجباتك قبل ما ترد: السعرات لازم تجمع للرقم المطلوب والبروتين لازم يجمع لرقم البروتين، بفرق بسيط. وبعدها وجّهه للكارت اللي فوق للتفصيل. ممنوع تقول هدف سعرات أو بروتين مختلف.');})():''),
-        lang:AI.ql,replyLang:AI.ql,context:coachContext(),profile:aiProfile(),history:aiHistory(),catalog:aiCatalog()});
+        lang:AI.ql,replyLang:AI.ql,context:coachContext(),profile:aiProfile(),history:aiHistory(),
+        /* v191: the catalog is 45 KB of every message. It is only useful when the answer may name a
+           movement, so a plain question and a food question send none. */
+        catalog:(function(){try{return wantsPlan(q)?aiCatalog():''}catch(e){return ''}})()});
       if(j&&j.blocked){
         AI.msgs.push({r:'safe',t:String(j.answer||injuryRefusal())});
         return;
@@ -8944,27 +9074,39 @@ async function askCoach(q){
         }
         if(!ans)ans=LANG==='en'?'Your numbers are in the card above - it is the app that calculates them, so there is only one set on this screen.':'أرقامك في الكارت اللي فوق - التطبيق هو اللي بيحسبها، عشان يبقى فيه رقم واحد على الشاشة.';
         else if(nn){
-          const nums=(ans.match(/(\d[\d,]*)\s*kcal/gi)||[]).map(x=>Number(x.replace(/[^\d]/g,''))).filter(v=>v>0);
+          /* v191: this used to sum every kcal figure in the reply, so a running total, the headline
+             and the per-meal numbers were all added together and the gap sentence confidently said
+             the day fell short by 6,080 kcal when it matched the target exactly. Only meal lines
+             count, and a line that talks about the total or the target is never an item. */
+          const _lines=String(ans).split(/\n|(?<=[.!?])\s+/);
+          const _isMeal=l=>/(breakfast|lunch|dinner|snack|meal|فطار|فطور|غدا|غداء|عشا|عشاء|سناك|وجبة|وجبات)/i.test(l)
+            &&!/(total|target|gives|adds to|falls short|short by|الهدف|الإجمالي|اجمالي|بيجمع|ناقص|بتدي)/i.test(l);
+          const mealLines=_lines.filter(_isMeal);
+          const nums=mealLines.map(l=>(l.match(/(\d[\d,]*)\s*kcal/gi)||[]).map(x=>Number(x.replace(/[^\d]/g,''))))
+            .map(a=>a.length?a[0]:0).filter(v=>v>0&&v<4000);
           const mealSum=nums.reduce((a,b)=>a+b,0);
-          const big=nums.filter(v=>v>=800).length>0;
           const off=mealSum>0&&Math.abs(mealSum-nn.kcal)>Math.round(nn.kcal*0.15);
           /* v176: the protein gap gets the same sentence as the calorie gap, never silence */
           /* v185: read the protein number in either order ("134 g protein" and "protein 134 g"),
              because a reply that writes it the other way round used to slip past the gap check
              and leave a visible protein sum under a different headline */
-          const pnums=[].concat(
-            ans.match(/(\d[\d,]*)\s*(?:g|gm|gram|grams|جم|جرام)\s*(?:of\s*)?(?:protein|بروتين)/gi)||[],
-            ans.match(/(?:protein|بروتين)[^\d]{0,14}(\d[\d,]*)\s*(?:g|gm|gram|grams|جم|جرام)/gi)||[]
-          ).map(x=>Number(String(x).replace(/[^\d]/g,''))).filter(v=>v>0&&v<400);
+          const pnums=mealLines.map(l=>{
+            const a=l.match(/(\d[\d,]*)\s*(?:g|gm|gram|grams|جم|جرام)\s*(?:of\s*)?(?:protein|بروتين)/i);
+            const b=l.match(/(?:protein|بروتين)[^\d]{0,14}(\d[\d,]*)\s*(?:g|gm|gram|grams|جم|جرام)/i);
+            const v=a?Number(String(a[1]).replace(/[^\d]/g,'')):(b?Number(String(b[1]).replace(/[^\d]/g,'')):0);
+            return (v>0&&v<400)?v:0;
+          }).filter(v=>v>0);
           const protSum=pnums.reduce((a,b)=>a+b,0);
           /* v190: a reply that prints per-meal protein AND a headline was summing both, so the protein
              gap either vanished or came out wrong. Judge the headline against the target, and the meals
              against the headline, and always print the protein gap when one exists. */
-          const protHead=pnums.length?Math.max.apply(null,pnums):0;
-          const protMeals=pnums.length>1?protSum-protHead:0;
-          const protMealsOff=protMeals>0&&protHead>0&&Math.abs(protMeals-protHead)>=3;
-          const protOff=protHead>0&&Math.abs(protHead-nn.protein)>=2;
-          if(big||off||protOff||protMealsOff){
+          /* with the numbers now read per meal line, the sum IS the day, so there is no separate
+             headline to compare against and no meal-vs-headline sentence to print */
+          const protHead=protSum;
+          const protMeals=0;
+          const protMealsOff=false;
+          const protOff=protSum>0&&Math.abs(protSum-nn.protein)>=3;
+          if(off||protOff||protMealsOff){
             const bits=[];
             if(mealSum>0) bits.push(LANG==='en'?('meals '+mealSum+' kcal'):('الوجبات '+mealSum+' سعرة'));
             if(protSum>0) bits.push(LANG==='en'?(protSum+' g protein'):(protSum+' جم بروتين'));
@@ -8990,7 +9132,9 @@ async function askCoach(q){
           }
         }
       }
-      AI.msgs.push({r:'a',t:fixScripts(ans,AI.ql)});
+      AI.msgs.forEach(m=>{if(m.pending)delete m.pending});
+      {const _t=fixScripts(ans,AI.ql),_meals=aiParseMeals(_t);
+       AI.msgs.push(_meals.length>=2?{r:'a',t:_t,meals:_meals,tail:''}:{r:'a',t:_t});}
     }
   }catch(e){
     const fq=/diet|nutrition|calorie|kcal|protein|meal|food|eat|macro|دايت|تغذية|سعرات|بروتين|أكل|اكل|وجب|غذائي/i.test(q);
@@ -9026,8 +9170,54 @@ function aiPlanCard(m){
     </div>
   </div>`;
 }
+/* v191: the thread used to jump from his message to the reply with nothing in between, and bubbles
+   appeared with no motion at all (his own words: primitive). A thinking bubble shows while the call
+   is in flight, his own message carries a sent mark until the answer lands, and each bubble rises. */
+/* v191: a food answer came back as a wall of prose he could not use. The meals are already in the
+   text, one per line, so they are read out and shown as rows with calories and protein, then the
+   day total. Anything that does not parse stays as prose. */
+function aiParseMeals(txt){
+  const out=[];
+  String(txt||'').split(/\n/).forEach(raw=>{
+    const line=raw.replace(/^[-*•\s]+/,'').trim();
+    if(!line)return;
+    if(/(total|target|gives|adds to|falls short|الهدف|الإجمالي|اجمالي|ناقص|بتدي)/i.test(line))return;
+    const k=line.match(/(\d[\d,]*)\s*kcal/i); if(!k)return;
+    if(!/(breakfast|lunch|dinner|snack|meal|فطار|فطور|غدا|غداء|عشا|عشاء|سناك|وجبة|وجبات)/i.test(line))return;
+    const p2=line.match(/(\d[\d,]*)\s*(?:g|gm|gram|grams|جم|جرام)\s*(?:of\s*)?(?:protein|بروتين)/i)
+      ||line.match(/(?:protein|بروتين)[^\d]{0,14}(\d[\d,]*)\s*(?:g|gm|gram|grams|جم|جرام)/i);
+    const name=line.split(/[:–—-]/)[0].replace(/\s+/g,' ').trim().slice(0,40);
+    const kcal=Number(k[1].replace(/[^\d]/g,''));
+    if(kcal>0&&kcal<4000)out.push({name,kcal,protein:p2?Number(p2[1].replace(/[^\d]/g,'')):null});
+  });
+  return out;
+}
+function aiMealsCard(m){
+  const en=LANG==='en', rows=m.meals;
+  const tot=rows.reduce((a,r)=>a+r.kcal,0);
+  const pt=rows.reduce((a,r)=>a+(r.protein||0),0);
+  return `<div class="aib ab" data-nol10n>
+    <div style="font-size:13px;font-weight:800;margin-bottom:8px">${en?'Your day':'يومك'}</div>
+    ${rows.map(r=>`<div class="row" style="gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line)">
+      <span class="grow" style="font-size:13.5px;min-width:0">${esc(r.name)}</span>
+      <span class="num" style="font-size:13px;font-weight:800">${r.kcal}</span><span class="tiny mut">kcal</span>
+      ${r.protein!=null?`<span class="num" style="font-size:12.5px;opacity:.8">${r.protein}</span><span class="tiny mut">g</span>`:''}
+    </div>`).join('')}
+    <div class="row" style="gap:10px;align-items:baseline;padding:8px 0 2px;border-top:1px solid var(--line)">
+      <span class="grow" style="font-size:13px;font-weight:800">${en?'Day total':'إجمالي اليوم'}</span>
+      <span class="num" style="font-size:14px;font-weight:800;color:var(--coral)">${tot}</span><span class="tiny mut">kcal</span>
+      ${pt?`<span class="num" style="font-size:13px;font-weight:800">${pt}</span><span class="tiny mut">g</span>`:''}
+    </div>
+    <div style="font-size:13px;line-height:1.6;margin-top:8px;white-space:pre-wrap">${esc(m.tail||'')}</div>
+  </div>`;
+}
+function aiThinking(){
+  const L=LANG==='en';
+  return `<div class="aib ab thinking" data-nol10n aria-live="polite"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span><span style="font-size:12px;opacity:.7;margin-inline-start:6px">${L?'thinking':'بيفكر'}</span></div>`;
+}
 function aiBubble(m){
-  if(m.r==='u')return `<div class="aib ub" data-nol10n>${esc(m.t).replace(/\n/g,'<br>')}</div>`;
+  if(m.r==='u')return `<div class="aib ub${m.pending?' pending':''}" data-nol10n>${esc(m.t).replace(/\n/g,'<br>')}${m.pending?`<span class="sentmark">${LANG==='en'?'sending…':'بيتبعت…'}</span>`:''}</div>`;
+  if(m.r==='a'&&m.meals&&m.meals.length>=2)return aiMealsCard(m);
   if(m.r==='plan')return aiPlanCard(m);
   if(m.r==='safe')return `<div class="aib ab" data-nol10n style="border:1px solid rgba(255,170,60,.45);background:rgba(255,170,60,.10)"><div style="font-size:14px;line-height:1.65;white-space:pre-wrap">${esc(m.t)}</div></div>`;
   if(m.r==='note')return `<div data-nol10n style="font-size:11.5px;line-height:1.5;opacity:.6;padding:2px 4px 8px">${esc(m.t)}</div>`;
@@ -9073,14 +9263,16 @@ function milestones(){
   const rate=Math.max(0.1,(+S.rate)||0.5);
   const total=w-g;
   const step=Math.min(2,Math.max(0.5,Math.round(total/5*2)/2));   /* about five stops, whole-ish kilos */
-  const out=[];
+  /* v191: the list started one step below his weight, so 110 kg never appeared and the first row
+     was four weeks in the future while being labelled now (audit, live v190). It starts at today. */
+  const out=[{kg:Math.round(w*10)/10}];
   for(let t=w-step;t>g+0.001;t-=step)out.push({kg:Math.round(t*10)/10});
   out.push({kg:Math.round(g*10)/10});
   const now=new Date();
   return out.map((m,i)=>{
     const weeks=(w-m.kg)/rate;
     const d=new Date(now.getTime()+weeks*7*864e5);
-    const done=(+p.weight||0)<=m.kg;
+    const done=i>0&&(+p.weight||0)<=m.kg;
     return {kg:m.kg,weeks:Math.round(weeks),date:d,done,current:false,last:i===out.length-1};
   }).map((m,i,arr)=>{
     const nextNotDone=arr.findIndex(x=>!x.done);
@@ -9112,6 +9304,14 @@ function nutritionCard(){
     <div class="tiny mut" style="margin-top:6px;line-height:1.6">${en
       ?`BMR ${n.bmr} kcal (Mifflin-St Jeor) × ${n.mult} for ${(+S.profile.perWeek)||3} sessions a week = ${n.tdee} kcal to hold your weight. A ${n.rate} kg a week loss is a ${n.deficit} kcal daily deficit (1 kg fat is about 7700 kcal), so you eat about ${n.kcal} kcal a day.`
       :`معدل الحرق الأساسي ${n.bmr} سعرة (Mifflin-St Jeor) × ${n.mult} لـ${(+S.profile.perWeek)||3} تمرينات في الأسبوع = ${n.tdee} سعرة لثبات وزنك. خسارة ${n.rate} كجم في الأسبوع يعني عجز ${n.deficit} سعرة يوميًا (الكيلو دهون حوالي 7700 سعرة)، يعني تاكل حوالي ${n.kcal} سعرة في اليوم.`}</div>
+    ${(()=>{try{
+        const sd=(S.sched&&S.sched.days)?Object.keys(S.sched.days).filter(k=>S.sched.days[k]&&S.sched.days[k]!=='rest').length:0;
+        const used=n.sess||(+S.profile.perWeek)||3;
+        if(sd>0&&sd!==used)return `<div class="tiny mut" style="margin-top:8px;line-height:1.55">`+(en
+          ?('This multiplier uses the '+used+' sessions a week in your profile. Your plan has '+sd+' training days, so change it in About you if the plan is the real week.')
+          :('المعامل ده مبني على '+used+' تمرينات في الأسبوع من البروفايل. خطتك فيها '+sd+' أيام تمرين، فعدّلها من بياناتك لو الخطة هي أسبوعك الحقيقي.'))+`</div>`;
+        return '';
+      }catch(e){return ''}})()}
     <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
       <span class="pill">${en?'Protein':'بروتين'} ${n.protein} g</span>
       <span class="pill">${en?'Fat':'دهون'} ${n.fat} g</span>
@@ -9126,7 +9326,11 @@ function nutritionCard(){
       :`لو كملت كده: حوالي ${kg(w4.kg)} كجم بعد 4 أسابيع، ${kg(w8.kg)} كجم بعد 8 أسابيع، ${kg(w12.kg)} كجم بعد 12 أسبوع. ده بافتراض إنك بتاكل الرقم اللي فوق وبتتمرن على أيام أسبوعك - لو أي حاجة منهم اتغيرت، الخط بيتغير.`}</div>
   </div>`;
 }
-function renderCoach(){ try{ renderCoachBody() }catch(e){ try{console.warn('coach render',e)}catch(_){} } }
+function renderCoach(){
+  /* a "sending" mark can only survive while a call is actually in flight */
+  try{ if(!AI.busy) AI.msgs.forEach(m=>{if(m.pending)delete m.pending}) }catch(e){}
+  try{ renderCoachBody() }catch(e){ try{console.warn('coach render',e)}catch(_){} }
+}
 function renderCoachBody(){
   const t=$('#tab-coach'); if(!t)return;
   const quick=LANG==='en'
@@ -9156,7 +9360,7 @@ function renderCoachBody(){
      const isFood=foodRe.test(String(AI.last||''))||foodRe.test(lastAns);
      if(!isFood) return '';
      return nutritionCard()+milestonesCard() }catch(e){ try{window.__cardErr=String(e);console.warn('coach card',e)}catch(_){}; return '' }})()}
-   <div id="aiMsgs">${AI.msgs.length?(AI.msgs.map(m=>{try{return aiBubble(m)}catch(e){return ''}}).join('')):`<div class="empty">${LANG==='en'?'Ask anything about your training.':'اسأل أي حاجة عن تمرينك.'}</div>`}</div>
+   <div id="aiMsgs">${AI.busy?aiThinking():''}${AI.msgs.length?(AI.msgs.map(m=>{try{return aiBubble(m)}catch(e){return ''}}).join('')):`<div class="empty">${LANG==='en'?'Ask anything about your training.':'اسأل أي حاجة عن تمرينك.'}</div>`}</div>
    ${AI.busy?`<div class="aib ab"><div class="row" style="gap:9px"><span class="aidot"></span><span class="tiny mut">${LANG==='en'?'Thinking…':'بيفكر…'}</span></div></div>`:''}
    <div style="height:8px"></div>
    <div class="card tight" style="position:sticky;bottom:6px;margin-bottom:6px">
