@@ -1093,7 +1093,12 @@ html[data-theme="light"] [style*="color:#F8EFE6"],html[data-theme="light"] [styl
 <style id="sunrise-layer">
 /* ============ Sunrise layer: the authoritative skin, last in the cascade ============ */
 html,body{background:var(--page);color:var(--ink)}
-body{background-image:none}
+/* v214: the sunrise layer switched the photo off with a bare background-image:none, which is why the
+   page has been flat since. It comes back under the same scrim the page tokens already define, so the
+   photo is only ever seen through the veil at the top and the lower page is the flat page colour. */
+body{background-color:var(--page);background-image:var(--page-scrim),url(bg-gym.jpg);
+  background-size:auto,cover;background-position:center top,50% 0;
+  background-repeat:no-repeat;background-attachment:scroll}
 #app,#stack,.screen{background:transparent;color:var(--ink)}
 #topbar::before{background:none}
 #topbar{background:transparent}
@@ -7690,7 +7695,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v213';
+const BUILD='fh-v214';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
