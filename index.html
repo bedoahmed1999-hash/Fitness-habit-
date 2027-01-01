@@ -1081,8 +1081,12 @@ html[dir="rtl"] #aiSend svg{transform:scaleX(-1)}
 /* while the questions are up the corner belongs to the language and close buttons: sit in the middle */
 #dlChip.mid{inset-inline-end:auto;left:50%;transform:translateX(-50%)}
 /* inside the app the top corner belongs to the streak, so the state floats above the tab bar */
-#dlChip.app{inset-inline-end:auto;top:auto;left:50%;transform:translateX(-50%);
-  bottom:calc(74px + env(safe-area-inset-bottom,0px));box-shadow:0 14px 30px -16px #000}
+/* v250: inside the app the update sits as a compact bar under the header, where it covers nothing and the
+   tabs, the sign-in button and every screen stay usable while the files come down. */
+#dlChip.app{inset-inline-end:auto;bottom:auto;left:50%;transform:translateX(-50%);
+  top:calc(54px + env(safe-area-inset-top,0px));box-shadow:0 14px 30px -16px #000}
+#dlChip.warn{background:var(--card);border-color:var(--warn-ink);color:var(--warn-ink)}
+#dlChip.warn .num{color:var(--warn-ink)}
 #dlChip .num{color:var(--tint-coral-ink);font-weight:800;font-size:12.5px}
 
 /* v139: a 180 px GIF is shown at its own size, centred, instead of being stretched to the card width */
@@ -1722,8 +1726,8 @@ const EN={
 "لأ": "No"
 };
 </script>
-<script defer src="library.js?v=fh-v248"></script>
-<script defer src="app.js?v=fh-v248"></script>
+<script defer src="library.js?v=fh-v250"></script>
+<script defer src="app.js?v=fh-v250"></script>
 <script defer onload="try{window.FH_IMG_READY=1;renderAll()}catch(e){}" src="images.bundle.js?v=e1f267a4aca3b98aca99620d51a45811-6"></script>
 <script defer src="media.bundle.js?v=154d897caa626e50d60ce2fcc75d5133"></script>
 </body>

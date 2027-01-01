@@ -3035,7 +3035,10 @@ function lockedCard(n,en){
     <div style="font-size:15.5px;font-weight:800">${levelName(n)}</div>
     <div class="tiny mut" style="margin-top:6px;line-height:1.6">${en
       ?('This part needs level '+n+'. This account is on level '+accessLevel()+'.')
-      :('الجزء ده محتاج مستوى '+n+'. والحساب ده على مستوى '+accessLevel()+'.')}</div></div>`;
+      :('الجزء ده محتاج مستوى '+n+'. والحساب ده على مستوى '+accessLevel()+'.')}</div>
+    ${n>=3?`<div class="tiny mut" style="margin-top:8px;line-height:1.6">${en
+      ?'Everything else is open: today\'s workout and the runner, the exercise library, routines, Body and Recovery.'
+      :'كل حاجة تانية مفتوحة: تمرين النهاردة وتسجيل المجموعات، ومكتبة التمارين، والروتينات، والجسم، والاستشفاء.'}</div>`:''}</div>`;
 }
 function renderBody(){
   const t=BODY_HOST; if(!t)return;
@@ -6134,7 +6137,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v248';
+const BUILD='fh-v250';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -7171,7 +7174,10 @@ function dlPaint(){
     const wait=(DL.phase==='preparing'||DL.phase==='measuring');
     const retry=(DL.phase==='retry');
     if(cp)cp.textContent=retry?'':(wait?'…':p+'%');
-    if(cm)cm.textContent=retry?l:t; }
+    if(cm)cm.textContent=retry?l:t;
+    /* v250: a file that will not come down says so in the bar instead of taking the screen */
+    ch.classList.toggle('warn',!!retry);
+    if(retry&&!document.getElementById('splash')){ try{ chipShow() }catch(e){} } }
   const ln=document.getElementById('offLine');
   if(ln&&ln.firstChild)ln.firstChild.style.width=p+'%';
   const so=document.getElementById('setOffSub');
@@ -7188,8 +7194,11 @@ function dlGate(){
   if(DL.skipped)return;
   DL.gating=true;
   try{
-    /* while the questions are on screen the download only gets a corner chip */
-    if(document.getElementById('onb')){
+    /* v250: an UPDATE never takes the screen. He is already in the app, so the app stays usable and the
+       download shows as a chip under the header. Only a first-ever load - nothing to use yet - still blocks,
+       and even that can be stepped past. */
+    const first=(DL.mode!=='update');
+    if(document.getElementById('onb')||!first){
       if(!document.getElementById('dlChip'))chipShow();
       if(document.getElementById('splash'))splashHide();
     } else {
@@ -9507,7 +9516,9 @@ function calcCardsHTML(c,en,goalWord){
         ?'Your '+c.other[0].kind+' on '+readingDate(c.other[0].d)+' is newer, but this one is the latest weight.'
         :'في أحدث منه: '+readingDate(c.other[0].d)+'، بس ده آخر وزن.'}</div>`:'';
   const bmrLine = c.bmrM!=null
-    ? `10 × ${kg(c.wt)} + 6.25 × ${c.ht} − 5 × ${c.age} + ${c.male?'5':'−161'} = ${fmtN(c.bmrM)} kcal`
+    /* v249: the expression is isolated LTR and the unit sits outside it, so an Arabic screen shows a formula
+       that reads the way a formula reads instead of being mirrored by the bidi algorithm. */
+    ? `<bdi dir="ltr">10 × ${kg(c.wt)} + 6.25 × ${c.ht} − 5 × ${c.age} + ${c.male?'5':'−161'} = ${fmtN(c.bmrM)}</bdi> ${en?'kcal':'سعرة'}`
     : (en?'needs '+(c.wt>0?'':'weight, ')+(c.ht>0?'':'height, ')+(c.age>0?'':'age')+' - that line stays empty until it has them'
        :'محتاج '+(c.wt>0?'':'الوزن، ')+(c.ht>0?'':'الطول، ')+(c.age>0?'':'السن')+' - السطر ده بيفضل فاضي لحد ما تيجي');
   const useInb=c.bmrI&&c.bmrSrc==='inbody';
@@ -9520,12 +9531,11 @@ function calcCardsHTML(c,en,goalWord){
      the band midpoint as a percentage, with the difference alongside it. */
   const pctTxt=c.adjPct!=null?String(Math.round(c.adjPct*100)/100):null;
   const lifted=c.target!=null&&c.rawTarget!=null&&c.rawTarget!==c.target;
+  /* v249: the arithmetic run is isolated LTR; the words and the units stay outside it */
   const tgtLine=c.target!=null
-    ? (fmtN(c.tdee)+(c.goal==='keep'?' × 1.00 = ':' × '+pctTxt+' = ')
-      +(lifted
-         ? fmtN(c.rawTarget)+' kcal'+(en?' → lifted to ':' → اترفع لـ')+fmtN(c.target)+' kcal'
-         : fmtN(c.target)+' kcal')
-      +(c.adj!=null?'  ('+(c.adj>0?'+':'')+fmtN(Math.round(c.adj))+' kcal)':''))
+    ? ('<bdi dir="ltr">'+fmtN(c.tdee)+(c.goal==='keep'?' × 1.00 = ':' × '+pctTxt+' = ')+fmtN(lifted?c.rawTarget:c.target)+'</bdi> '+(en?'kcal':'سعرة')
+      +(lifted?((en?' → lifted to ':' → اترفع لـ')+'<bdi dir="ltr">'+fmtN(c.target)+'</bdi> '+(en?'kcal':'سعرة')):'')
+      +(c.adj!=null?'  (<bdi dir="ltr">'+(c.adj>0?'+':'')+fmtN(Math.round(c.adj))+'</bdi> '+(en?'kcal':'سعرة')+')':''))
     : (en?'needs your total burn and a goal':'محتاج إجمالي حرقك وهدف');
   return `<div class="card anim d1" style="margin-top:12px" id="calcCard">
     <div class="row" style="justify-content:space-between;align-items:baseline">
@@ -9557,7 +9567,7 @@ function calcCardsHTML(c,en,goalWord){
         :(c.wSrc.kind==='scan'?'آخر قياس محفوظ':(c.wSrc.kind==='weigh'?'آخر وزن مسجّل':'وزن البروفايل')))}
     ${floorLine}${c.stale?staleLine:''}${newer}
     ${workRow(en?'Resting burn · Mifflin-St Jeor':'حرق الراحة · ميفلين-سانت جور',
-      c.bmrM!=null?fmtN(c.bmrM)+' kcal':'—', bmrLine,
+      c.bmrM!=null?fmtN(c.bmrM)+' '+(en?'kcal':'سعرة'):'—', bmrLine,
       'Mifflin-St Jeor 1990, Am J Clin Nutr 51:241')}
     ${c.bmrI?`<div style="padding:11px 0;border-top:1px solid var(--line)">
       <div class="row" style="justify-content:space-between;align-items:baseline;gap:10px">
@@ -9577,7 +9587,7 @@ function calcCardsHTML(c,en,goalWord){
     </div>
     ${workRow(en?'Total burn · TDEE':'إجمالي الحرق',
       c.tdee?fmtN(c.tdee)+' kcal':'—',
-      c.tdee?(fmtN(c.bmr)+' × '+c.palUse+' = '+fmtN(c.tdee)+' kcal'):(en?'needs the resting burn and the multiplier':'محتاج حرق الراحة والمعامل'),
+      c.tdee?('<bdi dir="ltr">'+fmtN(c.bmr)+' × '+c.palUse+' = '+fmtN(c.tdee)+'</bdi> '+(en?'kcal':'سعرة')):(en?'needs the resting burn and the multiplier':'محتاج حرق الراحة والمعامل'),
       en?'TDEE = BMR × activity multiplier':'إجمالي الحرق = حرق الراحة × معامل الحركة')}
     ${workRow(en?'Your target':'هدفك',
       c.target?fmtN(c.target)+' kcal':'—', tgtLine,
@@ -9586,7 +9596,7 @@ function calcCardsHTML(c,en,goalWord){
       :'ACSM/AND/DC 2009 · maintenance')}
     ${(c.weekly!=null&&c.target)?`<div class="tiny mut" style="margin-top:8px;line-height:1.5">${en
       ?(c.adj===0?'No surplus and no deficit: this holds your weight.':'That is '+(c.weekly>0?'+':'')+kg1(c.weekly)+' kg a week ('+(c.adj>0?'+':'')+c.adj+' kcal a day × 7 ÷ 7700).')
-      :(c.adj===0?'مفيش زيادة ولا عجز: الرقم ده بيثبّت وزنك.':'ده '+(c.weekly>0?'+':'')+kg1(c.weekly)+' كجم في الأسبوع ('+(c.adj>0?'+':'')+c.adj+' سعرة في اليوم × 7 ÷ 7700).')}</div>`:''}
+      :(c.adj===0?'مفيش زيادة ولا عجز: الرقم ده بيثبّت وزنك.':'ده '+(c.weekly>0?'+':'')+kg1(c.weekly)+' كجم في الأسبوع (<bdi dir="ltr">'+(c.adj>0?'+':'−')+fmtN(Math.abs(c.adj))+' × 7 ÷ 7700</bdi> سعرة في اليوم).')}</div>`:''}
     ${c.floored?`<div class="tiny" style="margin-top:8px;color:var(--warn-ink);line-height:1.5">${en
       ?'The deficit would have gone under your resting burn, so it was cut to ':'العجز كان هينزل تحت حرق الراحة، فاتقص لـ '}${fmtN(c.bmr)} ${en?'kcal.':'سعرة.'}</div>`:''}
     ${c.need.length?`<div class="card tight" style="margin-top:12px;padding:12px;background:rgba(255,194,77,.06);border-color:rgba(255,194,77,.25)">
@@ -9611,17 +9621,17 @@ function macrosCardHTML(c,en){
        in his language with the formula isolated so Arabic does not reorder the numbers. */
     ${workRow(en?'Protein':'بروتين',en?(c.prot.g+' g · '+fmtN(Math.round(c.prot.g*4))+' kcal'):(c.prot.g+' جم · '+fmtN(Math.round(c.prot.g*4))+' سعرة'),
       en?('1.8 g/kg × '+kg(c.wt)+' kg = '+c.prot.g+' g;  '+c.prot.g+' × 4 = '+fmtN(Math.round(c.prot.g*4))+' kcal  ('+c.prot.pct+'% of '+fmtN(c.target)+')')
-        :('<bdi dir="ltr">1.8 جم/كجم × '+kg(c.wt)+' كجم = '+c.prot.g+' جم؛ '+c.prot.g+' × 4 = '+fmtN(Math.round(c.prot.g*4))+' سعرة</bdi> ('+c.prot.pct+'% من '+fmtN(c.target)+')'),
+        :('<bdi dir="ltr">1.8 × '+kg(c.wt)+' = '+c.prot.g+'</bdi> جم بروتين؛ <bdi dir="ltr">'+c.prot.g+' × 4 = '+fmtN(Math.round(c.prot.g*4))+'</bdi> سعرة ('+c.prot.pct+'% من '+fmtN(c.target)+')'),
       en?'ISSN 2017 position stand · 1.4–2.0 g/kg for training':'<bdi dir="ltr">ISSN 2017 · 1.4–2.0 جم/كجم</bdi>')}
     ${workRow(en?'Fat':'دهون',en?(c.fat.g+' g · '+fmtN(Math.round(c.fat.g*9))+' kcal'):(c.fat.g+' جم · '+fmtN(Math.round(c.fat.g*9))+' سعرة'),
       en?(c.fat.g+' g × 9 = '+fmtN(Math.round(c.fat.g*9))+' kcal;  25% of '+fmtN(c.target)+' = '+fmtN(c.fat.k)+' kcal, rounded to whole grams')
-        :('<bdi dir="ltr">'+c.fat.g+' جم × 9 = '+fmtN(Math.round(c.fat.g*9))+' سعرة</bdi> · 25% من '+fmtN(c.target)+' = '+fmtN(c.fat.k)+' سعرة، مقرّبة لجرامات صحيحة'),
+        :('<bdi dir="ltr">'+c.fat.g+' × 9 = '+fmtN(Math.round(c.fat.g*9))+'</bdi> سعرة؛ 25% من '+fmtN(c.target)+' = '+fmtN(c.fat.k)+' سعرة، مقرّبة لجرامات صحيحة'),
       en?'IOM 2005 AMDR · fat 20–35%':'<bdi dir="ltr">IOM 2005 · دهون 20–35%</bdi>')}
     /* the carb row carries the remainder so the three rows add up to the target exactly, whatever the grams
        rounded to - one kcal of rounding is invisible, a row that does not add up is not */
     ${workRow(en?'Carbs':'كارب',en?(c.carb.g+' g · '+fmtN(c.carb.k)+' kcal'):(c.carb.g+' جم · '+fmtN(c.carb.k)+' سعرة'),
       en?(fmtN(c.target)+' − '+fmtN(Math.round(c.prot.g*4))+' − '+fmtN(Math.round(c.fat.g*9))+' = '+fmtN(c.carb.k)+' kcal;  ÷ 4 = '+c.carb.g+' g  ('+c.carb.pct+'%)')
-        :('<bdi dir="ltr">'+fmtN(c.target)+' − '+fmtN(Math.round(c.prot.g*4))+' − '+fmtN(Math.round(c.fat.g*9))+' = '+fmtN(c.carb.k)+' سعرة؛ ÷ 4 = '+c.carb.g+' جم</bdi> ('+c.carb.pct+'%)'),
+        :('<bdi dir="ltr">'+fmtN(c.target)+' − '+fmtN(Math.round(c.prot.g*4))+' − '+fmtN(Math.round(c.fat.g*9))+' = '+fmtN(c.carb.k)+'</bdi> سعرة؛ <bdi dir="ltr">'+fmtN(c.carb.k)+' ÷ 4 = '+c.carb.g+'</bdi> جم ('+c.carb.pct+'%)'),
       en?'IOM 2005 AMDR · carbs 45–65%':'<bdi dir="ltr">IOM 2005 · كارب 45–65%</bdi>')}
     <div class="tiny mut" style="margin-top:10px;line-height:1.5">${en
       ?'Protein is set at 1.8 g per kg of bodyweight - the training end of the range, not a sedentary one. '+c.prot.g+' g a day.'
