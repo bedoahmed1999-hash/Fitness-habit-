@@ -235,6 +235,8 @@ html[dir="rtl"] .tiny,html[dir="rtl"] .mut{line-height:1.55}
   --skeleton:#F4E4D8;
   --skeleton-2:#FBEDE4;
   --bar-bg:rgba(255,255,255,.92);
+  --bar-shelf:linear-gradient(180deg,rgba(255,255,255,.97),rgba(255,246,238,.99));
+  --bar-shadow:rgba(42,27,22,.34);
   --bar-line:transparent;
   --ink:#2A1B16;
   --ink-2:#4A342B;
@@ -247,6 +249,7 @@ html[dir="rtl"] .tiny,html[dir="rtl"] .mut{line-height:1.55}
   --sage:#3E9C72;
   --on-sage:#0E1F18;
   --butter:#FFD36E;
+  --warn-ink:#8A5A12;
   --lilac:#B9A6FF;
   --lilac-deep:#8E77E8;
   --danger-ink:#C4451F;
@@ -320,6 +323,8 @@ html[data-theme="dark"]{
   --skeleton:#2A211B;
   --skeleton-2:#2A211B;
   --bar-bg:rgba(28,22,18,.94);
+  --bar-shelf:linear-gradient(180deg,rgba(20,26,42,.96),rgba(8,11,19,.99));
+  --bar-shadow:#000;
   --bar-line:rgba(248,239,230,.16);
   --ink:#F8EFE6;
   --ink-2:#C9B6A8;
@@ -332,6 +337,7 @@ html[data-theme="dark"]{
   --sage:#4FB78C;
   --on-sage:#0E1F18;
   --butter:#F5C877;
+  --warn-ink:#F5C877;
   --lilac:#AC9BEA;
   --lilac-deep:#A794EC;
   --danger-ink:#FF8A6A;
@@ -881,8 +887,10 @@ body{background-attachment:fixed}
 .altcard:active{transform:translateY(2px) scale(.99)}
 
 /* tab bar reads as a raised shelf */
-#tabbar{background:linear-gradient(180deg,rgba(20,26,42,.96),rgba(8,11,19,.99));
-  box-shadow:0 -1px 0 var(--pressed),0 -22px 40px -26px #000}
+/* v200: this shelf was a hard-coded navy gradient with a black shadow thrown 22px up the page, so in
+   light mode the bottom of every screen sat under a grey band. Both colours are tokens now. */
+#tabbar{background:var(--bar-shelf);
+  box-shadow:0 -1px 0 var(--pressed),0 -18px 34px -26px var(--bar-shadow)}
 .tab .ic{transition:transform .22s var(--easeOut),background .22s,box-shadow .22s}
 .tab.on .ic{background:linear-gradient(180deg,rgba(90,140,255,.42),rgba(255,106,61,.10));
   box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 -1px 0 rgba(0,0,0,.5) inset,0 10px 18px -12px rgba(255,106,61,1);
@@ -986,27 +994,31 @@ body{background-attachment:fixed}
 html[dir="rtl"] #aiSend svg{transform:scaleX(-1)}
 
 /* ---------- splash + corner chip (v137) ---------- */
+/* v200: every colour here was tuned on the dark surface - the app name and the percentage were
+   near-white on a navy gradient, so on the light theme they vanished into the page. The splash now
+   takes the same tokens as every other screen and follows the theme. */
 #splash{position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;
-  background:radial-gradient(120% 90% at 50% 0%,#122033 0%,var(--page) 58%,var(--page) 100%);
+  background:radial-gradient(120% 90% at 50% 0%,rgba(255,106,61,.16) 0%,var(--page) 58%,var(--page) 100%),var(--page);
+  background-color:var(--page);
   direction:ltr;opacity:1;transition:opacity .4s ease}
 #splash.off{opacity:0;pointer-events:none}
 #splash .sp{width:min(80vw,330px);text-align:center;padding:0 4px}
 #splash img{width:104px;height:104px;border-radius:26px;display:block;margin:0 auto 18px;
   box-shadow:0 20px 46px -16px rgba(255,106,61,.6),0 0 0 1px var(--raised)}
-#splash .splname{font-size:19px;font-weight:800;color:#EAF0FA;letter-spacing:-.2px;margin-top:2px}
+#splash .splname{font-size:19px;font-weight:800;color:var(--ink);letter-spacing:-.2px;margin-top:2px}
 /* while the app is only checking what is already on the phone, nothing about downloading is shown */
 #splash.checking #splDl{opacity:0;transition:opacity .2s}
 #splash:not(.checking) .splname{opacity:.9}
-#splash .sph{font-size:20px;font-weight:800;color:#EAF0FA;letter-spacing:-.2px}
+#splash .sph{font-size:20px;font-weight:800;color:var(--ink);letter-spacing:-.2px}
 #splash .sps{font-size:12.5px;color:var(--ink-3);margin-top:6px;min-height:18px}
-.splbar{height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:22px}
+.splbar{height:6px;border-radius:99px;background:var(--line-strong,rgba(120,100,90,.22));overflow:hidden;margin-top:22px}
 .splbar>i{display:block;height:100%;width:0;border-radius:99px;
   background:linear-gradient(90deg,var(--coral),var(--coral));transition:width .3s ease}
-#splash .splpct{font-size:30px;font-weight:800;color:#fff;margin-top:16px;letter-spacing:-.5px}
+#splash .splpct{font-size:30px;font-weight:800;color:var(--ink);margin-top:16px;letter-spacing:-.5px}
 #splash .splmb{font-size:12.5px;color:var(--ink-3);margin-top:4px;font-variant-numeric:tabular-nums}
 #dlChip{position:fixed;top:10px;inset-inline-end:12px;z-index:9998;display:none;align-items:center;gap:8px;
-  padding:7px 12px;border-radius:999px;background:rgba(16,22,34,.92);border:1px solid rgba(92,139,255,.35);
-  box-shadow:0 10px 24px -14px #000;font-size:11.5px;color:var(--ink-3);direction:ltr}
+  padding:7px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);
+  box-shadow:0 10px 24px -14px rgba(42,27,22,.35);font-size:11.5px;color:var(--ink-3);direction:ltr}
 #dlChip.on{display:inline-flex}
 /* while the questions are up the corner belongs to the language and close buttons: sit in the middle */
 #dlChip.mid{inset-inline-end:auto;left:50%;transform:translateX(-50%)}
@@ -4798,7 +4810,7 @@ function renderBody(){
     <div class="tiny mut" style="margin-top:8px;line-height:1.5">${en
       ?'They disagree with each other and none of them is a target. The range above is the one with a published basis for a whole population; the formulas came from insurance data on mostly non-athletic people.'
       :'المعادلات دي مش متفقين مع بعض، ومفيش واحدة فيهم هدف. النطاق اللي فوق هو اللي له أساس منشور على مستوى السكان، والمعادلات اتبنت على بيانات تأمين لناس مش رياضيين في الأغلب.'}</div>
-    </details><div class="tiny" style="margin-top:10px;line-height:1.55;color:var(--butter)">${en
+    </details><div class="tiny" style="margin-top:10px;line-height:1.55;color:var(--warn-ink)">${en
       ?'This range is a population measure, not a verdict on you. BMI cannot tell muscle from fat, and someone who lifts can sit above the top of it while lean. Your InBody reading is the better measure of your own body.'
       :'النطاق ده مقياس على مستوى السكان، مش حكم عليك. الـBMI مش بيفرّق بين العضل والدهون، واللي بيرفع أوزان ممكن يكون فوق آخر النطاق وهو رفيع. قراءة InBody بتاعتك مقياس أدق لجسمك.'}</div>
     `:`<div class="tiny mut" style="margin-top:8px;line-height:1.5">${en?'Add your height and this shows your healthy weight range for it.':'ضيف طولك وهتلاقي هنا نطاق الوزن الصحي لطولك.'}</div>
@@ -4830,7 +4842,9 @@ function renderBody(){
     <div class="row" style="gap:8px;flex-wrap:wrap">
       ${PAL_BANDS.map(b=>`<button class="chip ${bd.act===b.k?'on':''}" data-pal="${b.k}" style="height:36px">${en?b.en:b.ar}</button>`).join('')}
     </div>
-    <div class="tiny mut" style="margin-top:10px;line-height:1.5">${en?'Multiplier is the midpoint of the band: ':'المضاعف هو منتصف النطاق: '}<span class="num" data-nol10n>${c.pal.lo}–${c.pal.hi} → ${c.pal.use}</span> (IOM 2005). ${en?'It is an estimate, not a measurement.':'ده تقدير مش قياس.'}</div>
+    <div class="tiny mut" style="margin-top:10px;line-height:1.5">${en
+      ?'The multiplier is your band\'s value plus the add-on for how much you move, not a midpoint. The bands are the IOM 2005 PAL bands: '
+      :'المضاعف هو قيمة نطاقك زائد إضافة مقدار حركتك، مش منتصف. النطاقات هي نطاقات IOM 2005: '}<span class="num" data-nol10n>1.0–1.39 · 1.4–1.59 · 1.6–1.89 · 1.9–2.5</span> ${en?'It is an estimate, not a measurement.':'ده تقدير مش قياس.'}</div>
   </div>`;
 
   html+=`<div class="card anim d4" style="margin-top:12px;padding:14px">
@@ -4838,6 +4852,9 @@ function renderBody(){
       <span style="font-size:15.5px;font-weight:800">${en?'Readings':'القراءات'}</span>
       <span class="tiny mut num">${list.length}</span>
     </div>
+    <div class="tiny mut" style="margin-bottom:8px;line-height:1.5">${en
+      ?'Your weight, BMI and InBody scans over time. A weigh-in and a scan both land here.'
+      :'وزنك والـ BMI وفحوص InBody بمرور الوقت. الوزن والفحص الاتنين بيتسجلوا هنا.'}</div>
     ${list.length?list.map((r,i)=>{
       const nx=list[i+1];
       return `<div class="exrow" data-rd="${r.id}" style="padding:10px 0;border-top:1px solid var(--line)">
@@ -5926,7 +5943,7 @@ function openExercise(id){
       </div>
       <div class="kv" style="margin-top:6px"><span>${LANG==='en'?'Equipment':'الأداة'}</span><b>${eqLabel(e.eq||'bodyweight')}</b></div>
       <div class="kv"><span>${LANG==='en'?'Exercise Type':'نوع التمرين'}</span><b>${typeLabel(e.kind||(/cardio/i.test(String(e.eq||''))?'cardio':'strength'))}</b></div>
-      ${envNoEq(id)?`<div class="tiny" style="color:var(--butter);margin-top:8px;line-height:1.5">${LANG==='en'
+      ${envNoEq(id)?`<div class="tiny" style="color:var(--warn-ink);margin-top:8px;line-height:1.5">${LANG==='en'
         ?'No honest equivalent for this in '+envName(curEnv())+'. It needs equipment, so it stays as it is.'
         :'مفيش بديل أمين في '+envName(curEnv())+'. محتاج أجهزة فبيفضل زي ما هو.'}</div>`:''}
     </div>
@@ -6615,7 +6632,7 @@ function mountRunner(sid){
     </div>
     <div style="padding:0 16px 8px"><div class="pbar"><i id="rProg" style="width:0%"></i></div></div>
     <div style="padding:8px 16px 2px"><div class="envrow">${ENVS.map(([id,en,ar])=>`<button class="envchip ${curEnv()===id?'on':''}" data-env="${id}">${LANG==='en'?en:ar}</button>`).join('')}</div>
-      <div class="tiny" id="rDrop" style="display:none;color:var(--butter);line-height:1.45;margin:0 0 10px"></div></div>
+      <div class="tiny" id="rDrop" style="display:none;color:var(--warn-ink);line-height:1.45;margin:0 0 10px"></div></div>
     <div id="rHero" style="padding:8px 16px 0"></div>
     <div class="sbody" id="rBody"></div>
     <div class="sfoot" id="rFoot"></div>`;
@@ -6684,7 +6701,7 @@ function drawRunner(){
   const exw=$('#rExWrap'); if(exw)exw.style.display='';
   body.innerHTML=`
     ${(cur.skipped&&!cur.skipOk)?`<div class="card anim" style="margin-top:4px;border-color:rgba(245,166,35,.45)">
-      <div style="font-size:14.5px;font-weight:800;color:var(--butter)">${LANG==='en'?'You skipped this one':'سيبت ده من غير ما تخلصه'}</div>
+      <div style="font-size:14.5px;font-weight:800;color:var(--warn-ink)">${LANG==='en'?'You skipped this one':'سيبت ده من غير ما تخلصه'}</div>
       <div class="tiny mut" style="margin-top:5px;line-height:1.5">${LANG==='en'?'Do you want to skip it on purpose, or do it now?':'عايز تسيبه على طول، ولا تعمله دلوقتي؟'}</div>
       <div class="row" style="gap:8px;margin-top:10px">
         <button class="btn sm soft grow" id="rSkipYes">${LANG==='en'?'Skip it':'سيبه'}</button>
@@ -6700,7 +6717,7 @@ function drawRunner(){
             <span class="pill">${L(cur.sets.length+' × '+tg.reps)}</span>
           </div>
           ${e.how?`<div class="tiny mut" style="margin-top:8px;line-height:1.45">${LANG==='en'?e.how.en:e.how.ar}</div>`:''}
-          ${envNoEq(cur.id)?`<div class="tiny" style="margin-top:8px;color:var(--butter);line-height:1.4">${LANG==='en'?'No honest equivalent in this setting. It needs a gym, so it stays as it is.':'مفيش بديل حقيقي في المكان ده. التمرين محتاج جيم فبيفضل زي ما هو.'}</div>`:''}
+          ${envNoEq(cur.id)?`<div class="tiny" style="margin-top:8px;color:var(--warn-ink);line-height:1.4">${LANG==='en'?'No honest equivalent in this setting. It needs a gym, so it stays as it is.':'مفيش بديل حقيقي في المكان ده. التمرين محتاج جيم فبيفضل زي ما هو.'}</div>`:''}
         </div>
         <div style="width:44px">${mmThumb(e.m,44,'var(--raised)')}</div>
       </div>
@@ -7623,7 +7640,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v199';
+const BUILD='fh-v200';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -10307,7 +10324,7 @@ function openScanReview(P,meta){
         placeholder="${has?'':(en?'type it':'اكتبه')}" style="height:44px;margin-top:5px;text-align:start;padding:0 12px;${has?'':'border-color:rgba(255,194,77,.45)'}">
       ${hint?`<div class="tiny" style="color:${low[k]?'var(--butter)':'var(--mu)'};margin-top:3px">${hint}</div>`:''}
       ${(P.F&&P.F.computed&&P.F.computed.indexOf(k)>=0)?`<div class="tiny" style="color:var(--mu);margin-top:3px">${en?'worked out from two values it did read':'محسوبة من رقمين قريتهم'}</div>`:''}
-      ${flag[k]!=null?`<div class="tiny" style="color:var(--butter);margin-top:3px">${en?'sheet says '+F[k]+', the rest works out to '+flag[k]:'الورقة بتقول '+F[k]+'، والباقي بيطلع '+flag[k]}</div>`:''}
+      ${flag[k]!=null?`<div class="tiny" style="color:var(--warn-ink);margin-top:3px">${en?'sheet says '+F[k]+', the rest works out to '+flag[k]:'الورقة بتقول '+F[k]+'، والباقي بيطلع '+flag[k]}</div>`:''}
     </div>`;
   };
   const segRow=(k,lab,fat)=>{
@@ -10552,7 +10569,10 @@ function portionEN(p){
   const map=[['طبق صغير','small plate'],['طبق','plate'],['قرص','piece'],['رغيف','loaf'],['كوباية','cup'],
     ['حفنة','handful'],['حبات','pieces'],['حبة','piece'],['واحدة','one'],['واحد','one'],
     ['تفاحة أو برتقالة','an apple or an orange'],['صدر','breast'],['ملعقة','tablespoon'],['كوب','cup'],
-    ['شريحة','slice'],['علبة','can'],['جم','g'],['مل','ml']];
+    ['شريحة','slice'],['علبة','can'],['جم','g'],['مل','ml'],
+    /* v200: 'اتنين' means "two" here and also happens to be Monday in the day table, so the language
+       pass turned a portion into a weekday and the row read "Fried eggs - Tue". Explicit first. */
+    ['اتنين','two']];
   map.forEach(([a,b])=>{s=s.split(a).join(b)});
   return s.replace(/\s+/g,' ').trim();
 }
@@ -10647,10 +10667,10 @@ function openFoodSheet(){
       <input id="fProt" class="inp grow" inputmode="numeric" placeholder="${en?'Protein in grams (optional)':'بروتين بالجرام (اختياري)'}" style="padding:0 12px">
       <button class="btn go" id="fAdd" style="min-width:92px">${en?'Add':'ضيف'}</button>
     </div>
-    <div id="fList">${FOOD_LIST.map((f,i)=>`<div class="exrow" data-food="${i}">
-      <div class="grow"><div class="nm ell" style="font-size:14.5px">${en?f[1]:f[0]}</div>
-      <div class="sub"><bdi dir="auto">${en?portionEN(f[4]):(f[4]||'')}</bdi>${f[3]?' · '+f[3]+(en?'g protein':'جم بروتين'):''}</div></div>
-      <span class="num tiny" style="font-weight:800;white-space:nowrap">${fmtN(f[2])} ${en?'kcal':'سعرة'}</span></div>`).join('')}</div>
+    <div class="row" style="gap:8px;margin-bottom:10px">
+      <input id="fSearch" class="inp grow" placeholder="${en?'Search the list, English or Arabic':'دوّر في القائمة، عربي أو إنجليزي'}" style="padding:0 12px">
+    </div>
+    <div id="fList"></div>
     <div class="tiny mut" style="margin-top:10px;line-height:1.5">${en?'Portion estimates. Correct any of them and the app keeps what you typed.':'أرقام تقريبية للوجبة الواحدة. عدّلها زي ما تحب، والتطبيق بيحفظ اللي كتبته.'}</div>`);
   const name=$('#fName',body), kcal=$('#fKcal',body), prot=$('#fProt',body);
   const add=()=>{
@@ -10664,11 +10684,33 @@ function openFoodSheet(){
     closeSheet(); renderBody(); haptic(12);
     toast(en?'Added':'اتضاف');
   };
-  $$('[data-food]',body).forEach(r=>r.onclick=()=>{
-    const f=FOOD_LIST[+r.dataset.food]; if(!f)return;
-    name.value=LANG==='en'?f[1]:f[0]; kcal.value=f[2]; prot.value=f[3]||'';
-    haptic(6); kcal.focus();
-  });
+  /* v200: the list was static and typing did nothing, so "Egg" left the first row's numbers in the
+     fields. It is a real filter now, over both the Arabic and the English name, and it ignores the
+     hamza and taa-marbuta spellings people actually type. */
+  const fList=$('#fList',body), fSearch=$('#fSearch',body);
+  const fNorm=v=>String(v||'').toLowerCase()
+    .replace(/[أإآٱ]/g,'ا').replace(/[ىئ]/g,'ي').replace(/ؤ/g,'و').replace(/ة/g,'ه')
+    .replace(/[\u064B-\u0652\u0640]/g,'').replace(/\s+/g,' ').trim();
+  const fRow=(f,i)=>`<div class="exrow" data-food="${i}">
+      <div class="grow"><div class="nm ell" style="font-size:14.5px">${en?f[1]:f[0]}</div>
+      <div class="sub" data-nol10n><bdi dir="auto">${en?portionEN(f[4]):(f[4]||'')}</bdi>${f[3]?' · '+f[3]+(en?'g protein':'جم بروتين'):''}</div></div>
+      <span class="num tiny" style="font-weight:800;white-space:nowrap">${fmtN(f[2])} ${en?'kcal':'سعرة'}</span></div>`;
+  const fWire=()=>{ $$('[data-food]',body).forEach(r=>r.onclick=()=>{
+      const f=FOOD_LIST[+r.dataset.food]; if(!f)return;
+      name.value=LANG==='en'?f[1]:f[0]; kcal.value=f[2]; prot.value=f[3]||'';
+      haptic(6); kcal.focus();
+    }); };
+  const fPaint=q=>{
+    const nq=fNorm(q);
+    const hits=FOOD_LIST.map((f,i)=>({f,i})).filter(o=>!nq||fNorm(o.f[0]).includes(nq)||fNorm(o.f[1]).includes(nq));
+    fList.innerHTML=hits.length?hits.map(o=>fRow(o.f,o.i)).join('')
+      :`<div class="tiny mut" style="padding:10px 2px;line-height:1.5">${en?'Nothing in the list matches that. Type the name and the calories above, then Add.':'مفيش حاجة في القائمة بالاسم ده. اكتب الاسم والسعرات فوق وبعدين ضيف.'}</div>`;
+    fWire();
+  };
+  fPaint('');
+  fSearch.oninput=()=>fPaint(fSearch.value);
+  /* a query typed into the name field searches too, so typing where he already is does something */
+  name.addEventListener('input',()=>{ const v=name.value.trim(); fPaint(v.length>1?v:'') });
   $('#fAdd',body).onclick=add;
 }
 document.addEventListener('click',function(ev){
@@ -10688,14 +10730,14 @@ function calcCardsHTML(c,en,goalWord){
       ? (en?'from your weigh-in on ':'من وزنك بتاريخ ')+readingDate(c.wSrc.d)
       : (en?'from the weight in your profile':'من الوزن اللي في البروفايل');
   const floorLine=c.floor1200
-    ? `<div class="tiny" style="margin-top:8px;color:var(--butter);line-height:1.5">${en
+    ? `<div class="tiny" style="margin-top:8px;color:var(--warn-ink);line-height:1.5">${en
         ?'Your target is held at 1200 kcal, the floor this app uses, so it sits above the band printed above it.'
         :'هدفك مثبت على ١٢٠٠ سعرة، وهو أقل رقم التطبيق بيقبل ينزل تحته، فبيطلع فوق النطاق اللي فوقه.'}</div>`
-    :(c.floored?`<div class="tiny" style="margin-top:8px;color:var(--butter);line-height:1.5">${en
+    :(c.floored?`<div class="tiny" style="margin-top:8px;color:var(--warn-ink);line-height:1.5">${en
         ?'Your target is held at your resting burn, so it sits above the cutting band: eating under that is not a cut.'
         :'هدفك مثبت عند حرق الراحة، فبيطلع فوق نطاق التنشيف: الأكل تحت كده مش تنشيف.'}</div>`:'');
   const staleLine=c.stale
-    ? `<div class="tiny" style="margin-top:8px;color:var(--butter);line-height:1.5">${en
+    ? `<div class="tiny" style="margin-top:8px;color:var(--warn-ink);line-height:1.5">${en
         ?'That weight is '+c.wSrc.days+' days old. Weigh in and this number moves.'
         :'الوزن ده عليه '+c.wSrc.days+' يوم. زن نفسك والرقم ده بيتحرك.'}</div>`:'';
   const newer=c.other&&c.other.length&&c.other[0].d>c.wSrc.d
@@ -10756,11 +10798,6 @@ function calcCardsHTML(c,en,goalWord){
         ?(en?'Using this one · switch to the equation':'مستخدم ده · حوّل للمعادلة')
         :(en?'Use this one instead':'استخدم ده بدل المعادلة')}</button>
     </div>`:''}
-    ${workRow(en?'Resting burn used':'حرق الراحة المستخدم',
-      c.bmr?fmtN(c.bmr)+' kcal':'—',
-      useInb?(en?'the InBody number, because you picked it':'رقم InBody، لأنك اخترته')
-             :(en?'the Mifflin-St Jeor number':'رقم ميفلين-سانت جور'),
-      useInb?'InBody':'Mifflin-St Jeor 1990')}
     ${workRow(en?'Activity multiplier':'معامل الحركة',
       c.palUse!=null?String(c.palUse):'—', palLine,
       'IOM 2005 DRI · PAL 1.2–1.9')}
@@ -10779,10 +10816,10 @@ function calcCardsHTML(c,en,goalWord){
     ${(c.weekly!=null&&c.target)?`<div class="tiny mut" style="margin-top:8px;line-height:1.5">${en
       ?(c.adj===0?'No surplus and no deficit: this holds your weight.':'That is '+(c.weekly>0?'+':'')+kg1(c.weekly)+' kg a week ('+(c.adj>0?'+':'')+c.adj+' kcal a day × 7 ÷ 7700).')
       :(c.adj===0?'مفيش زيادة ولا عجز: الرقم ده بيثبّت وزنك.':'ده '+(c.weekly>0?'+':'')+kg1(c.weekly)+' كجم في الأسبوع ('+(c.adj>0?'+':'')+c.adj+' سعرة في اليوم × 7 ÷ 7700).')}</div>`:''}
-    ${c.floored?`<div class="tiny" style="margin-top:8px;color:var(--butter);line-height:1.5">${en
+    ${c.floored?`<div class="tiny" style="margin-top:8px;color:var(--warn-ink);line-height:1.5">${en
       ?'The deficit would have gone under your resting burn, so it was cut to ':'العجز كان هينزل تحت حرق الراحة، فاتقص لـ '}${fmtN(c.bmr)} ${en?'kcal.':'سعرة.'}</div>`:''}
     ${c.need.length?`<div class="card tight" style="margin-top:12px;padding:12px;background:rgba(255,194,77,.06);border-color:rgba(255,194,77,.25)">
-      <div class="tiny" style="line-height:1.55;color:var(--butter)">${en
+      <div class="tiny" style="line-height:1.55;color:var(--warn-ink)">${en
         ?'Still missing: '+c.need.map(nm).join(', ')+'. Nothing is filled in for you.'
         :'ناقص: '+c.need.map(nm).join('، ')+'. مفيش حاجة بتتحط من عندي.'}</div>
       <button class="btn wide soft" id="bodyFix" style="margin-top:10px">${en?'Add them':'ضيفهم'}</button>
