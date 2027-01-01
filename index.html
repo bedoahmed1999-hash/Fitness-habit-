@@ -1175,6 +1175,47 @@ h1,h2,h3,h4,.h1,.h2,.h3,.ttl{font-family:var(--fontHead)!important;font-weight:8
 .pbar i{background:var(--coral)!important;border-radius:999px!important;box-shadow:none!important}
 .tabpage{padding-bottom:calc(var(--tabH) + 150px)!important}
 #pgRemind{box-shadow:none!important;min-width:58px}
+/* v182: narrow widths - the bar, the composer and the session header */
+#tabbar{padding-left:6px!important;padding-right:6px!important}
+#tabbar .tab{min-width:0!important;overflow:hidden}
+@media (max-width:339px){
+  #tabbar{padding-left:2px!important;padding-right:2px!important}
+  #tabbar .tab,#tabbar .tab span,#tabbar .lb{font-size:8px!important;letter-spacing:-.045em!important}
+  #tab-coach .card.tight{padding:9px!important}
+  #aiIn{padding:10px!important;font-size:14.5px!important}
+  #aiSend{width:46px!important;height:44px!important}
+}
+@media (min-width:340px) and (max-width:399px){
+  #tabbar .tab,#tabbar .tab span,#tabbar .lb{font-size:8.5px!important}
+}
+@media (min-width:400px){#tabbar .tab,#tabbar .tab span,#tabbar .lb{font-size:9px!important}}
+/* the session header carries the name, the clock and two buttons; it must not push the row wide */
+#runner .rhead,.rhead{min-width:0}
+@media (max-width:339px){
+  #runner .rhead{font-size:15px!important}
+  #runner .rhead .row,#runner .rhead{gap:6px!important}
+}
+/* v183: at 320 the suggestion chips stack full width so the column is even */
+@media (max-width:339px){
+  #tab-coach .chips{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important}
+  #tab-coach .chips .chip{width:100%!important;justify-content:flex-start!important;text-align:start}
+}
+/* v184: room for the rest bar so the weight and reps inputs stay visible */
+#rBody.has-rest{padding-bottom:calc(112px + 96px + env(safe-area-inset-bottom,0px))!important}
+/* v185: the warm-up Start / Reset row has to be on screen at first paint on a phone */
+#rBody{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
+@media (max-width:430px){
+  #rBody .card{padding:12px!important}
+  #rBody .card img{max-height:118px!important;aspect-ratio:21/9!important}
+  #rBody .card .tiny{line-height:1.45!important}
+  #rBody .stageacts{margin-top:2px!important}
+  #wClock{font-size:26px!important}
+}
+/* v185: the warm-up Start / Reset row pins just above the footer, so it is on screen at
+   first paint on every phone width instead of hiding under the footer */
+#rFoot{--footH:0px}
+/* v185: Start / Reset live in the footer, so they are on screen at first paint on every phone */
+#rFoot .stageacts{margin:0 0 8px!important}
 /* focus */
 .btn:focus-visible,.chip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .btn[disabled]{box-shadow:none!important;opacity:.4;pointer-events:none}
@@ -2891,7 +2932,15 @@ const EQEN={barbell:'Barbell',dumbbell:'Dumbbell',machine:'Machine',cable:'Cable
 function nEx(n){return LANG==='en'?(n+' exercise'+(n===1?'':'s')):(n+' تمارين')}
 function setsDone(){return S.history.reduce((a,h)=>a+(h.ex?h.ex.reduce((b,x)=>b+(x.sets?x.sets.length:0),0):0),0)}
 function pl(n,en,enPl,ar,arPl){const one=n===1;return LANG==='en'?(n+' '+(one?en:enPl)):(n+' '+(one?ar:arPl))}
-function lbl(n,en,enPl,ar,arPl){const one=n===1;return LANG==='en'?(one?en:enPl):(one?ar:arPl)}
+function lbl(n,en,enPl,ar,arPl,arTwo){
+  /* v183: Arabic counts. 1 singular, 2 dual, 3-10 plural, 11+ singular. English unchanged. */
+  const k=Math.abs(Math.round(Number(n)||0));
+  if(LANG==='en')return k===1?en:enPl;
+  if(k===1)return ar;
+  if(k===2)return arTwo||ar;
+  if(k<=10)return arPl;
+  return ar;
+}
 function eqName(k){if(!k)return'';return LANG==='en'?(EQEN[k]||k):(DB.eq[k]||k)}
 function dispName(){const n=((S.profile&&S.profile.name)||'').trim();
   if(!n)return LANG==='en'?'You':'انت';
@@ -4111,7 +4160,7 @@ function renderWorkoutProg(){
    </div>
    <div class="stats" style="margin-bottom:14px">
      <div class="stat"><div class="v num">${S.history.length}</div><div class="k">${lbl(S.history.length,'session','sessions','تمرين','تمارين')}</div></div>
-     <div class="stat"><div class="v num">${num(setsDone())}</div><div class="k">${lbl(setsDone(),'set','sets','مجموعة','مجموعات')}</div></div>
+     <div class="stat"><div class="v num">${num(setsDone())}</div><div class="k">${lbl(setsDone(),'set','sets','مجموعة','مجموعات','مجموعتين')}</div></div>
      <div class="stat"><div class="v num">${kg(S.history.reduce((a,h)=>a+(isFinite(h.vol)?h.vol:0),0)/1000)}</div><div class="k">${LANG==='en'?'tons lifted':'طن مرفوعة'}</div></div>
    </div>`;
   $$('[data-start]',t).forEach(b=>b.onclick=()=>startSession(b.dataset.start));
@@ -4176,7 +4225,7 @@ function renderWorkout(){
    </div>
    <div class="stats" style="margin-bottom:14px">
      <div class="stat"><div class="v num">${S.history.length}</div><div class="k">${lbl(S.history.length,'session','sessions','تمرين','تمارين')}</div></div>
-     <div class="stat"><div class="v num">${num(setsDone())}</div><div class="k">${lbl(setsDone(),'set','sets','مجموعة','مجموعات')}</div></div>
+     <div class="stat"><div class="v num">${num(setsDone())}</div><div class="k">${lbl(setsDone(),'set','sets','مجموعة','مجموعات','مجموعتين')}</div></div>
      <div class="stat"><div class="v num">${kg(S.history.reduce((a,h)=>a+(isFinite(h.vol)?h.vol:0),0)/1000)}</div><div class="k">${LANG==='en'?'tons lifted':'طن مرفوعة'}</div></div>
    </div>
 `;
@@ -4203,6 +4252,24 @@ function bodyData(){
 function palOf(k){return PAL_BANDS.find(b=>b.k===k)||PAL_BANDS[1]}
 function bodySorted(){return bodyData().r.slice().sort((a,b)=>a.d<b.d?1:(a.d>b.d?-1:0))}
 function fmtN(n){return Number(n||0).toLocaleString('en-US')}
+/* v183: one place that knows the unit in the current language. English returns exactly what it
+   returned before, so English strings stay byte-identical. */
+function U(kind){
+  if(LANG!=='ar')return ' '+(kind==='kg'?'kg':kind==='g'?'g':'kcal');
+  return ' '+(kind==='kg'?'كجم':kind==='g'?'جم':'سعرة');
+}
+/* v183: Arabic counts. 1 singular, 2 dual, 3-10 plural, 11 and up back to the singular.
+   English is returned untouched by the caller, never by this function. */
+function arCount(n,one,two,many){
+  const k=Math.abs(Math.round(Number(n)||0));
+  if(k===1)return one;
+  if(k===2)return two;
+  if(k>=3&&k<=10)return many;
+  return one;
+}
+function count(n,en,arOne,arTwo,arMany){
+  return LANG==='ar'?arCount(n,arOne,arTwo,arMany):en;
+}
 function numOrNull(v){const n=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(n)?n:null}
 function todayISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function readingDate(d){
@@ -5641,26 +5708,27 @@ function drawWarm(){
         <div class="num" id="wClock" style="font-size:30px;font-weight:800;flex:0 0 auto">${pad2(R.warm.left)}</div>
       </div>
     </div>
-    ${cur?`<div class="card" style="padding:0;overflow:hidden;margin-top:10px"><img src="${planImg(cur.id)}" alt="" style="width:100%;aspect-ratio:16/10;display:block;object-fit:cover;background:var(--raised)"></div>`:''}
+    ${cur?`<div class="card" style="padding:0;overflow:hidden;margin-top:10px"><img src="${planImg(cur.id)}" alt="" style="width:100%;aspect-ratio:16/10;max-height:240px;display:block;object-fit:cover;object-position:center;background:var(--raised)"></div>`:''}
     <div class="card" style="padding:6px 14px;margin-top:10px">
       ${plan.length?plan.map((it,k)=>`<div class="exrow" style="padding:12px 10px;${k===R.warm.i?'background:var(--tint-coral);box-shadow:inset 0 0 0 1px rgba(255,106,61,.35);border-radius:12px':'border-radius:12px'}" data-wmove="${it.id}">
         <div class="grow"><div class="nm">${planName(it.id)}</div><div class="sub">${durTxt(it.secs)}${k===R.warm.i?' · '+(LANG==='en'?'now':'دلوقتي'):''}</div></div>
         <span class="num tiny mut" style="flex:0 0 auto">${k+1}/${plan.length}</span></div>`).join('')
       :`<div class="tiny mut" style="padding:10px 0">${LANG==='en'?'No warm-up movements for this session. Start when you are ready.':'مفيش حركات تسخين للجلسة دي. ابدأ لما تكون جاهز.'}</div>`}
     </div>
-    <div class="row stageacts" style="justify-content:center;gap:8px">
+    </div>`;
+  try{foot.style.setProperty('--footH',foot.offsetHeight+'px');document.documentElement.style.setProperty('--footH',foot.offsetHeight+'px')}catch(e){}
+  foot.innerHTML=`<div class="row stageacts" style="justify-content:center;gap:8px">
       <button class="btn ${R.warm.run?'soft':'go'}" id="wGo" style="min-width:130px">${R.warm.run?IC.pause||IC.close:IC.play}<span>${R.warm.run?(LANG==='en'?'Pause':'وقف'):(LANG==='en'?'Start':'ابدأ')}</span></button>
       <button class="btn soft" id="wReset">${LANG==='en'?'Reset':'من الأول'}</button>
-    </div></div>`;
-  foot.innerHTML=`<button class="btn wide go" id="wSkip"><span>${LANG==='en'?'Start the workout':'ابدأ التمرين'}</span>${IC.back.replace('<svg','<svg style="transform:scaleX('+(LANG==='en'?'-1':'1')+')"')}</button>
+    </div><button class="btn wide go" id="wSkip"><span>${LANG==='en'?'Start the workout':'ابدأ التمرين'}</span>${IC.back.replace('<svg','<svg style="transform:scaleX('+(LANG==='en'?'-1':'1')+')"')}</button>
     <div class="tiny mut" style="text-align:center;margin-top:8px">${LANG==='en'?'Skip the warm-up if you are already warm.':'تخطى التسخين لو جسمك سخن خلاص.'}</div>`;
-  $('#wGo',box).onclick=()=>{
+  $('#wGo',foot).onclick=()=>{
     if(R.warm.run){R.warm.run=false}
     else {if(R.warm.left<=0&&R.warm.i>=R.warm.plan.length-1){R.warm.i=0;R.warm.left=R.warm.plan[0]?R.warm.plan[0].secs:0;R.warm.total=R.warm.left;R.warm.done=0}
       R.warm.run=true;haptic(10)}
     drawWarm();
   };
-  $('#wReset',box).onclick=()=>{R.warm.run=false;R.warm.left=R.warm.total;drawWarm()};
+  $('#wReset',foot).onclick=()=>{R.warm.run=false;R.warm.left=R.warm.total;drawWarm()};
   $('#wSkip',foot).onclick=()=>{VOICE.speak(LANG==='en'?'Go':'يلا');goWork()};
   $$('[data-wmove]',box).forEach(r=>r.onclick=()=>openMove(r.dataset.wmove));
   try{fitFoot()}catch(e){}
@@ -5743,7 +5811,7 @@ function drawCool(){
         <div class="num" id="cClock" style="font-size:30px;font-weight:800;flex:0 0 auto">${pad2(R.cool.left)}</div>
       </div>
     </div>
-    ${cur?`<div class="card" style="padding:0;overflow:hidden;margin-top:10px"><img src="${planImg(cur.id)}" alt="" style="width:100%;aspect-ratio:16/10;display:block;object-fit:cover;background:var(--raised)"></div>`:''}
+    ${cur?`<div class="card" style="padding:0;overflow:hidden;margin-top:10px"><img src="${planImg(cur.id)}" alt="" style="width:100%;aspect-ratio:16/10;max-height:240px;display:block;object-fit:cover;object-position:center;background:var(--raised)"></div>`:''}
     <div class="card" style="padding:6px 14px;margin-top:10px">
       ${plan.length?plan.map((it,k)=>{const st=STX[it.id];
         return `<div class="exrow" style="padding:12px 0;${k===R.cool.i?'background:rgba(92,139,255,.10);border-radius:12px':''}">
@@ -6271,12 +6339,15 @@ function sayGo(){
 function stopRest(){
   if(!R)return;clearInterval(R.rest.timer);R.rest.left=0;R.rest.total=0;R.rest.end=0;
   const b=$('#rRest'); if(b)b.classList.add('hide');
+  try{const body=$('#rBody'); if(body)body.classList.remove('has-rest')}catch(e){}
 }
 function paintRest(){
   if(!R)return;
   const box=$('#rRest'); if(!box)return;
-  if(R.rest.left<=0){box.classList.add('hide');return}
+  if(R.rest.left<=0){box.classList.add('hide');try{const body=$('#rBody'); if(body)body.classList.remove('has-rest')}catch(e){}return}
   box.classList.remove('hide');
+  /* v184: the bar is 68px plus its offset; the body scrolls clear of it instead of under it */
+  try{const body=$('#rBody'); if(body)body.classList.add('has-rest')}catch(e){}
   const n=$('#rRestNum'); if(n)n.textContent=R.rest.left;
   const ring=$('#rRing');
   if(ring){const C=119.4;const frac=R.rest.total?R.rest.left/R.rest.total:0;
@@ -6983,7 +7054,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v181';
+const BUILD='fh-v185';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -7171,7 +7242,7 @@ function importPreview(text){
       <div class="row" style="justify-content:space-between;margin-top:6px"><span class="tiny mut">${en?'Exported':'وقت التصدير'}</span><span class="tiny num" data-nol10n>${when}</span></div>
     </div>
     <div class="tiny mut" style="margin-top:12px;line-height:1.55">${en
-      ?'Replace everything on this phone with the file? Your current data is copied to Local copies first, and nothing is replaced if that copy cannot be saved.'
+      ?'Replace everything on this phone with the file? Your current data is saved on this phone only first, and nothing is replaced if that copy cannot be saved.'
       :'أستبدل كل اللي على التليفون بالملف؟ بياناتك الحالية بتتحفظ في «النسخ المحلية» الأول، ومفيش حاجة بتتستبدل لو الحفظ فشل.'}</div>
     <div class="tiny" id="imErr" style="margin-top:8px;color:var(--danger-ink);line-height:1.5"></div>
     <div class="row" style="gap:10px;margin-top:14px">
@@ -7213,7 +7284,7 @@ function openRecovery(){
       <button class="btn soft wide" data-restore="${r.ts}" style="height:40px;margin-top:10px">${en?'Restore this copy':'رجّع النسخة دي'}</button>
     </div>`;
   }).join(''):`<div class="tiny mut" style="margin-top:10px">${en?'No local copies yet. One is made before any import, restore or merge.':'مفيش نسخ محلية لسه. بتتعمل قبل أي استيراد أو استرجاع أو دمج.'}</div>`;
-  const body=openSheet(en?'Local copies':'النسخ المحلية',`
+  const body=openSheet(en?'Saved on this phone only':'محفوظ على الجهاز ده بس',`
     <div class="tiny mut" style="line-height:1.55">${en
       ?'Copies of this phone\'s data, kept on the phone, newest first, up to three. Restoring one takes another copy first, so a restore can be undone.'
       :'نسخ من بيانات التليفون، محفوظة عليه، الأحدث الأول، لحد ثلاث نسخ. الاسترجاع بيعمل نسخة قبلها، فالاسترجاع نفسه ينفع يترجع.'}</div>
@@ -7240,7 +7311,7 @@ function openData(){
       <button class="btn soft wide" id="expBtn" style="height:44px">${IC.down2}<span>${en?'Download a copy':'نزّل نسخة'}</span></button>
       <label class="btn ghost wide" style="height:44px;margin-top:10px;cursor:pointer">${IC.plus}<span>${en?'Restore from a file':'استرجع من ملف'}</span>
         <input type="file" id="impFile" accept="application/json" style="display:none"></label>
-      <button class="btn ghost wide" id="recBtn" style="height:44px;margin-top:10px">${en?'Local copies':'النسخ المحلية'} <span class="mut tiny" data-nol10n>${recs}</span></button>
+      <button class="btn ghost wide" id="recBtn" style="height:44px;margin-top:10px">${en?'Saved on this phone only':'محفوظ على الجهاز ده بس'} <span class="mut tiny" data-nol10n>${recs}</span></button>
     </div>
     <div class="card">
       <div style="font-size:15.5px;font-weight:800;margin-bottom:6px">${en?'Start over':'تصفير'}</div>
@@ -7260,8 +7331,8 @@ function openData(){
   };
   $('#clrBtn',el).onclick=()=>{
     const b=openSheet(en?'Are you sure':'تأكيد',`<div class="tiny mut" style="line-height:1.55">${en
-      ?'Every session, weigh-in and reading goes. A safety copy is kept in Local copies first, so this can be undone.'
-      :'كل السجل والقياسات هيتمسحوا. نسخة أمان بتتحفظ في «النسخ المحلية» الأول، فده ينفع يترجع.'}</div>`);
+      ?'This erases your sessions, weigh-ins, readings and settings from this phone. It cannot be undone.'
+      :'ده بيمسح تمارينك والوزن والقياسات والإعدادات من الجهاز ده. مفيش رجوع بعد كده.'}</div>`);
     b.insertAdjacentHTML('beforeend',`<div class="row" style="gap:10px;margin-top:14px">
       <button class="btn grow soft" id="cNo">${en?'No':'لأ'}</button><button class="btn grow danger" id="cYes">${en?'Erase':'امسح الكل'}</button></div>`);
     $('#cNo',b).onclick=closeSheet;
@@ -8646,8 +8717,13 @@ async function askCoach(q){
           const big=nums.filter(v=>v>=800).length>0;
           const off=mealSum>0&&Math.abs(mealSum-nn.kcal)>Math.round(nn.kcal*0.15);
           /* v176: the protein gap gets the same sentence as the calorie gap, never silence */
-          const pnums=(ans.match(/(\d[\d,]*)\s*(?:g|gm|gram|grams|جم|جرام)\s*(?:of\s*)?(?:protein|بروتين)/gi)||[])
-            .map(x=>Number(String(x).replace(/[^\d]/g,''))).filter(v=>v>0&&v<400);
+          /* v185: read the protein number in either order ("134 g protein" and "protein 134 g"),
+             because a reply that writes it the other way round used to slip past the gap check
+             and leave a visible protein sum under a different headline */
+          const pnums=[].concat(
+            ans.match(/(\d[\d,]*)\s*(?:g|gm|gram|grams|جم|جرام)\s*(?:of\s*)?(?:protein|بروتين)/gi)||[],
+            ans.match(/(?:protein|بروتين)[^\d]{0,14}(\d[\d,]*)\s*(?:g|gm|gram|grams|جم|جرام)/gi)||[]
+          ).map(x=>Number(String(x).replace(/[^\d]/g,''))).filter(v=>v>0&&v<400);
           const protSum=pnums.reduce((a,b)=>a+b,0);
           const protOff=protSum>0&&Math.abs(protSum-nn.protein)>=3;
           if(big||off||protOff){
@@ -8655,7 +8731,7 @@ async function askCoach(q){
             if(mealSum>0) bits.push(LANG==='en'?('meals '+mealSum+' kcal'):('الوجبات '+mealSum+' سعرة'));
             if(protSum>0) bits.push(LANG==='en'?(protSum+' g protein'):(protSum+' جم بروتين'));
             const gaps=[];
-            if(mealSum>0&&Math.abs(mealSum-nn.kcal)>=Math.round(nn.kcal*0.05)) gaps.push(LANG==='en'?(Math.abs(nn.kcal-mealSum)+' kcal'):(Math.abs(nn.kcal-mealSum)+' سعرة'));
+            if(mealSum>0&&Math.abs(mealSum-nn.kcal)>=25) gaps.push(LANG==='en'?(Math.abs(nn.kcal-mealSum)+' kcal'):(Math.abs(nn.kcal-mealSum)+' سعرة'));
             if(protSum>0&&Math.abs(nn.protein-protSum)>=3) gaps.push(LANG==='en'?(Math.abs(nn.protein-protSum)+' g protein'):(Math.abs(nn.protein-protSum)+' جم بروتين'));
             const line=gaps.length
               ?(LANG==='en'
@@ -8844,7 +8920,7 @@ function renderCoachBody(){
    <div style="height:8px"></div>
    <div class="card tight" style="position:sticky;bottom:6px;margin-bottom:6px">
      <div class="row" style="gap:8px;align-items:flex-end">
-       <textarea class="inp" id="aiIn" rows="1" style="font-family:inherit;font-size:15px" placeholder="${LANG==='en'?'Ask your coach…':'اسأل المدرب…'}" style="flex:1;height:46px;padding:12px;text-align:start;resize:none;line-height:1.35"></textarea>
+       <textarea class="inp" id="aiIn" rows="1" placeholder="${LANG==='en'?'Ask your coach…':'اسأل المدرب…'}" style="font-family:inherit;font-size:15px;flex:1;min-width:0;height:46px;padding:12px;text-align:start;resize:none;line-height:1.35"></textarea>
        <button class="btn go" id="aiSend" aria-label="Send message" title="Send" style="width:52px;height:46px;padding:0"><svg viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M4 12h15M13 6l6 6-6 6" stroke="var(--on-sage)" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
      </div>
    </div>`;
@@ -9958,7 +10034,7 @@ function calcCardsHTML(c,en,goalWord){
         ?'A starting point, not a target. Check it against your weight over two weeks and move it by what the scale does.'
         :'نقطة بداية، مش هدف. قيسها على وزنك لمدة أسبوعين وحرّكها على حسب اللي الميزان بيقوله.'}</div>
     </div>`:''}
-    ${workRow(en?'Weight used':'الوزن المستخدم', (c.wt>0?kg(c.wt)+' kg':'—'), (c.wt>0?(srcTxt+' · '+kg(c.wt)+' kg'):srcTxt),
+    ${workRow(en?'Weight used':'الوزن المستخدم', (c.wt>0?kg(c.wt)+U('kg'):'—'), (c.wt>0?(srcTxt+' · '+kg(c.wt)+U('kg')):srcTxt),
       c.wSrc.kind==='scan'?'latest stored scan':(c.wSrc.kind==='weigh'?'latest weigh-in':'profile weight'))}
     ${c.stale?staleLine:''}${newer}
     ${workRow(en?'Resting burn · Mifflin-St Jeor':'حرق الراحة · ميفلين-سانت جور',
