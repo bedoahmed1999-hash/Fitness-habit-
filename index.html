@@ -104,6 +104,9 @@
   .mcell{flex:0 0 auto!important}
   .thumbs{flex-wrap:wrap!important;overflow:visible!important}
   .mcell .lb{white-space:normal!important;overflow-wrap:anywhere;line-height:1.15}
+/* v197: the strip clipped "Glut" out of "Glutes". Cells size to their label instead of a fixed box. */
+.mcell{width:auto!important;min-width:52px!important;padding-inline:2px}
+.mcell .lb{font-size:10px;letter-spacing:-.01em;overflow:visible!important}
 }
 @media (max-width:379px){
   .row:has(#goalWeek){flex-wrap:wrap!important}
@@ -173,6 +176,11 @@ if(l==='en'){d.className=(d.className?d.className+' ':'')+'i18n-pending';
 .altimg img{width:100%;height:74px;object-fit:cover;display:block}
 .lvl.mini{position:absolute;top:5px;inset-inline-end:5px;background:rgba(10,14,22,.72);color:var(--ink);border-radius:6px;padding:2px 6px;font-size:10px;font-weight:800}
 .altname{font-size:12.5px;font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* v197: his reference carries EASIER in green and HARDER in orange on the alternatives */
+.altbadge{position:absolute;top:6px;inset-inline-start:6px;font-size:9.5px;font-weight:800;letter-spacing:.04em;
+  padding:2px 7px;border-radius:999px;line-height:1.3}
+.altbadge.easier{background:rgba(79,183,140,.92);color:#08281C}
+.altbadge.harder{background:rgba(255,106,61,.94);color:#2A1206}
 .altmus{font-size:11px;color:var(--mu2);margin-top:2px;line-height:1.2}
 
 /* ---------- font overlap guards ---------- */
@@ -1129,6 +1137,9 @@ img,video{filter:var(--img-filter);background:var(--art-pad)!important}
 /* the runner and every stacked screen sit ON TOP of the tab page: they must be opaque,
    or the tab underneath paints through them (env chips over cards, set rows over the tab) */
 .screen{background:var(--page)!important}
+/* v197: the detail overlay stretched edge to edge on tablets and desktop while the tabs stayed in a
+   centred column. It now shares the same column. */
+.screen{max-width:528px;margin-inline:auto}
 .tile{border-color:var(--line)!important;background:var(--card2)}
 .demowrap,.demo2,.exhero .mmwrap{background:var(--card2)}
 /* the card sheen pseudo painted ABOVE in-flow text (absolute inset:0 beats static content),
@@ -1838,7 +1849,45 @@ const LOAD_SPLIT={
  'plank':[['abs',60],['lowerback',20],['glutes',20]],
  'crunch':[['abs',90],['lowerback',10]],
  'shrug':[['traps',80],['forearms',20]],
- 'pushup-mountain-climber':[['abs',50],['shoulders',25],['quads',25]]
+ 'pushup-mountain-climber':[['abs',50],['shoulders',25],['quads',25]],
+ /* cardio, authored per movement: an incline walk loads glutes hardest, a flat run loads quads */
+ 'briskwalk':[['glutes',35],['calves',25],['quads',25],['hams',15]],
+ 'treadmill':[['quads',40],['calves',25],['hams',20],['glutes',15]],
+ 'treadmill-run':[['quads',40],['calves',25],['hams',20],['glutes',15]],
+ 'long-run':[['quads',40],['calves',25],['hams',20],['glutes',15]],
+ 'tempo-run':[['quads',40],['calves',25],['hams',20],['glutes',15]],
+ 'running-intervals':[['quads',40],['glutes',25],['calves',20],['hams',15]],
+ 'running-cooldown':[['quads',35],['calves',30],['hams',20],['glutes',15]],
+ 'hill-climb-repeats':[['glutes',30],['quads',30],['calves',25],['hams',15]],
+ 'trail-run':[['quads',35],['glutes',25],['calves',25],['hams',15]],
+ 'jog':[['quads',35],['glutes',25],['calves',25],['hams',15]],
+ 'hiking':[['glutes',35],['quads',30],['calves',20],['hams',15]],
+ 'elliptical':[['quads',35],['glutes',25],['calves',25],['hams',15]],
+ 'arc-trainer':[['quads',35],['glutes',30],['calves',20],['hams',15]],
+ 'stairclimber':[['glutes',35],['quads',30],['calves',25],['hams',10]],
+ 'versaclimber':[['lats',30],['quads',25],['shoulders',20],['calves',15],['abs',10]],
+ 'bike':[['quads',50],['glutes',25],['calves',15],['hams',10]],
+ 'indoor-cycling-spin-bike':[['quads',50],['glutes',25],['calves',15],['hams',10]],
+ 'steady-state-ride':[['quads',50],['glutes',25],['calves',15],['hams',10]],
+ 'upright-stationary-bike':[['quads',50],['glutes',25],['calves',15],['hams',10]],
+ 'cycling-warmup':[['quads',45],['glutes',25],['calves',20],['hams',10]],
+ 'cycling-cooldown':[['quads',45],['glutes',25],['calves',20],['hams',10]],
+ 'cycling-intervals':[['quads',50],['glutes',25],['calves',15],['hams',10]],
+ 'cycling-sprint':[['quads',50],['glutes',25],['calves',15],['hams',10]],
+ 'rower':[['back',35],['quads',25],['lats',20],['biceps',10],['lowerback',10]],
+ 'steady-state-rowing-machine':[['back',35],['quads',25],['lats',20],['biceps',10],['lowerback',10]],
+ 'rowing-intervals':[['back',30],['quads',30],['lats',20],['glutes',10],['biceps',10]],
+ 'rowing-sprint':[['back',30],['quads',30],['lats',20],['glutes',10],['biceps',10]],
+ 'battle-ropes':[['shoulders',40],['forearms',25],['abs',20],['back',15]],
+ 'sled-push-pull':[['quads',35],['glutes',30],['calves',20],['hams',15]],
+ 'sled-pull':[['glutes',35],['hams',25],['quads',25],['back',15]],
+ 'freestyle-swim':[['lats',35],['shoulders',30],['chest',20],['triceps',15]],
+ 'backstroke-swim':[['lats',35],['shoulders',30],['back',20],['triceps',15]],
+ 'breaststroke-swim':[['chest',30],['lats',25],['shoulders',25],['quads',20]],
+ 'butterfly-swim':[['lats',30],['shoulders',30],['chest',20],['abs',20]],
+ 'swim-sprint-intervals':[['lats',35],['shoulders',30],['chest',20],['triceps',15]],
+ 'swim-pull-drill':[['lats',40],['shoulders',30],['biceps',15],['back',15]],
+ 'swim-kick-drill':[['quads',40],['glutes',30],['calves',20],['hams',10]]
 };
 /* documented pattern defaults: used only until a movement gets its own authored profile */
 const LOAD_PATTERN={
@@ -4326,7 +4375,7 @@ function openCardioDetail(id){
           </div>
           <div style="display:flex;border-radius:6px;overflow:hidden;margin:0 0 8px">${seg}</div>
           ${sh.map(x=>`<div class="mrow"><span class="mname">${en?mus(x.m):mAr(x.m)}</span>
-            <span class="tiny" style="border:1px solid var(--line);border-radius:999px;padding:0 6px;font-size:9.5px;font-weight:800;letter-spacing:.04em">TARGET</span>
+            <span class="tiny" style="border:1px solid var(--line);border-radius:999px;padding:0 6px;font-size:9.5px;font-weight:800;letter-spacing:.04em">${en?'TARGET':'مستهدف'}</span>
             <span class="mbar"><i style="width:${x.pct}%"></i></span>
             <span class="mpct num">${x.pct}%</span></div>`).join('')}
         </div>`;
@@ -5870,7 +5919,12 @@ function openExercise(id){
 
     <div class="sec"><h2>${LANG==='en'?'Alternatives and variations':'بدائل وتنويعات'}</h2><span class="tiny mut num">${alts.length}</span></div>
     <div class="altrow">${alts.map(a=>`<button class="altcard" data-ex="${a.id}">
-      <div class="altimg"><img src="${a.img}" alt=""><span class="lvl mini">${LANG==='en'?'L':'م'}${exLevel(a)}</span></div>
+      <div class="altimg"><img src="${a.img}" alt="">${(()=>{try{
+        const d=exLevel(a)-lv;
+        if(d<0)return `<span class="altbadge easier">${LANG==='en'?'EASIER':'أسهل'}</span>`;
+        if(d>0)return `<span class="altbadge harder">${LANG==='en'?'HARDER':'أصعب'}</span>`;
+        return `<span class="lvl mini">${LANG==='en'?'L':'م'}${exLevel(a)}</span>`;
+      }catch(e){return ''}})()}</div>
       <div class="altname">${nm(a)}</div>
       <div class="altmus">${LANG==='en'?mus(a.m):mAr(a.m)}</div></button>`).join('')}</div>
   `;
@@ -7508,7 +7562,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v196';
+const BUILD='fh-v197';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
