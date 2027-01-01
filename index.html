@@ -4838,8 +4838,8 @@ function renderBody(){
       ?(en?'Build muscle: your calories above go to a 10% surplus of your total burn. The weight numbers on this card stay where they are.'
           :'زيادة عضل: السعرات فوق بتبقى زيادة 10% على إجمالي حرقك. أرقام الوزن في الكارت ده بتفضل زي ما هي.')
       :wg==='lose'
-      ?(en?'Lose weight: your calories above go to 500 kcal under your total burn, about 0.5 kg a week. The weight numbers on this card stay where they are.'
-          :'خسارة وزن: السعرات فوق بتبقى 500 سعرة أقل من إجمالي حرقك، حوالي 0.5 كجم في الأسبوع. أرقام الوزن في الكارت ده بتفضل زي ما هي.')
+      ?(en?'Lose weight: your calories above go to the middle of the cutting band, 80 percent of your total burn, which is about 0.5 kg a week. The weight numbers on this card stay where they are.'
+          :'خسارة وزن: السعرات فوق بتبقى في نص نطاق التنشيف، ٨٠٪ من إجمالي حرقك، يعني حوالي 0.5 كجم في الأسبوع. أرقام الوزن في الكارت ده بتفضل زي ما هي.')
       :(en?'Keep weight: your calories above sit at your total burn. The weight numbers on this card stay where they are.'
           :'تثبيت الوزن: السعرات فوق بتبقى على إجمالي حرقك. أرقام الوزن في الكارت ده بتفضل زي ما هي.')}</div>
     ${wg&&wg!=='keep'?`<div class="tiny" dir="ltr" data-nol10n style="margin-top:5px;color:var(--mu2);line-height:1.5">${wg==='gain'
@@ -7651,7 +7651,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v202';
+const BUILD='fh-v203';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){

@@ -3,7 +3,7 @@
    next open. The cache is only a fallback for being offline, and for assets whose URL carries the
    version. Installing must never be able to fail: every install fetch is guarded, and the 79 animated
    GIFs are precached here so a card whose picture was never opened still shows offline. */
-const C='fh-v202';
+const C='fh-v203';
 /* v177: media lives in its own cache that no version bump may touch. The shell cache is rebuilt
    per build; the media cache is not, so an update downloads the page and nothing else. */
 const M='fh-media';
@@ -35,8 +35,10 @@ self.addEventListener('install',e=>{
 self.addEventListener('activate',e=>{
   e.waitUntil((async()=>{
     const ks=await caches.keys();
-    /* the media cache survives every version bump; only stale shells are deleted */
-    await Promise.all(ks.filter(k=>k!==C&&k!==M).map(k=>caches.delete(k)));
+    /* the media cache survives every version bump; only stale shells are deleted.
+       v203: match the shell caches by their fh-v prefix instead of "anything that is not these two
+       names". An allowlist sweep deletes a cache somebody adds later by accident; a prefix cannot. */
+    await Promise.all(ks.filter(k=>k!==C&&k!==M&&/^fh-v/.test(k)).map(k=>caches.delete(k)));
     await self.clients.claim();
   })());
 });
