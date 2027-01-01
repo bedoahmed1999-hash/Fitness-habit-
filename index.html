@@ -5390,6 +5390,35 @@ function loadClipChunk(id){
   s.onerror=()=>{ delete window.FH_CHUNK_LOADING[c] };
   document.head.appendChild(s);
 }
+function logNote(e,en){
+  /* v189: this note used to be one dumbbell sentence for every movement, which told him to double
+     the load on a one-arm row. It now follows the movement it sits under. */
+  const unilateral=/(one[- ]arm|single[- ]arm|one[- ]leg|single[- ]leg|bulgarian|split squat|lunge|step[- ]up|pistol|suitcase|bird ?dog|side plank)/i.test(e.en||'');
+  const eq=String(e.eq||'');
+  if(unilateral){
+    return en
+      ?'Log the weight of the dumbbell or the plate you actually held in that set, once. Do not add the other side: one arm at a time means one load.'
+      :'سجّل وزن الدمبل أو القرص اللي شلته في المجموعة، مرة واحدة. متجمعش الناحية التانية: إيد واحدة في المرة يعني حمل واحد.';
+  }
+  if(eq==='dumbbell'){
+    return en
+      ?'Log the total you moved in the set. Two dumbbells of 5 kg each means 10 kg for that set.'
+      :'سجّل إجمالي اللي حركته في المجموعة. دمبلين 5 كجم يعني 10 كجم للمجموعة.';
+  }
+  if(eq==='barbell'){
+    return en
+      ?'Log the bar plus the plates. An empty Olympic bar is 20 kg before anything goes on it.'
+      :'سجّل البار مع الأقراص. البار الفاضي 20 كجم قبل أي أوزان.';
+  }
+  if(eq==='machine'||eq==='cable'){
+    return en
+      ?'Log the number the machine or the stack shows, and keep using the same machine for the comparison to mean anything.'
+      :'سجّل الرقم اللي على الجهاز أو الاستاك، وخلّيك على نفس الجهاز عشان المقارنة يبقى لها معنى.';
+  }
+  return en
+    ?'Log the weight you added for that set. Bodyweight alone is 0, and a weighted set counts the added load.'
+    :'سجّل الوزن اللي زودته في المجموعة. وزن الجسم لوحده 0، ولو زودت حمل سجّله.';
+}
 function openExercise(id){
   const e=EX[id]; if(!e)return;
   if(LOOPS[id])loadClipChunk(id);
@@ -5478,9 +5507,7 @@ function openExercise(id){
 
     <div class="card" style="margin-top:12px">
       <div class="cardh">${IC.info||''}<span>${LANG==='en'?'How to log it':'إزاي تسجله'}</span></div>
-      <div class="tiny mut" style="line-height:1.6">${LANG==='en'
-        ?'Log the weight of every set as the total you moved. If you use two dumbbells of 5 kg each, log 10 kg for the set.'
-        :'سجّل وزن كل مجموعة بالوزن الكلي اللي حركته. لو استخدمت دمبل 5 كجم في كل إيد، سجّل 10 كجم للمجموعة.'}</div>
+      <div class="tiny mut" style="line-height:1.6">${logNote(e,en)}</div>
     </div>
 
     <div class="sec"><h2>${LANG==='en'?'Details':'التفاصيل'}</h2></div>
@@ -5676,6 +5703,13 @@ function warmPlan(){
   prim.forEach(m=>{ if(out.length>=3)return;
     const mv=WARM_MOVES.find(w=>w.mus.indexOf(m)>=0&&warmEnvOk(w)&&!used[w.id]&&EX[w.id]&&envEqOk((EX[w.id]||{}).eq));
     if(mv){used[mv.id]=1;out.push({id:mv.id,secs:mv.secs})}});
+  /* v189: one muscle in the session used to mean one warm-up movement. Fill up to three from the
+     moves that suit the place, so the warm-up is always a warm-up. */
+  if(out.length<3){
+    WARM_MOVES.forEach(w=>{ if(out.length>=3||used[w.id])return;
+      if(!warmEnvOk(w)||!EX[w.id]||!envEqOk((EX[w.id]||{}).eq))return;
+      used[w.id]=1;out.push({id:w.id,secs:w.secs})});
+  }
   return out;
 }
 const ST_MAP={'back':['lats','traps','lowerback'],'quads':['quads','glutes'],'hams':['hams','glutes'],'calves':['calves'],'chest':['chest'],'triceps':['triceps']};
@@ -5899,6 +5933,10 @@ function mediaMetaClear(){try{if('mediaSession' in navigator)navigator.mediaSess
 function startSession(sid,opts){
   opts=opts||{};
   const s=DB.sessions[sid]; if(!s)return;
+  /* v189: if this session is already open, Start resumes it instead of opening a second copy */
+  try{const v=suspendedSnap();
+    if(v&&v.sid===sid&&snapToday(v)&&snapDone(v)>0&&!opts.force&&!opts.only){mountResumed(v);return}
+  }catch(e){}
   try{mediaMeta(s.en||s.name||s.ar||'Workout',(typeof LANG!=='undefined'&&LANG==='ar')?(s.ar||''):(s.en||''))}catch(e){}
   /* v143: a day started early keeps that day's place - the chip, the remap and the dropped notes
      all read curEnv(), so the day is set before anything is built */
@@ -6517,7 +6555,7 @@ function snapTotal(v){ return (v&&v.ex?v.ex:[]).reduce((a,x)=>a+(x.sets||[]).len
 function snapToday(v){ const d=new Date((v&&v.ts)||0),n2=new Date(); return d.getFullYear()===n2.getFullYear()&&d.getMonth()===n2.getMonth()&&d.getDate()===n2.getDate() }
 function finishSuspended(){
   const v=suspendedSnap(); if(!v)return;
-  R={sid:v.sid,t0:v.t0||Date.now(),i:v.i||0,rest:{left:0,total:0,timer:null},changed:false,keepAnswer:'once',
+  R={sid:v.sid,t0:Date.now()-Math.max(0,(v.elapsed||0))*1000,i:v.i||0,rest:{left:0,total:0,timer:null},changed:false,keepAnswer:'once',
      ex:(v.ex||[]).map(x=>({id:x.id,tg:x.tg||{reps:'10-12'},sets:(x.sets||[]).map(t=>({w:t.w,r:t.r,done:!!t.done})),skipped:!!x.skipped,skipOk:!!x.skipOk})),
      raw:v.raw,pair:v.pair,dropped:v.dropped,stage:'work'};
   try{finishSession()}catch(e){ try{console.warn('finish suspended',e)}catch(_){} }
@@ -6527,7 +6565,7 @@ function rolloverSuspended(){
   const v=suspendedSnap(); if(!v||snapToday(v))return false;
   const done=snapDone(v);
   if(done>0){
-    R={sid:v.sid,t0:v.t0||Date.now(),i:v.i||0,rest:{left:0,total:0,timer:null},changed:false,keepAnswer:'once',
+    R={sid:v.sid,t0:Date.now()-Math.max(0,(v.elapsed||0))*1000,i:v.i||0,rest:{left:0,total:0,timer:null},changed:false,keepAnswer:'once',
        ex:(v.ex||[]).map(x=>({id:x.id,tg:x.tg||{reps:'10-12'},sets:(x.sets||[]).map(t=>({w:t.w,r:t.r,done:!!t.done})),skipped:!!x.skipped,skipOk:!!x.skipOk})),
        raw:v.raw,pair:v.pair,dropped:v.dropped,stage:'work'};
     try{ const before=(S.history||[]).length; finishSession();
@@ -6564,6 +6602,12 @@ function mountSuspendedCard(){
 /* v176: suspend keeps the run snapshot the app already writes, and closes the runner. */
 function suspendSession(el){
   const en=LANG==='en';
+  /* v189: a session with nothing logged is not a session to keep - it left a "0 of 15 sets" card
+     that could only be resumed into an empty workout */
+  try{const doneNow=R?R.ex.reduce((a,x)=>a+x.sets.filter(t=>t.done).length,0):0;
+    if(!doneNow){try{clearRun()}catch(e){} R=null;SES_DAY=null;if(el)closeScreen(el,true);renderTab(curTab);
+      toast(en?'Left without saving - nothing was logged':'خرجت من غير حفظ - مفيش حاجة اتسجلت');return}
+  }catch(e){}
   try{saveRun()}catch(e){}
   try{clearInterval(R.rest.timer);clearInterval(R.clockTimer);if(R.warm&&R.warm.t)clearInterval(R.warm.t);if(R.cool&&R.cool.t)clearInterval(R.cool.t)}catch(e){}
   try{localStorage.setItem('fh_suspend_at',String(Date.now()))}catch(e){}
@@ -7086,7 +7130,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v188';
+const BUILD='fh-v189';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -10639,13 +10683,16 @@ function runSnap(){
   if(typeof R==='undefined'||!R||!R.ex||!R.ex.length)return null;
   return {sid:R.sid,t0:R.t0,i:R.i,stage:R.stage||'work',env:(typeof curEnv==='function'?curEnv():''),
     ex:R.ex.map(x=>({id:x.id,tg:x.tg,sets:(x.sets||[]).map(s=>({w:s.w,r:s.r,done:!!s.done})),skipped:!!x.skipped,skipOk:!!x.skipOk})),
-    raw:R.raw,pair:R.pair,dropped:R.dropped,ts:Date.now()};
+    raw:R.raw,pair:R.pair,dropped:R.dropped,ts:Date.now(),
+    /* v189: how long the session had run when it was suspended, so a session kept for three hours
+       does not come back showing 208:49 on the clock */
+    elapsed:Math.max(0,Math.round((Date.now()-(R.t0||Date.now()))/1000))};
 }
 function saveRun(){ try{const s=runSnap(); if(!s){localStorage.removeItem(RUN_KEY);return} localStorage.setItem(RUN_KEY,JSON.stringify(s))}catch(e){} }
 function clearRun(){ try{localStorage.removeItem(RUN_KEY)}catch(e){}
 function markLangSwitch(){ try{localStorage.setItem('fh_run_switch','1')}catch(e){} } }
 function mountResumed(v){
-  R={sid:v.sid,t0:v.t0||Date.now(),i:Math.min(v.i|0,v.ex.length-1),rest:{left:0,total:0,timer:null},
+  R={sid:v.sid,t0:Date.now()-Math.max(0,(v.elapsed||0))*1000,i:Math.min(v.i|0,v.ex.length-1),rest:{left:0,total:0,timer:null},
      changed:false,keepAnswer:null,ex:v.ex,raw:v.raw,pair:v.pair,dropped:v.dropped,stage:v.stage||'work'};
   mountRunner(v.sid);
   if(R&&v.stage==='cool'){R.stage='work';startCool()}
