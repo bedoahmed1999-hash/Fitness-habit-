@@ -978,6 +978,150 @@ function openProgram(pid){
   };
 }
 
+/* ---------- AI routine wizard (level 3) ---------- */
+/* v255: the four questions FitAI asks, answered against OUR library. Nothing here is invented: every slot is
+   an exercise that exists with its image, the sets and reps follow the goal, and the muscle share is counted
+   from the sets the generated routine actually contains. */
+const WZ={step:0,goal:'muscle',mus:[],exp:'beg',eq:'full',plan:null};
+const WZ_GOALS=[['muscle','Build muscle','بناء عضل','4 days, 8-12 reps, longer rests'],['fit','Keep fit','خليك متناسق','3 days, 10-15 reps, mixed'],['lose','Lose weight','خسّن وزنك','3 days, 12-15 reps, short rests']];
+const WZ_EXP=[['new','Complete beginner','مبتدئ خالص','2 sets, 4 exercises'],['beg','Beginner','مبتدئ','3 sets, 5 exercises'],['int','Intermediate','متوسط','4 sets, 6 exercises'],['adv','Advanced','متقدم','4 sets, 6 exercises, heavier']];
+const WZ_EQ=[['none','No equipment','بدون أدوات'],['db','Dumbbells','دمبل'],['garage','Garage gym','جيم البيت'],['full','Full gym','جيم كامل']];
+function wzEqOK(eq){
+  if(WZ.eq==='none')return eq==='bodyweight';
+  if(WZ.eq==='db')return eq==='bodyweight'||eq==='dumbbell';
+  if(WZ.eq==='garage')return eq==='bodyweight'||eq==='dumbbell'||eq==='barbell';
+  return true;
+}
+function wzGenerate(){
+  const en=LANG==='en';
+  const days=WZ.goal==='muscle'?4:3;
+  const sets=WZ.exp==='new'?2:(WZ.exp==='beg'?3:4);
+  const perDay=WZ.exp==='new'?4:(WZ.exp==='beg'?5:6);
+  const reps=WZ.goal==='muscle'?'8-12':(WZ.goal==='fit'?'10-15':'12-15');
+  const rest=WZ.goal==='muscle'?90:(WZ.goal==='fit'?75:60);
+  const chosen=(WZ.mus&&WZ.mus.length)?WZ.mus.slice():Object.keys(DB.muscles);
+  const pool=DB.exercises.filter(e=>e&&EX[e.id]&&wzEqOK(e.eq)&&chosen.indexOf(e.m)>=0);
+  /* compounds first, then isolation - the same order a coach would write */
+  pool.sort((a,b)=>((b.sec&&b.sec.length?1:0)-(a.sec&&a.sec.length?1:0))||a.id.localeCompare(b.id));
+  const out=[]; let cur=0;
+  for(let d=0;d<days;d++){
+    const want=[];
+    let guard=0;
+    while(want.length<perDay&&guard<pool.length*3){
+      const e=pool[cur%pool.length]; cur++; guard++;
+      if(want.some(x=>x.id===e.id))continue;
+      want.push(e);
+    }
+    out.push({name:(en?'Day ':'يوم ')+(d+1),ex:want.map(e=>({id:e.id,sets:sets,reps:reps,rest:rest}))});
+  }
+  return {days:out,sets:sets,reps:reps,rest:rest};
+}
+function wzShares(plan){
+  const total={}; let sum=0;
+  (plan.days||[]).forEach(d=>d.ex.forEach(x=>{
+    const e=EX[x.id]; if(!e)return;
+    total[e.m]=(total[e.m]||0)+(x.sets||3); sum+=(x.sets||3);
+  }));
+  return {total:total,sum:sum};
+}
+function openWizard(){
+  if(!needLevel(3))return;
+  WZ.step=0; WZ.plan=null;
+  const el=mkScreen({title:LANG==='en'?'Build me a routine':'اعملي روتين',body:'<div id="wzRoot"></div>',
+    foot:'<div id="wzFoot" class="row" style="gap:8px"></div>'});
+  openScreen(el);
+  window.__wzEl=el;
+  renderWizard(el);
+}
+function renderWizard(el){
+  el=el||window.__wzEl; if(!el)return;
+  const root=$('#wzRoot',el), foot=$('#wzFoot',el); if(!root||!foot)return;
+  const en=LANG==='en';
+  const opt=(on,title,sub,data)=>`<button class="card tight" ${data} style="width:100%;text-align:start;margin:0 0 8px;display:flex;align-items:center;gap:10px;border-color:${on?'rgba(255,106,61,.55)':'var(--line)'}">
+      <span class="grow" style="min-width:0"><span style="display:block;font-size:16px;font-weight:800">${title}</span>
+      <span class="mut" style="display:block;font-size:13px;line-height:1.55;margin-top:2px">${sub}</span></span>
+      <span style="width:20px;height:20px;border-radius:50%;border:2px solid ${on?'var(--coral)':'var(--line2)'};display:grid;place-items:center;flex:0 0 auto">${on?'<span style="width:10px;height:10px;border-radius:50%;background:var(--coral);display:block"></span>':''}</span></button>`;
+  const step=WZ.step;
+  if(step===0){
+    root.innerHTML=`<div class="tiny mut" style="margin-bottom:10px;line-height:1.6">${en?'What are you training for? This sets the days, the reps and the rest.':'بتتمرن لإيه؟ ده اللي بيحدد الأيام والعدات والراحة.'}</div>`+
+      WZ_GOALS.map(g=>opt(WZ.goal===g[0],en?g[1]:g[2],en?g[3]:'',`data-goal="${g[0]}"`)).join('');
+  } else if(step===1){
+    const all=Object.keys(DB.muscles);
+    root.innerHTML=`<div class="tiny mut" style="margin-bottom:10px;line-height:1.6">${en?'Which muscles? Tap the ones you want; every exercise comes from your own library.':'أنهي عضلات؟ اضغط اللي انت عايزه، وكل تمرين من مكتبتك.'}</div>
+      <button class="btn sm soft" id="wzAll" style="margin-bottom:10px">${en?'Select all':'اختار الكل'}</button>
+      <div class="row" style="gap:8px;flex-wrap:wrap;row-gap:8px">${all.map(m=>{const on=WZ.mus.indexOf(m)>=0;
+        return `<button class="card tight" data-mus="${m}" style="margin:0;padding:8px 10px;display:flex;align-items:center;gap:8px;border-color:${on?'rgba(255,106,61,.55)':'var(--line)'}">
+          <span style="width:24px;height:30px;display:block">${mmThumb(m,24,on?'var(--mus-hl)':'var(--line2)')}</span>
+          <span style="font-size:13.5px;font-weight:700">${en?mus(m):mAr(m)}</span></button>`}).join('')}</div>`;
+  } else if(step===2){
+    root.innerHTML=`<div class="tiny mut" style="margin-bottom:10px;line-height:1.6">${en?'How long have you been training?':'بتتمرن من قد إيه؟'}</div>`+
+      WZ_EXP.map(g=>opt(WZ.exp===g[0],en?g[1]:g[2],en?g[3]:'',`data-exp="${g[0]}"`)).join('');
+  } else if(step===3){
+    root.innerHTML=`<div class="tiny mut" style="margin-bottom:10px;line-height:1.6">${en?'What have you got?':'عندك إيه؟'}</div>`+
+      WZ_EQ.map(g=>opt(WZ.eq===g[0],en?g[1]:g[2],'',`data-eq="${g[0]}"`)).join('');
+  } else if(step===4){
+    const nm=(S.profile&&S.profile.name)||(en?'you':'انت');
+    root.innerHTML=`<div class="card anim" style="padding:18px;text-align:center">
+      <div class="aidot" style="margin:0 auto 12px"></div>
+      <div style="font-size:16px;font-weight:800">${en?'Building your routine':'بجهّز الروتين'}</div>
+      <div class="mut" style="font-size:13.5px;line-height:1.7;margin-top:8px">${esc(nm)} · ${en?WZ_GOALS.find(g=>g[0]===WZ.goal)[1]:WZ_GOALS.find(g=>g[0]===WZ.goal)[2]} · ${en?WZ_EXP.find(g=>g[0]===WZ.exp)[1]:WZ_EXP.find(g=>g[0]===WZ.exp)[2]} · ${en?WZ_EQ.find(g=>g[0]===WZ.eq)[1]:WZ_EQ.find(g=>g[0]===WZ.eq)[2]}</div>
+    </div>`;
+    setTimeout(()=>{ WZ.plan=wzGenerate(); WZ.step=5; renderWizard(el) }, 900);
+  } else {
+    const plan=WZ.plan||wzGenerate();
+    const sh=wzShares(plan);
+    const trained=Object.keys(sh.total).sort((a,b)=>sh.total[b]-sh.total[a]);
+    const untouched=Object.keys(DB.muscles).filter(m=>!sh.total[m]);
+    root.innerHTML=`<div class="tiny mut" style="margin-bottom:10px;line-height:1.6">${en?'This is what I would have you do. Nothing changes until you say so.':'ده اللي هعملهولك. مفيش حاجة بتتغير غير لما تقول.'}</div>
+      ${plan.days.map(d=>`<div class="card tight" style="margin:0 0 10px;padding:12px">
+        <div style="font-size:16px;font-weight:800;margin-bottom:6px">${esc(d.name)}</div>
+        ${d.ex.map(x=>{const e=EX[x.id]||{};return `<div class="row" style="gap:10px;padding:7px 0;border-top:1px solid var(--line);align-items:center">
+          <div class="tile sm" style="width:36px;height:36px;flex:0 0 auto"><img src="${e.img||''}" alt="" onerror="this.style.display='none'"></div>
+          <div class="grow" style="min-width:0"><div class="ell" style="font-size:14.5px;font-weight:700">${nm(e)}</div>
+            <div class="mut" style="font-size:12.5px;line-height:1.5"><bdi dir="ltr">${x.sets} × ${x.reps}</bdi> ${en?'reps':'عدات'} · ${en?mus(e.m):mAr(e.m)}</div></div>
+        </div>`}).join('')}
+      </div>`).join('')}
+      <div class="sec" style="margin-top:6px"><h2>${en?'What each muscle gets':'كل عضلة بتاخد قد إيه'}</h2></div>
+      ${trained.map(m=>{const pct=Math.round(sh.total[m]/sh.sum*100);return `<div class="row" style="gap:10px;align-items:center;padding:6px 0">
+        <span style="width:72px;font-size:13px;font-weight:700">${en?mus(m):mAr(m)}</span>
+        <span class="grow" style="height:8px;border-radius:99px;background:var(--line);overflow:hidden;display:block"><span style="display:block;height:100%;width:${pct}%;background:var(--coral)"></span></span>
+        <span class="num" style="font-size:12.5px;font-weight:800;min-width:38px;text-align:end">${pct}%</span></div>`}).join('')}
+      ${untouched.length?`<div class="tiny mut" style="margin-top:8px;line-height:1.6">${en?'Not trained in this routine: ':'مش متدرّبة في الروتين ده: '}${untouched.map(m=>en?mus(m):mAr(m)).join(en?', ':'، ')}</div>`:''}`;
+  }
+  /* foot */
+  const back=step>0&&step<4?`<button class="btn soft" id="wzBack" style="flex:0 0 auto">${en?'Back':'رجوع'}</button>`:'';
+  const next=step<4?`<button class="btn grow go" id="wzNext" ${(step===1&&!WZ.mus.length)?'disabled style="opacity:.5"':''}>${en?'Next':'التالي'}</button>`
+    :(step===4?'':`<button class="btn grow go" id="wzUse">${en?'Use this routine':'استخدم الروتين ده'}</button>`);
+  foot.innerHTML=back+next;
+  const g=$('#wzBack',el); if(g)g.onclick=()=>{WZ.step--;renderWizard(el)};
+  const n2=$('#wzNext',el); if(n2)n2.onclick=()=>{ if(WZ.step===1&&!WZ.mus.length){toast(en?'Pick at least one muscle':'اختار عضلة على الأقل');return} WZ.step++; renderWizard(el) };
+  const u=$('#wzUse',el); if(u)u.onclick=()=>wzUse(el);
+  $$('[data-goal]',root).forEach(b=>b.onclick=()=>{WZ.goal=b.dataset.goal;renderWizard(el)});
+  $$('[data-exp]',root).forEach(b=>b.onclick=()=>{WZ.exp=b.dataset.exp;renderWizard(el)});
+  $$('[data-eq]',root).forEach(b=>b.onclick=()=>{WZ.eq=b.dataset.eq;renderWizard(el)});
+  $$('[data-mus]',root).forEach(b=>b.onclick=()=>{const m=b.dataset.mus;const i=WZ.mus.indexOf(m);if(i>=0)WZ.mus.splice(i,1);else WZ.mus.push(m);renderWizard(el)});
+  const all=$('#wzAll',root); if(all)all.onclick=()=>{WZ.mus=(WZ.mus.length===Object.keys(DB.muscles).length)?[]:Object.keys(DB.muscles);renderWizard(el)};
+}
+function wzUse(el){
+  const en=LANG==='en';
+  const plan=WZ.plan||wzGenerate();
+  const ids=[];
+  plan.days.forEach((d,i)=>{
+    const sid='w:'+Date.now().toString(36)+':'+i;
+    S.custom=(S.custom||[]).concat([{id:sid,name:d.name,nameEn:d.name,nameAr:d.name,mus:[...new Set(d.ex.map(x=>EX[x.id]?EX[x.id].m:null).filter(Boolean))],ex:d.ex.slice()}]);
+    ids.push(sid);
+  });
+  registerCustom();
+  /* spread the days across the week, the rest are rest days */
+  const n=ids.length; const days={};
+  for(let d=0;d<7;d++)days[d]='rest';
+  for(let i=0;i<n;i++){ days[Math.round(i*7/n)%7]=ids[i] }
+  S.sched.days=days; S.sched.mine=1; save();
+  closeScreen(el,true);
+  try{ const tb=document.querySelector('#tabbar .tab[data-tab="workout"]'); if(tb)tb.click(); else go('workout') }catch(e){}
+  toast(en?'Your routine is in the week':'الروتين بقى في أسبوعك');
+}
+
 /* ---------- state ---------- */
 const DEF={
   profile:{name:'',age:'',height:'',weight:'',aSet:false,hSet:false,wSet:false,gSet:false,goal:'',perWeek:3,sex:'male'},
@@ -6170,7 +6314,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v254';
+const BUILD='fh-v255';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -8235,7 +8379,8 @@ function renderCoachBody(){
            :'اطلب روتين وهو هيعملهولك جوه التطبيق من مكتبة تمارينك.'}</div>
        </div>
      </div>
-     <div class="chips" style="margin:12px 0 0;flex-wrap:wrap;overflow:visible">${quick.map(q=>`<button class="chip" style="white-space:normal;text-align:start;max-width:100%" data-q="${esc(q)}">${q}</button>`).join('')}</div>
+     <div class="chips" style="margin:12px 0 0;flex-wrap:wrap;overflow:visible">${quick.map(q=>`<button class="chip" style="white-space:normal;text-align:start;max-width:100%" data-q="${esc(q)}">${q}</button>`).join('')}
+     <button class="btn wide go" id="wzOpen" style="margin-top:10px;height:46px">${LANG==='en'?'Build a routine, step by step':'اعمل روتين خطوة بخطوة'}</button></div>
    </div>
    ${(()=>{try{
      /* v176: the reply points at this card, so it must be there whenever that reply is on screen.
@@ -8255,6 +8400,7 @@ function renderCoachBody(){
      </div>
    </div>`;
   $$('[data-q]',t).forEach(b=>b.onclick=()=>askCoach(b.dataset.q));
+  const wzo=$('#wzOpen',t); if(wzo)wzo.onclick=()=>openWizard();
   $$('[data-rate]',t).forEach(b=>b.onclick=()=>{S.rate=+b.dataset.rate;save();renderCoach();
     /* v231: the chips changed the rate and re-drew only this screen, so the Body card kept showing the
        old deficit until he switched tabs. */

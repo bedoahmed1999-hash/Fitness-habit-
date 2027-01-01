@@ -115,7 +115,7 @@ PROGS.push(
   goal:{en:'Get stronger on the big lifts, 3 days a week',ar:'قوة أعلى في التمارين الأساسية، 3 أيام في الأسبوع'},
   weeks:12, perWeek:3, scheme:{sets:5,reps:'5'},
   why:{en:'Linear progression on the compound lifts, the Starting Strength and StrongLifts model: 5 sets of 5, three sessions a week, load added every successful session.',
-       ar:'تدرّج خطي على التمارين الأساسية، على نموذج Starting Strength وStrongLifts: 5 مجموعات × 5 عدات، ثلاث جلسات في الأسبوع، والوزن يزيد كل جلسة ناجحة.'},
+       ar:'تدرّج خطي على التمارين الأساسية، على نموذج <span dir="ltr" style="unicode-bidi:isolate;white-space:nowrap">Starting Strength</span> و<span dir="ltr" style="unicode-bidi:isolate;white-space:nowrap">StrongLifts</span>، خمس مجموعات × خمس عدات، ثلاث جلسات في الأسبوع، والوزن يزيد كل جلسة ناجحة.'},
   progress:{en:'Add 2.5 kg to the upper-body lifts and 5 kg to the squat and deadlift every session you complete all 25 reps. After three failed sessions, take 10% off and build back.',
             ar:'زوّد 2.5 كجم في تمارين الجزء العلوي و5 كجم في السكوات والرفعة كل جلسة تكمّل فيها الـ25 عدة. بعد ثلاث جلسات فاشلة، شيل 10% وارجع اطلع تاني.'},
   days:[
