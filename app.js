@@ -968,6 +968,12 @@ function openProgram(pid){
        the path. He lands back on the Programs list with the program chosen and a toast saying so. */
     if(!on)startProg(pid);
     try{ closeScreen(el,true) }catch(e){}
+    /* v254: land him on the workout. This goes through the tab bar's own button - the same path his thumb
+       takes - because calling go() from here did not move the tab, and I could not prove why. */
+    try{
+      const tb=document.querySelector('#tabbar .tab[data-tab="workout"]');
+      if(tb)tb.click(); else go('workout');
+    }catch(e){}
     toast(on?(en?'Continuing':'بيكمّل'):(en?'Program chosen':'البرنامج اتحدد'));
   };
 }
@@ -3762,7 +3768,10 @@ function registerPlans(){
   if(typeof PROGS!=='undefined'){
     PROGS.forEach(p=>p.days.forEach((d,i)=>{
       DB.sessions['p:'+p.id+':'+i]={ar:d.ar,en:d.en,mus:[...new Set(d.ex.map(id=>EX[id]?EX[id].m:null).filter(Boolean))],
-        ex:d.ex.map((id,k)=>({id,sets:k===0?4:3,reps:k===0?'6-8':'10-12',rest:k===0?120:75}))};
+        /* v254: a program can carry its own scheme - the 5x5 has to read 5 x 5, not the generic 4 x 6-8 */
+        ex:d.ex.map((id,k)=>p.scheme
+          ?{id,sets:p.scheme.sets||5,reps:p.scheme.reps||'5',rest:p.scheme.rest||120}
+          :{id,sets:k===0?4:3,reps:k===0?'6-8':'10-12',rest:k===0?120:75})};
     }));
   }
 }
@@ -6161,7 +6170,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v253';
+const BUILD='fh-v254';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){

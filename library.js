@@ -56,6 +56,75 @@ const PROGS=[
    {en:'Day C',ar:'يوم ج',ex:['leg-extension','db-rdl','db-row','cable-curl','rope-pushdown']}
   ]}
 ];
+/* v254: five more programs, all built from the app's own library - every id below exists in DB.exercises
+   with its image and animation, and the set/rep schemes follow the source named in each why block. */
+PROGS.push(
+ {id:'upperlower',en:'Upper / Lower',ar:'علوي / سفلي',
+  goal:{en:'Build muscle on 4 days a week, two upper and two lower',ar:'بناء عضل على 4 أيام: يومين علوي ويومين سفلي'},
+  weeks:8, perWeek:4,
+  why:{en:'ACSM and NSCA resistance guidance: each muscle group trained twice a week, 3-4 sets of 6-12 reps at 60-80% of your max, with load added as the reps come.',
+       ar:'إرشادات ACSM وNSCA: كل مجموعة عضلية مرتين في الأسبوع، 3-4 مجموعات × 6-12 عدة على 60-80% من أقصى وزن، والوزن يزيد مع زيادة العدات.'},
+  progress:{en:'When every set reaches the top of its rep range, add 2.5 kg next session. Take a lighter week every 8th week.',
+            ar:'لما كل المجموعات توصل لأعلى عدد عدات، زوّد 2.5 كجم في التمرينة اللي بعدها. خُد أسبوع خفيف كل 8 أسابيع.'},
+  days:[
+   {en:'Upper A',ar:'علوي أ',ex:['bench-press','barbell-row','ohp','lat-pulldown','barbell-curl','rope-pushdown']},
+   {en:'Lower A',ar:'سفلي أ',ex:['back-squat','rdl','leg-press','lying-leg-curl','standing-calf','hanging-leg-raise']},
+   {en:'Upper B',ar:'علوي ب',ex:['incline-db-press','seated-cable-row','db-shoulder-press','pull-up','hammer-curl','skullcrusher']},
+   {en:'Lower B',ar:'سفلي ب',ex:['deadlift','front-squat','leg-extension','seated-leg-curl','seated-calf','ab-wheel']}
+  ]},
+ {id:'ppl6',en:'Push Pull Legs · 6 days',ar:'دفع سحب رجل · 6 أيام',
+  goal:{en:'Build muscle on 6 days a week, each pattern twice',ar:'بناء عضل على 6 أيام في الأسبوع، كل نمط مرتين'},
+  weeks:8, perWeek:6,
+  why:{en:'NSCA split guidance: the week is divided by movement pattern, each muscle hit twice at 10-20 sets a week, 3-4 sets of 6-12 reps per exercise.',
+       ar:'إرشادات NSCA للتقسيم: الأسبوع مقسوم حسب نمط الحركة، وكل عضلة بتشتغل مرتين بواقع 10-20 مجموعة في الأسبوع، 3-4 مجموعات × 6-12 عدة للتمرين.'},
+  progress:{en:'Double progression: add reps first, then add 2.5 kg and drop back to the bottom of the range. Lighter week every 8th.',
+            ar:'تدرّج مزدوج: زوّد العدات الأول، وبعدين زوّد 2.5 كجم وارجع لأول العدات. أسبوع خفيف كل 8 أسابيع.'},
+  days:[
+   {en:'Push A',ar:'دفع أ',ex:['bench-press','ohp','incline-db-press','lateral-raise','rope-pushdown','overhead-db-ext']},
+   {en:'Pull A',ar:'سحب أ',ex:['barbell-row','pull-up','lat-pulldown','face-pull','barbell-curl','hammer-curl']},
+   {en:'Legs A',ar:'رجل أ',ex:['back-squat','rdl','leg-press','lying-leg-curl','standing-calf','hanging-leg-raise']},
+   {en:'Push B',ar:'دفع ب',ex:['incline-db-press','db-shoulder-press','cable-crossover','cable-lateral','bar-pushdown','single-arm-tri-ext']},
+   {en:'Pull B',ar:'سحب ب',ex:['deadlift','seated-cable-row','tbar-row','rear-delt-fly','preacher-curl','cable-curl']},
+   {en:'Legs B',ar:'رجل ب',ex:['front-squat','hip-thrust','leg-extension','seated-leg-curl','seated-calf','weighted-crunch']}
+  ]},
+ {id:'home',en:'Home · no equipment',ar:'البيت · بدون أدوات',
+  goal:{en:'Train at home with your bodyweight, 3 days a week',ar:'اتمرن في البيت بوزن جسمك، 3 أيام في الأسبوع'},
+  weeks:6, perWeek:3,
+  why:{en:'ACSM bodyweight guidance: 2-3 full-body sessions a week, 2-3 sets of 10-20 reps, progressing by reps, tempo and leverage before adding load.',
+       ar:'إرشادات ACSM لوزن الجسم: 2-3 جلسات جسم كامل في الأسبوع، 2-3 مجموعات × 10-20 عدة، والتقدم بالعدات والإيقاع وصعوبة الحركة قبل ما تزوّد وزن.'},
+  progress:{en:'Add reps to the top of the range first, then slow the lowering to three seconds, then move to the harder version of the movement.',
+            ar:'زوّد العدات لحد آخر النطاق الأول، وبعدين بطّأ النزول لثلاث ثواني، وبعدين انتقل للنسخة الأصعب من الحركة.'},
+  days:[
+   {en:'Full body A',ar:'جسم كامل أ',ex:['push-up','bw-squat','inverted-row','bw-bridge','plank','side-crunch']},
+   {en:'Full body B',ar:'جسم كامل ب',ex:['bw-incline-pushup','bw-lunge','superman','hollow-hold','wall-sit','russian-twist']},
+   {en:'Full body C',ar:'جسم كامل ج',ex:['step-up','bw-squat','inverted-row-close','bw-bridge','plank','bw-flutter']}
+  ]},
+ {id:'dumbbells',en:'Dumbbells only',ar:'دمبل بس',
+  goal:{en:'Build muscle at home with a pair of dumbbells, 3 days',ar:'بناء عضل في البيت بزوج دمبل، 3 أيام'},
+  weeks:8, perWeek:3,
+  why:{en:'ACSM and NSCA: three full-body sessions a week, 3-4 sets of 8-15 reps, with unilateral work so one arm or leg at a time is not limited by how much you can hold.',
+       ar:'ACSM وNSCA: ثلاث جلسات جسم كامل في الأسبوع، 3-4 مجموعات × 8-15 عدة، مع تمارين فردية عشان الدراع أو الرجل الواحدة متتحدش بقدر ما تقدر تشيله.'},
+  progress:{en:'Add reps to the top of the range, then add load and drop back. Unilateral movements first when the dumbbells run out.',
+            ar:'زوّد العدات لآخر النطاق، وبعدين زوّد الوزن وارجع لأول النطاق. ابدأ بالتمارين الفردية لما الدمبل يبقى مش كفاية.'},
+  days:[
+   {en:'Full body A',ar:'جسم كامل أ',ex:['goblet-squat','incline-db-press','db-row','db-shoulder-press','db-curl','overhead-db-ext']},
+   {en:'Full body B',ar:'جسم كامل ب',ex:['db-rdl','db-fly','single-leg-rdl','lateral-raise','hammer-curl','skullcrusher']},
+   {en:'Full body C',ar:'جسم كامل ج',ex:['dumbbell-squat','db-hip-thrust','db-row','front-raise','concentration-curl','single-arm-tri-ext']}
+  ]},
+ {id:'s5x5',en:'Strength 5x5',ar:'قوة 5×5',
+  goal:{en:'Get stronger on the big lifts, 3 days a week',ar:'قوة أعلى في التمارين الأساسية، 3 أيام في الأسبوع'},
+  weeks:12, perWeek:3, scheme:{sets:5,reps:'5'},
+  why:{en:'Linear progression on the compound lifts, the Starting Strength and StrongLifts model: 5 sets of 5, three sessions a week, load added every successful session.',
+       ar:'تدرّج خطي على التمارين الأساسية، على نموذج Starting Strength وStrongLifts: 5 مجموعات × 5 عدات، ثلاث جلسات في الأسبوع، والوزن يزيد كل جلسة ناجحة.'},
+  progress:{en:'Add 2.5 kg to the upper-body lifts and 5 kg to the squat and deadlift every session you complete all 25 reps. After three failed sessions, take 10% off and build back.',
+            ar:'زوّد 2.5 كجم في تمارين الجزء العلوي و5 كجم في السكوات والرفعة كل جلسة تكمّل فيها الـ25 عدة. بعد ثلاث جلسات فاشلة، شيل 10% وارجع اطلع تاني.'},
+  days:[
+   {en:'Day A',ar:'يوم أ',ex:['back-squat','bench-press','barbell-row','plank']},
+   {en:'Day B',ar:'يوم ب',ex:['back-squat','ohp','deadlift','hanging-leg-raise']},
+   {en:'Day A · alternate weeks',ar:'يوم أ · بالتبادل',ex:['back-squat','bench-press','barbell-curl','plank']}
+  ]}
+);
+
 
 const ENVS=[['gym','Full gym','جيم كامل'],['band','Home · bands','البيت'],['body','Outdoors','برة']];
 const ENV_ALT={"bench-press": {"band": "bw-incline-pushup", "body": "bw-incline-pushup"}, "incline-db-press": {"band": "bw-incline-pushup", "body": "bw-incline-pushup"}, "chest-press-machine": {"band": "bw-incline-pushup", "body": "bw-incline-pushup"}, "cable-crossover": {"band": "bw-incline-pushup", "body": "bw-incline-pushup"}, "pec-deck": {"band": "bw-incline-pushup", "body": "bw-incline-pushup"}, "push-up": {"band": "bw-incline-pushup", "body": "push-up"}, "db-fly": {"band": "bw-incline-pushup", "body": "bw-incline-pushup"}, "decline-bench": {"band": "bw-incline-pushup", "body": "bw-incline-pushup"}, "chest-dips": {"band": "bw-incline-pushup", "body": null}, "lat-pulldown": {"band": "band-pull-apart", "body": "bw-chinup"}, "barbell-row": {"band": "band-face-pull", "body": "inverted-row"}, "seated-cable-row": {"band": "band-face-pull", "body": "inverted-row-close"}, "db-row": {"band": "band-face-pull", "body": "inverted-row"}, "pull-up": {"band": "band-pull-apart", "body": null}, "tbar-row": {"band": "band-face-pull", "body": "inverted-row"}, "straight-arm-pulldown": {"band": "band-face-pull", "body": "bw-chinup"}, "machine-row": {"band": "band-face-pull", "body": "inverted-row"}, "shrug": {"band": "band-upright-row", "body": null}, "inverted-row": {"band": "band-face-pull", "body": null}, "ohp": {"band": "band-press", "body": "bw-handstand-pushup"}, "db-shoulder-press": {"band": "band-press", "body": "bw-handstand-pushup"}, "lateral-raise": {"band": "band-lateral", "body": null}, "cable-lateral": {"band": "band-lateral", "body": null}, "rear-delt-fly": {"band": "band-face-pull", "body": null}, "front-raise": {"band": "band-lateral", "body": null}, "machine-shoulder-press": {"band": "band-press", "body": null}, "face-pull": {"band": "band-face-pull", "body": "prone-ytw"}, "db-curl": {"band": null, "body": "bw-chinup"}, "barbell-curl": {"band": null, "body": "bw-chinup"}, "hammer-curl": {"band": null, "body": "bw-chinup"}, "cable-curl": {"band": null, "body": "bw-chinup"}, "preacher-curl": {"band": null, "body": "bw-chinup"}, "incline-db-curl": {"band": null, "body": "bw-chinup"}, "concentration-curl": {"band": null, "body": "bw-chinup"}, "rope-pushdown": {"band": "band-triceps", "body": "bw-tricep-press"}, "bar-pushdown": {"band": "band-triceps", "body": "bw-tricep-press"}, "overhead-db-ext": {"band": "band-triceps", "body": "bw-tricep-press"}, "skullcrusher": {"band": "band-triceps", "body": "bw-tricep-press"}, "triceps-dips": {"band": "band-triceps", "body": null}, "close-grip-bench": {"band": "bw-incline-pushup", "body": "bw-tricep-press"}, "single-arm-tri-ext": {"band": "band-triceps", "body": "bw-tricep-press"}, "back-squat": {"band": "band-squat", "body": "bw-squat"}, "leg-press": {"band": "band-squat", "body": "bw-squat"}, "hack-squat": {"band": "band-squat", "body": "bw-squat"}, "leg-extension": {"band": "band-squat", "body": "bw-squat"}, "goblet-squat": {"band": "band-squat", "body": "bw-squat"}, "walking-lunge": {"band": "band-squat", "body": "bw-lunge"}, "bulgarian-split": {"band": "band-squat", "body": "bw-lunge"}, "front-squat": {"band": "band-squat", "body": "bw-squat"}, "rdl": {"band": "band-rdl", "body": "bw-bridge"}, "lying-leg-curl": {"band": "band-hamcurl", "body": "bw-bridge"}, "seated-leg-curl": {"band": "band-hamcurl", "body": "bw-bridge"}, "db-rdl": {"band": "band-rdl", "body": "bw-bridge"}, "good-morning": {"band": "band-rdl", "body": "bw-bridge"}, "single-leg-rdl": {"band": "band-rdl", "body": "bw-bridge"}, "deadlift": {"band": "band-rdl", "body": "bw-bridge"}, "hip-thrust": {"band": "bw-bridge", "body": "bw-bridge"}, "db-hip-thrust": {"band": "bw-bridge", "body": "bw-bridge"}, "cable-kickback": {"band": "bw-kickback", "body": "bw-kickback"}, "hip-abduction": {"band": null, "body": null}, "step-up": {"band": "band-squat", "body": "bw-lunge"}, "sumo-deadlift": {"band": "band-squat", "body": "bw-squat"}, "standing-calf": {"band": "band-calf", "body": "double-calf"}, "seated-calf": {"band": "band-calf", "body": "single-calf"}, "leg-press-calf": {"band": "band-calf", "body": "double-calf"}, "double-calf": {"band": "band-calf", "body": "double-calf"}, "single-calf": {"band": "band-calf", "body": "single-calf"}, "crunch": {"band": "crunch", "body": "crunch"}, "plank": {"band": "plank", "body": "plank"}, "hanging-leg-raise": {"band": "bw-flutter", "body": "bw-flutter"}, "weighted-crunch": {"band": "bw-airbike", "body": "bw-airbike"}, "russian-twist": {"band": "bw-airbike", "body": "bw-airbike"}, "ab-wheel": {"band": "plank", "body": "plank"}, "captain-chair": {"band": "bw-flutter", "body": "bw-flutter"}, "hollow-hold": {"band": "hollow-hold", "body": "hollow-hold"}, "side-crunch": {"band": "side-crunch", "body": "side-crunch"}, "forearm-wrist-curl": {"band": null, "body": null}, "forearm-rev-wrist": {"band": null, "body": null}, "forearm-reverse-curl": {"band": null, "body": null}, "forearm-carry": {"band": null, "body": null}, "forearm-roller": {"band": null, "body": null}, "forearm-pinch": {"band": null, "body": null}, "forearm-finger-curl": {"band": null, "body": null}, "band-squat": {"band": "band-squat", "body": "bw-squat"}, "band-rdl": {"band": "band-rdl", "body": "bw-bridge"}, "band-press": {"band": "band-press", "body": null}, "band-lateral": {"band": "band-lateral", "body": null}, "band-pull-apart": {"band": "band-pull-apart", "body": "bw-chinup"}, "band-face-pull": {"band": "band-face-pull", "body": "bw-chinup"}, "band-triceps": {"band": "band-triceps", "body": "bw-tricep-press"}, "band-calf": {"band": "band-calf", "body": "double-calf"}, "band-hamcurl": {"band": "band-hamcurl", "body": "bw-bridge"}, "band-upright-row": {"band": "band-upright-row", "body": null}, "bw-squat": {"band": "band-squat", "body": "bw-squat"}, "bw-lunge": {"band": "band-squat", "body": "bw-lunge"}, "bw-incline-pushup": {"band": "bw-incline-pushup", "body": "bw-incline-pushup"}, "bw-chinup": {"band": "band-face-pull", "body": null}, "bw-tricep-press": {"band": "band-triceps", "body": null}, "bw-handstand-pushup": {"band": "band-press", "body": "bw-handstand-pushup"}, "bw-bridge": {"band": "bw-bridge", "body": "bw-bridge"}, "bw-kickback": {"band": "bw-kickback", "body": "bw-kickback"}, "bw-airbike": {"band": null, "body": "bw-airbike"}, "bw-flutter": {"band": null, "body": "bw-flutter"}, "inverted-row-close": {"band": null, "body": null}};
