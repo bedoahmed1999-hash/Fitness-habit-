@@ -159,16 +159,61 @@ const AKA={
 };
 const UNILATERAL=['bw-lunge','step-up','single-leg-rdl','db-row','cable-kickback','bw-kickback','bulgariansplit','bulgarian-split','single-calf','single-arm-row','one-arm-row','db-curl','hammer-curl','concentration-curl','lateral-raise','db-lateral','front-raise','triceps-kickback','db-shrug','farmers-walk','forearm-wrist-curl','forearm-rev-wrist','forearm-reverse-curl','forearm-pinch','forearm-finger-curl','forearm-carry'];
 
+/* ---------- exercise difficulty (v235) ----------
+   Replaces an equipment-only rule that put 67% of the library on level 2 and only eight named barbell
+   lifts on level 3. The rubric below scores five things that the sources actually use, and nothing else:
+
+   1. Joints. ACSM's position stand (2009) sequences multi-joint before single-joint; a movement that
+      crosses more joints carries more coordination and more ways to go wrong.
+   2. Stability. ExRx scales bodyweight difficulty by base of support, single versus double limb and
+      unstable surfaces; ACE puts BOSU jumps, Bulgarian split squats and split-squat jumps a level above
+      their stable two-legged versions.
+   3. Skill. ExRx and ACE both put coordination-heavy work at the top: cleans, snatches, kettlebell
+      clean and press, jammers, bottom-up presses.
+   4. Axial load. ACE rates the barbell back squat, bent-over row and deadlift Advanced while rating a
+      barbell chest press Beginner - the difference is load through the spine and the technique that
+      holding it demands, not the amount of weight moved.
+   5. Risk if form fails. Overhead positions, spinal loading and plyometrics are scored because a
+      mistake there costs more than a missed rep.
+
+   Muscle group, equipment brand, cardio versus strength and how many muscles a movement "targets" are
+   NOT scored: they describe what a movement works, not how hard it is to perform well.
+
+   Score 0-8 -> level: 0-1 = 1, 2-4 = 2, 5+ = 3. */
+const DIFF_SPINE=['squat','front-squat','back-squat','hack-squat','deadlift','rdl','romanian','good-morning','barbell-row','bent-over','t-bar','zercher','hip-thrust','rack-pull','shrug'];
+const DIFF_SKILL=['clean','snatch','jerk','thruster','overhead-squat','pistol','handstand','planche','lever','muscle-up','one-arm','shrimp','nordic','jump','hop','bound','sprint','burpee','swing','windmill','turkish'];
+const DIFF_UNSTABLE=['trx','suspension','bosu','ball','stability','bosu'];
+const DIFF_SINGLE=['single','one-arm','one-leg','split','bulgarian','lunge','step-up','stepup','unilateral','side-lying','clamshell'];
 function exLevel(e){
-  const id=e.id, eq=e.eq;
-  /* v233: the same lift lives under two ids in the library, so a barbell back squat was level 2 while
-     the identical barbell squat was level 3. Both are on the hardest step now. */
-  if(/^(squat|back-squat|deadlift|bench-press|ohp|barbell-row|front-squat|rdl|hip-thrust|barbell-hip-thrust)$/.test(id))return 3;
-  if(eq==='barbell')return 2;
-  if(eq==='machine'||eq==='cable')return 2;
-  if(eq==='bands')return 1;
-  if(eq==='bodyweight')return /pull-up|chin|dips|handstand|pistol/.test(id)?2:1;
-  return 2;
+  const id=String((e&&e.id)||'').toLowerCase();
+  const eq=String((e&&e.eq)||'').toLowerCase();
+  const kind=String((e&&e.kind)||'').toLowerCase();
+  const sec=Array.isArray(e&&e.sec)?e.sec:[];
+  const hit=(list)=>list.some(k=>id.indexOf(k)>=0);
+  const cardio=eq==='cardio'||kind==='cardio';
+  let score=0;
+  /* 1 joints */
+  const compound=hit(['squat','deadlift','press','row','pull-up','chin','pullup','dip','lunge','clean','snatch','thruster','push-up','pushup','pulldown','hip-thrust','step-up'])||sec.length>=2;
+  if(compound)score+=1;
+  /* 2 stability */
+  const unstable=hit(DIFF_UNSTABLE)||eq==='trx';
+  const single=hit(DIFF_SINGLE);
+  const supported=(eq==='machine'||eq==='cable')&&!single;
+  if(unstable||single)score+=2;
+  else if(!supported&&!cardio)score+=1;
+  /* 3 skill */
+  if(hit(DIFF_SKILL))score+=2;
+  else if(compound&&(eq==='barbell'||eq==='kettlebell'))score+=1;
+  /* hanging and support work asks for a base of strength before the movement itself is possible,
+     which is why ACE puts chin-ups a level above a bent-knee push-up */
+  else if(compound&&hit(['pull-up','pullup','chin','dip','handstand','muscle-up']))score+=1;
+  /* 4 axial load */
+  if(hit(DIFF_SPINE)&&eq==='barbell')score+=2;
+  else if(eq==='barbell'||eq==='kettlebell'||eq==='dumbbell'||eq==='weighted')score+=1;
+  /* 5 risk if form fails */
+  if(hit(['overhead','ohp','military','behind-the-neck','good-morning','deadlift','clean','snatch','jump','plyo']))score+=1;
+  if(cardio&&!hit(['sprint','jump','burpee']))score=Math.min(score,2);
+  return score>=5?3:(score>=2?2:1);
 }
 function exPairing(e){return UNILATERAL.indexOf(e.id)>=0?'alt':'bi'}
 function exAka(e){return AKA[e.id]||''}

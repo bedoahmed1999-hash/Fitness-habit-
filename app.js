@@ -4158,10 +4158,12 @@ function logNote(e,en){
 function openLevelInfo(lv){
   lv=Math.min(3,Math.max(1,Number(lv)||1));
   const en=LANG==='en';
+  /* v235: the words describe the scale that now exists - what the movement asks of you - instead of the
+     old "easy to learn" line written for an equipment list. */
   openSheet(en?'What Level '+lv+' means':'مستوى '+lv+' معناه إيه',
     `<div class="tiny mut" style="line-height:1.7">${en
-      ?(['Easy to learn and to recover from.','Needs some technique or a base of strength.','Heavy or technical: warm up well and keep the form strict.'])[lv-1]
-      :(['سهل تتعلمه والاستشفاء منه سريع.','محتاج شوية تكنيك أو قاعدة قوة.','تقيل أو فني: سخّن كويس وحافظ على الفورم.'])[lv-1]}</div>
+      ?(['Machines, cables, bands and the simplest bodyweight movements: a stable base, one joint at a time.','Free weights, push-ups, pull-ups and single-leg work: you hold the load and balance it yourself.','Barbell lifts that load the spine, plus olympic, jumping and balance skills: warm up and keep the form strict.'])[lv-1]
+      :(['أجهزة وكابل واستيك وأبسط حركات وزن الجسم: قاعدة ثابتة ومفصل واحد كل مرة.','أوزان حرة وبوش أب وسحب وشغل على رجل واحدة: انت اللي شايل الحمل وموازنه.','حركات بار بتحمّل على العمود الفقري، ومعاها حركات سريعة وتوازن: سخّن وحافظ على الفورم.'])[lv-1]}</div>
      <div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap">
        ${[1,2,3].map(n=>`<span class="lvl mini" style="position:static">${en?'L':'م'}${n}</span>`).join('')}
      </div>
@@ -5990,7 +5992,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v234';
+const BUILD='fh-v235';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
