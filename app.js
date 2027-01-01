@@ -2511,8 +2511,8 @@ function openCardioLog(id){
     const note=$('#cdNote',body); if(!note)return;
     const dv=String(durIn.value||'').trim(), kv=distIn?String(distIn.value||'').trim():'';
     const en=LANG==='en';
-    if(distIn&&kv&&!dv)note.textContent=en?('Minutes worked out from '+kv+' km at a steady '+WALK_KMH+' km/h. It is an estimate.'):('الدقايق محسوبة من '+kv+' كم على سرعة '+WALK_KMH+' كم/س ثابتة. ده تقدير.');
-    else if(distIn&&dv&&!kv)note.textContent=en?('Distance worked out from '+dv+' min at a steady '+WALK_KMH+' km/h. It is an estimate.'):('المسافة محسوبة من '+dv+' دقيقة على سرعة '+WALK_KMH+' كم/س ثابتة. ده تقدير.');
+    if(distIn&&kv&&!dv)note.textContent=en?('Minutes worked out from '+kv+' km at a steady '+WALK_KMH+' km/h, the same pace the cool-down walk uses. It is an estimate, not a measurement.'):('الدقايق محسوبة من '+kv+' كم على سرعة '+WALK_KMH+' كم/س ثابتة، وهي نفس سرعة المشي في التهدئة. ده تقدير، مش قياس.');
+    else if(distIn&&dv&&!kv)note.textContent=en?('Distance worked out from '+dv+' min at a steady '+WALK_KMH+' km/h, the same pace the cool-down walk uses. It is an estimate, not a measurement.'):('المسافة محسوبة من '+dv+' دقيقة على سرعة '+WALK_KMH+' كم/س ثابتة، وهي نفس سرعة المشي في التهدئة. ده تقدير، مش قياس.');
     else note.textContent='';
     const kcal=$('#cdKcal',body);
     if(kcal){
@@ -2556,8 +2556,12 @@ function openCardioLog(id){
 function cardioMet(c,mins,dist,inc){
   const m=CARDIO_MET[c.id]; if(!m)return null;
   if(c.id==='treadmill'){
+    /* v221: on the flat this returns the same 3.5 the cool-down walk uses (Compendium 12020), so a flat
+       treadmill entry and a cool-down walk of the same minutes give the same calories. Above 0% the ACSM
+       equation carries his incline. */
+    if(!(+inc>0))return {met:3.5,code:'12020'};
     const speed=(mins>0&&dist>0)?(dist/(mins/60)):WALK_KMH;
-    return {met:walkMet(speed,inc||0),code:'ACSM'};
+    return {met:walkMet(speed,+inc),code:'ACSM'};
   }
   return {met:m[0],code:m[1]};
 }
@@ -5705,7 +5709,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v220';
+const BUILD='fh-v221';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
