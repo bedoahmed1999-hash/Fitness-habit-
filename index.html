@@ -6,10 +6,9 @@
 (function () {
   var KEY = 'fh-theme', root = document.documentElement, pref = 'system';
   try { pref = localStorage.getItem(KEY) || 'system'; } catch (e) {}
-  /* v192: light is the only theme. The device's dark mode used to decide the app surface, so every
-     light-theme fix was invisible on his phone (he told us twice, and the screenshot proved it).
-     The stored preference is still read so a future dark theme can be switched on deliberately. */
-  var theme = 'light';
+  /* v192: the device's dark mode no longer decides the app surface, so a light-theme fix is not
+     invisible on his phone. v197: the stored preference is honoured when it is an explicit Dark. */
+  var theme = (pref === 'dark') ? 'dark' : 'light';
   root.setAttribute('data-theme', theme);
   root.style.colorScheme = theme;
   var mt = document.querySelector('meta[name="theme-color"]');
@@ -182,6 +181,8 @@ if(l==='en'){d.className=(d.className?d.className+' ':'')+'i18n-pending';
 .altbadge.easier{background:rgba(79,183,140,.92);color:#08281C}
 .altbadge.harder{background:rgba(255,106,61,.94);color:#2A1206}
 .altmus{font-size:11px;color:var(--mu2);margin-top:2px;line-height:1.2}
+.cthumb-ph{display:grid;place-items:center;width:100%;height:74px;background:var(--card2);border-radius:10px;color:var(--mu2)}
+.cthumb-ph svg{width:22px;height:22px}
 
 /* ---------- font overlap guards ---------- */
 .tiny,.mut,.chip2,.mtab,.altname,.altmus,.msname,.kv,.cardh,.aka,.lvl,.target{overflow-wrap:anywhere}
@@ -1852,6 +1853,22 @@ const LOAD_SPLIT={
  'pushup-mountain-climber':[['abs',50],['shoulders',25],['quads',25]],
  /* cardio, authored per movement: an incline walk loads glutes hardest, a flat run loads quads */
  'briskwalk':[['glutes',35],['calves',25],['quads',25],['hams',15]],
+ /* v197: authored from the movement, same as the rest of the cardio set. bandcardio is a generic
+    entry (band work of any kind), so it keeps the documented cardio pattern instead of a guess. */
+ 'skierg':[['lats',40],['back',25],['abs',20],['triceps',15]],
+ 'jumpingjacks':[['calves',35],['quads',30],['glutes',20],['shoulders',15]],
+ 'highknees':[['quads',40],['calves',30],['glutes',20],['abs',10]],
+ 'burpees':[['quads',30],['chest',25],['abs',20],['shoulders',15],['triceps',10]],
+ 'mclimbers':[['abs',35],['quads',30],['shoulders',20],['chest',15]],
+ 'jumprope':[['calves',45],['quads',25],['shoulders',15],['forearms',15]],
+ 'shadowbox':[['shoulders',35],['abs',25],['calves',20],['quads',20]],
+ 'stairclimb':[['quads',40],['glutes',30],['calves',25],['hams',5]],
+ 'bandrun':[['quads',35],['glutes',30],['hams',20],['calves',15]],
+ 'backward-treadmill-walk':[['quads',35],['calves',25],['glutes',25],['hams',15]],
+ 'assault-bike':[['quads',40],['shoulders',20],['back',15],['hams',15],['abs',10]],
+ 'squat-thrust':[['quads',40],['abs',25],['shoulders',20],['chest',15]],
+ 'hopping-knee-drive':[['quads',35],['calves',25],['glutes',20],['abs',20]],
+ 'side-shuffle-swing':[['glutes',35],['quads',25],['adductors',20],['calves',20]],
  'treadmill':[['quads',40],['calves',25],['hams',20],['glutes',15]],
  'treadmill-run':[['quads',40],['calves',25],['hams',20],['glutes',15]],
  'long-run':[['quads',40],['calves',25],['hams',20],['glutes',15]],
@@ -1916,7 +1933,12 @@ function loadProfile(e){
   if(!e)return [];
   const own=LOAD_SPLIT[e.id];
   if(own&&own.length)return own;
-  if(/cardio/i.test(String(e.eq||'')))return LOAD_PATTERN.cardio;
+  /* v197: the cardio table's entries carry no primary muscle, so anything that reached the last line
+     fell through to a single "Chest 100%" - a number nothing supports. Every cardio movement now takes
+     the documented cardio pattern unless it has its own authored split above. */
+  const isCardio=/cardio/i.test(String(e.eq||''))||/cardio/i.test(String(e.kind||''))
+    ||(typeof CAR!=='undefined'&&!!CAR[e.id]);
+  if(isCardio)return LOAD_PATTERN.cardio;
   return LOAD_PATTERN[e.m]||[[e.m||'chest',100]];
 }
 function muscleShares(e){
@@ -1927,6 +1949,26 @@ function muscleShares(e){
   return prof.filter(r=>r[0]&&+r[1]>0).map(r=>({m:r[0],pct:Math.round(+r[1]/sum*100),target:true}));
 }
 
+/* v197: a cardio movement had no alternatives at all, so Incline Walk ended in a dead stop.
+   Same family rule as strength - a cardio movement only ever offers cardio - ordered by how much of
+   the share profile the two movements have in common, so a walk offers walks and easy rides before a
+   sled push. Cardio has no level scale, so no EASIER/HARDER badge is claimed here. */
+function cardioAlts(c,limit){
+  if(!c)return [];
+  const bm={}; muscleShares(c).forEach(x=>{bm[x.m]=x.pct});
+  const pool=(typeof CARDIO!=='undefined'?CARDIO:[]).filter(x=>x&&x.id!==c.id);
+  return pool.map(x=>{
+    const sh=muscleShares(x); let ov=0;
+    sh.forEach(t=>{ ov+=Math.min(bm[t.m]||0,t.pct) });
+    return {x:x,sh:sh,ov:ov};
+  }).sort((a,b)=>b.ov-a.ov).slice(0,limit||8);
+}
+function cardioThumb(x){
+  try{ const u=loopUrl(x.id,'p'); if(u)return `<img src="${u}" alt="">` }catch(e){}
+  try{ if(x.imgName&&typeof FH_IMG!=='undefined'&&FH_IMG[x.imgName])return `<img src="${FH_IMG[x.imgName]}" alt="">` }catch(e){}
+  if(x.img)return `<img src="${x.img}" alt="">`;
+  return `<span class="cthumb-ph">${IC.heart||IC.play||''}</span>`;
+}
 /* ---------- per-exercise history ---------- */
 function exHistory(id){
   const rows=[];
@@ -2695,8 +2737,10 @@ const dayShort=d=>LANG==='en'?DAYS_SHORT_EN[d.getDay()]:DAYS_SHORT[d.getDay()];
 function fhThemePref(){ try{ return localStorage.getItem('fh-theme')||'system' }catch(e){ return 'system' } }
 function fhApplyTheme(){
   const pref=fhThemePref();
-  /* v192: the device preference is no longer consulted. Light is the app's surface, always. */
-  const theme='light';
+  /* v197: the device preference is still not consulted (v192: it broke the light surface), but an
+     explicit Dark on the Account page has to reach the screen on the tap, not on the next boot.
+     Before this, picking Dark stored the setting and moved the segment while the page stayed light. */
+  const theme=(pref==='dark')?'dark':'light';
   const root=document.documentElement;
   const changed=root.getAttribute('data-theme')!==theme;
   root.setAttribute('data-theme',theme);
@@ -2708,11 +2752,13 @@ function fhApplyTheme(){
 }
 function fhSyncAppearanceControl(){
   const box=document.getElementById('themeSeg'); if(!box)return;
-  /* v192: with one theme there is nothing to choose, so the control is not shown */
-  try{ const wrap=box.closest('.card')||box.parentElement; if(wrap)wrap.style.display='none' }catch(e){}
-  return;
+  /* v197: the control is shown again because Dark now works. System is gone: the device preference
+     is deliberately not consulted, so a "follow the phone" chip would be a lie. */
+  try{ const wrap=box.closest('.card')||box.parentElement; if(wrap)wrap.style.display='' }catch(e){}
   const pref=fhThemePref();
-  box.querySelectorAll('[data-theme-opt]').forEach(b=>b.classList.toggle('on',b.dataset.themeOpt===pref));
+  /* a stored 'system' from before this build resolves to light, so Light is the one shown as chosen */
+  box.querySelectorAll('[data-theme-opt]').forEach(b=>b.classList.toggle('on',
+    b.dataset.themeOpt==='dark'?(pref==='dark'):(pref!=='dark')));
 }
 function fhSetThemePref(pref){
   try{ localStorage.setItem('fh-theme',pref) }catch(e){}
@@ -4381,6 +4427,14 @@ function openCardioDetail(id){
         </div>`;
       }catch(e){return ''}})()}
     </div>
+    ${(()=>{try{
+      const al=cardioAlts(c); if(!al.length)return '';
+      return `<div class="sec"><h2>${en?'Alternatives and variations':'بدائل وتنويعات'}</h2><span class="tiny mut num">${al.length}</span></div>
+      <div class="altrow">${al.map(a=>`<button class="altcard" data-cd="${a.x.id}">
+        <div class="altimg">${cardioThumb(a.x)}</div>
+        <div class="altname">${en?a.x.en:a.x.ar}</div>
+        <div class="altmus">${a.sh.length?(en?mus(a.sh[0].m):mAr(a.sh[0].m))+' · '+a.sh[0].pct+'%':''}</div></button>`).join('')}</div>`;
+    }catch(e){return ''}})()}
     <div class="sec"><h2>${en?'How to log it':'إزاي تسجله'}</h2></div>
     <div class="card">${fields.map((f,i)=>`<div class="row" style="gap:10px;padding:8px 0;align-items:flex-start;border-top:${i?'1px solid var(--line)':'none'}">
       <span class="num tiny mut" style="width:16px">${i+1}</span>
@@ -4390,6 +4444,7 @@ function openCardioDetail(id){
     <button class="btn wide go" id="cdOpen">${IC.play}<span>${en?'Log this cardio':'سجّل الكارديو ده'}</span></button>
     <div style="height:10px"></div>`});
   openScreen(el);
+  $$('[data-cd]',el).forEach(r=>r.onclick=()=>{const nid=r.dataset.cd;closeScreen(el);openCardioDetail(nid)});
   const lg=$('#cdOpen',el);
   if(lg)lg.onclick=()=>openCardioLog(id);
 }
@@ -5264,11 +5319,11 @@ function renderAccount(){
      <div class="row" style="justify-content:space-between;gap:10px;align-items:center">
        <div style="font-size:15px;font-weight:800">${LANG==='en'?'Appearance':'المظهر'}</div>
        <div class="seg2" id="themeSeg">
-         ${[['system',LANG==='en'?'System':'زي الموبايل'],['light',LANG==='en'?'Light':'فاتح'],['dark',LANG==='en'?'Dark':'غامق']].map(([k,lab])=>
-           `<button class="${fhThemePref()===k?'on':''}" data-theme-opt="${k}">${lab}</button>`).join('')}
+         ${[['light',LANG==='en'?'Light':'فاتح'],['dark',LANG==='en'?'Dark':'غامق']].map(([k,lab])=>
+           `<button class="${(k==='dark'?fhThemePref()==='dark':fhThemePref()!=='dark')?'on':''}" data-theme-opt="${k}">${lab}</button>`).join('')}
        </div>
      </div>
-     <div class="tiny mut" style="margin-top:6px">${LANG==='en'?'Follow the phone, or pin it light or dark.':'امشي على إعداد الموبايل، أو ثبّته فاتح أو غامق.'}</div>
+     <div class="tiny mut" style="margin-top:6px">${LANG==='en'?'Light is the app as it is designed. Dark is here if you want it.':'فاتح هو شكل التطبيق الأساسي. غامق موجود لو عايزه.'}</div>
    </div>
 `;
   try{
@@ -5723,30 +5778,22 @@ function loadClipChunk(id){
   document.head.appendChild(s);
 }
 const MUS_COL=['#FF6A3D','#4FB78C','#7FB0FF','#FFC24B'];
+/* v197: the movement's own split was printed twice on the same page - once in this card and once
+   in Details - so it now lives only in Details. What stays here is the different thing: his logged
+   work over the last 7 days, summed by muscle. */
 function muscleShareHTML(e,en){
-  const sh=muscleShares(e);
-  if(!sh.length)return '';
   const tot=muscleTotals(7);
-  const rows=sh.map(x=>`<div class="mrow"><span class="mname">${en?mus(x.m):mAr(x.m)}</span>
-      <span class="mbar"><i style="width:${x.pct}%"></i></span>
-      <span class="mpct num">${x.pct}%</span></div>`).join('');
   const agg=tot.slice(0,6).map(x=>`<div class="mrow"><span class="mname">${en?mus(x.m):mAr(x.m)}</span>
       <span class="mbar"><i style="width:${x.pct}%"></i></span>
       <span class="mpct num">${x.pct}%</span></div>`).join('');
-  return `<div class="card" style="margin-top:12px">
-    <div class="cardh">${en?'What this movement loads':'الحركة دي بتحمّل إيه'}</div>
-    ${rows}
-    <div class="tiny mut" style="margin-top:8px;line-height:1.5">${en
-      ?'The percentages are the share of the work this movement puts on each muscle.'
-      :'النسب دي نصيب كل عضلة من الشغل اللي الحركة بتعمله.'}</div>
-  </div>
-  ${agg?`<div class="card" style="margin-top:12px">
+  if(!agg)return '';
+  return `<div class="card" style="margin-top:14px">
     <div class="cardh">${en?'Your last 7 days, by muscle':'آخر ٧ أيام، لكل عضلة'}</div>
     ${agg}
     <div class="tiny mut" style="margin-top:8px;line-height:1.5">${en
       ?'Every logged set is split across its muscles by the same percentages, then added up here.'
       :'كل مجموعة مسجلة بتتقسم على عضلاتها بنفس النسب، وبتتجمع هنا.'}</div>
-  </div>`:''}`;
+  </div>`;
 }
 /* the one place a muscle's load accumulates: weight x reps, split by the movement's own shares */
 function muscleTotals(days){
@@ -5853,7 +5900,40 @@ function openExercise(id){
       <span class="chip2">${isBandEx(e)?(LANG==='en'?'Reps and band level':'عدات ومستوى الاستيك'):(LANG==='en'?'Reps and weight':'عدات ووزن')}</span>
     </div>
 
-    ${muscleShareHTML(e,LANG==='en')}
+    <div class="sec"><h2>${LANG==='en'?'Details':'التفاصيل'}</h2></div>
+    <div class="card">
+      <div class="row" style="gap:12px;align-items:flex-start">
+        <div class="tile sm">${EXIMG(e)}</div>
+        <div class="grow">
+          <div class="cardh" style="margin:0 0 8px">${LANG==='en'?'Working Muscles':'العضلات المستهدفة'}</div>
+          <div class="mseg" style="margin-bottom:10px">${shares.map((s,i)=>`<i style="flex:${s.pct};background:${MUS_COL[i%MUS_COL.length]}"></i>`).join('')}</div>
+          ${shares.map((s,i)=>`<div class="msrow"><span class="msname">${LANG==='en'?mus(s.m):mAr(s.m)}</span>
+            ${s.pct>=25?`<span class="target">${LANG==='en'?'TARGET':'أساسي'}</span>`:''}
+            <span class="msbar"><i style="width:${s.pct}%;background:${MUS_COL[i%MUS_COL.length]}"></i></span>
+            <span class="mspct num">${s.pct}%</span></div>`).join('')}
+          <div class="tiny mut" style="margin-top:10px;line-height:1.5">${LANG==='en'
+            ?'The percentages are the share of the work this movement puts on each muscle.'
+            :'النسب دي نصيب كل عضلة من الشغل اللي الحركة بتعمله.'}</div>
+        </div>
+      </div>
+      <div class="kv" style="margin-top:6px"><span>${LANG==='en'?'Equipment':'الأداة'}</span><b>${eqLabel(e.eq||'bodyweight')}</b></div>
+      <div class="kv"><span>${LANG==='en'?'Exercise Type':'نوع التمرين'}</span><b>${typeLabel(e.kind||(/cardio/i.test(String(e.eq||''))?'cardio':'strength'))}</b></div>
+      ${envNoEq(id)?`<div class="tiny" style="color:var(--butter);margin-top:8px;line-height:1.5">${LANG==='en'
+        ?'No honest equivalent for this in '+envName(curEnv())+'. It needs equipment, so it stays as it is.'
+        :'مفيش بديل أمين في '+envName(curEnv())+'. محتاج أجهزة فبيفضل زي ما هو.'}</div>`:''}
+    </div>
+
+    <div class="sec"><h2>${LANG==='en'?'Alternatives and variations':'بدائل وتنويعات'}</h2><span class="tiny mut num">${alts.length}</span></div>
+    <div class="altrow">${alts.map(a=>`<button class="altcard" data-ex="${a.id}">
+      <div class="altimg"><img src="${a.img}" alt="">${(()=>{try{
+        const d=exLevel(a)-lv;
+        if(d<0)return `<span class="altbadge easier">${LANG==='en'?'EASIER':'أسهل'}</span>`;
+        if(d>0)return `<span class="altbadge harder">${LANG==='en'?'HARDER':'أصعب'}</span>`;
+        return `<span class="lvl mini">${LANG==='en'?'L':'م'}${exLevel(a)}</span>`;
+      }catch(e){return ''}})()}</div>
+      <div class="altname">${nm(a)}</div>
+      <div class="altmus">${LANG==='en'?mus(a.m):mAr(a.m)}</div></button>`).join('')}</div>
+
     ${aka?`<div class="aka">${LANG==='en'?'Also known as: ':'معروف كمان باسم: '}${aka}</div>`:''}
 
     <div class="card" style="margin-top:12px">
@@ -5879,6 +5959,8 @@ function openExercise(id){
       }).join(''):`<div class="tiny mut">${LANG==='en'?"You have not completed this exercise yet.":'لسه مخلصتش التمرين ده.'}</div>`}
     </div>
 
+    ${muscleShareHTML(e,LANG==='en')}
+
     ${(e.mis&&e.mis.length)?`<div class="card" style="margin-top:12px">
       <div class="cardh">${IC.warn||''}<span>${LANG==='en'?'Common mistakes':'أخطاء شائعة'}</span></div>
       ${e.mis.map(m=>`<div style="padding:9px 0;border-top:1px solid var(--line)">
@@ -5897,36 +5979,7 @@ function openExercise(id){
       <div class="tiny mut" style="line-height:1.6">${logNote(e,LANG==='en')}</div>
     </div>
 
-    <div class="sec"><h2>${LANG==='en'?'Details':'التفاصيل'}</h2></div>
-    <div class="card">
-      <div class="row" style="gap:12px;align-items:flex-start">
-        <div class="tile sm">${EXIMG(e)}</div>
-        <div class="grow">
-          <div class="tiny mut" style="margin-bottom:6px">${LANG==='en'?'Working Muscles':'العضلات المستهدفة'}</div>
-          <div class="mseg">${shares.map((s,i)=>`<i style="flex:${s.pct};background:${MUS_COL[i%MUS_COL.length]}"></i>`).join('')}</div>
-          ${shares.map((s,i)=>`<div class="msrow"><span class="msname">${LANG==='en'?mus(s.m):mAr(s.m)}</span>
-            ${s.pct>=25?`<span class="target">${LANG==='en'?'TARGET':'أساسي'}</span>`:''}
-            <span class="msbar"><i style="width:${s.pct}%;background:${MUS_COL[i%MUS_COL.length]}"></i></span>
-            <span class="mspct num">${s.pct}%</span></div>`).join('')}
-        </div>
-      </div>
-      <div class="kv"><span>${LANG==='en'?'Equipment':'الأداة'}</span><b>${eqLabel(e.eq||'bodyweight')}</b></div>
-      <div class="kv"><span>${LANG==='en'?'Exercise Type':'نوع التمرين'}</span><b>${typeLabel(e.kind||(/cardio/i.test(String(e.eq||''))?'cardio':'strength'))}</b></div>
-      ${envNoEq(id)?`<div class="tiny" style="color:var(--butter);margin-top:8px;line-height:1.5">${LANG==='en'
-        ?'No honest equivalent for this in '+envName(curEnv())+'. It needs equipment, so it stays as it is.'
-        :'مفيش بديل أمين في '+envName(curEnv())+'. محتاج أجهزة فبيفضل زي ما هو.'}</div>`:''}
-    </div>
 
-    <div class="sec"><h2>${LANG==='en'?'Alternatives and variations':'بدائل وتنويعات'}</h2><span class="tiny mut num">${alts.length}</span></div>
-    <div class="altrow">${alts.map(a=>`<button class="altcard" data-ex="${a.id}">
-      <div class="altimg"><img src="${a.img}" alt="">${(()=>{try{
-        const d=exLevel(a)-lv;
-        if(d<0)return `<span class="altbadge easier">${LANG==='en'?'EASIER':'أسهل'}</span>`;
-        if(d>0)return `<span class="altbadge harder">${LANG==='en'?'HARDER':'أصعب'}</span>`;
-        return `<span class="lvl mini">${LANG==='en'?'L':'م'}${exLevel(a)}</span>`;
-      }catch(e){return ''}})()}</div>
-      <div class="altname">${nm(a)}</div>
-      <div class="altmus">${LANG==='en'?mus(a.m):mAr(a.m)}</div></button>`).join('')}</div>
   `;
   const el=mkScreen({title:LANG==='en'?e.en:e.ar,body});
   openScreen(el);
@@ -7562,7 +7615,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v197';
+const BUILD='fh-v198';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
