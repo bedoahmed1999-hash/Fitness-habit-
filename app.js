@@ -1045,7 +1045,7 @@ function applyMerged(m){
   if(m.calc!=null)S.calc=m.calc;
   if(m.onboarded)S.onboarded=true;
   const c=m.cfg||{};
-  ['profile','sched','notif','lang','env','envToday','seen','warmPick','goalKg','rate','favs','recent'].forEach(k=>{
+  ['profile','sched','notif','lang','env','envToday','seen','warmPick','goalKg','rate','favs','recent','access'].forEach(k=>{
     if(c[k]!==undefined)S[k]=c[k];
   });
   save();
@@ -2828,6 +2828,35 @@ function openBody(){
   return el;
 }
 
+/* ---------- access levels (v224) ----------
+   Three cumulative levels on the user's own document: 1 exercises and logging, 2 adds calories, food and
+   routines with editing, 3 adds the AI coach. The level is checked where the work happens, not only where
+   the button is drawn, and it is stored on the document so it survives a reinstall. */
+function accessLevel(){
+  const n=Number(S&&S.access);
+  if(n===1||n===2||n===3)return n;
+  /* No stored level yet. An account that already holds his data is his and keeps full access; a blank
+     install starts at level 1 until a manager sets it, so a stranger does not get the coach on his key. */
+  const P=(S&&S.profile)||{};
+  const hasData=!!(S&&(S.onboarded||(S.history&&S.history.length)||(S.weights&&S.weights.length)||P.name||P.wSet||P.aSet||P.hSet||P.gSet));
+  return hasData?3:1;
+}
+function hasLevel(n){ return accessLevel()>=(n||1) }
+function needLevel(n){
+  if(hasLevel(n))return true;
+  const en=LANG==='en';
+  toast(n>=3?(en?'The AI coach needs access level 3':'المدرب محتاج مستوى وصول 3')
+    :(en?'This needs access level 2':'ده محتاج مستوى وصول 2'));
+  return false;
+}
+function lockedCard(n,en){
+  const t=n>=3?(en?'The AI coach':'المدرب الذكي'):(en?'Calories, food and routines':'السعرات والأكل والجداول');
+  return `<div class="card anim" style="margin:10px 0">
+    <div style="font-size:15.5px;font-weight:800">${en?'Not included in this access level':'مش ضمن مستوى الوصول ده'}</div>
+    <div class="tiny mut" style="margin-top:6px;line-height:1.6">${en
+      ?(t+' needs access level '+n+'. This account is on level '+accessLevel()+'. Ask the manager to raise it.')
+      :(t+' محتاج مستوى وصول '+n+'. الحساب ده على مستوى '+accessLevel()+'. اطلب من المدير يرفعه.')}</div></div>`;
+}
 function renderBody(){
   const t=BODY_HOST; if(!t)return;
   /* v207: the band chips live on the Body screen as well as the tab, so they are wired from one place */
@@ -2847,7 +2876,7 @@ function renderBody(){
   let html='';
 
   if(c.missing&&c.missing.length){
-    html+=calcCardsHTML(c,en,goalWord)+foodCardHTML(c,en)+macrosCardHTML(c,en)+scanCardHTML(en)+analysisCardHTML(en)+trendCardHTML(en);
+    html+=(hasLevel(2)?(calcCardsHTML(c,en,goalWord)+foodCardHTML(c,en)+macrosCardHTML(c,en)):lockedCard(2,en))+scanCardHTML(en)+analysisCardHTML(en)+trendCardHTML(en);
     t.innerHTML=html;
     try{arUnitPass(t)}catch(e){}
     wireCalc(t);
@@ -2886,10 +2915,13 @@ function renderBody(){
     </div>`;
   }
 
-  html+=calcCardsHTML(c,en,goalWord);
-  html+=foodCardHTML(c,en);
-
-  html+=macrosCardHTML(c,en);
+  if(hasLevel(2)){
+    html+=calcCardsHTML(c,en,goalWord);
+    html+=foodCardHTML(c,en);
+    html+=macrosCardHTML(c,en);
+  } else {
+    html+=lockedCard(2,en);
+  }
   html+=scanCardHTML(en);
   html+=analysisCardHTML(en);
   html+=trendCardHTML(en);
@@ -4680,7 +4712,8 @@ function cueFor(id){
 
 /* ---------- reorder / swap before the session starts ---------- */
 function planOrder(sid){return sessionRaw(sid).slice()}
-function savePlanOrder(sid,arr){S.sched.order=S.sched.order||{};S.sched.order[sid]=arr;save()}
+function savePlanOrder(sid,arr){
+  if(!needLevel(2))return;S.sched.order=S.sched.order||{};S.sched.order[sid]=arr;save()}
 function openPlanRow(sid,id,after){
   const arr=planOrder(sid), i=arr.indexOf(id), e=EX[id];
   if(i<0||!e)return;
@@ -5030,6 +5063,7 @@ function openSwap(curId){
   $$('[data-sw]',body).forEach(b=>b.onclick=()=>swapTo(b.dataset.sw));
 }
 function swapTo(newId){
+  if(!needLevel(2))return;
   const cur=R.ex[R.i]; const tg=targetsOf(R.sid,newId); const last=lastFor(newId);
   /* v136: what he already logged is his work, not the exercise's. Carry every done set across the
      swap, in place, so a swap never empties the card and never loses a set. */
@@ -5487,6 +5521,7 @@ function openHistoryItem(id){
 
 /* ---------- schedule ---------- */
 function openSchedule(){
+  if(!needLevel(2))return;
   const el=mkScreen({title:LANG==='en'?'Schedule':'الجدول',body:'',foot:''});
   const draw=()=>{
     const sp=SPLIT(S.sched.split);
@@ -5569,6 +5604,7 @@ function openSchedule(){
   draw();
 }
 function openAddExercise(sid,after){
+  if(!needLevel(2))return;
   const s=DB.sessions[sid];
   const body=openSheet('أضف تمرين',`<input id="addQ" class="inp" placeholder="دوّر على تمرين" style="text-align:start;padding:0 14px;margin-bottom:12px">
     <div id="addList"></div>`);
@@ -5750,7 +5786,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v223';
+const BUILD='fh-v224';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -7315,6 +7351,7 @@ function routineByMuscle(mus,strict,gear,parts,bandStrict){
   return out.slice(0,6);
 }
 async function askCoach(q){
+  if(!needLevel(3))return;
   q=String(q||'').trim().slice(0,1400);
   AI.ql=qIsArabic(q)?'ar':'en';
   if(!q||AI.busy)return;
@@ -7739,6 +7776,7 @@ function renderCoach(){
 }
 function renderCoachBody(){
   const t=$('#tab-coach'); if(!t)return;
+  if(!hasLevel(3)){ t.innerHTML=lockedCard(3,LANG==='en'); return }
   const quick=LANG==='en'
     ?['What should I do today?','Build me a routine','Is my bench press progressing?','How much rest between sets?']
     :['أعمل إيه النهاردة؟','اعملي روتين يقوّي صدري ودراعي','هل البنش بيتحسن؟','قد إيه راحة بين المجموعات؟'];
@@ -7835,7 +7873,8 @@ const SYNC=(function(){
       prog:S.prog?{id:S.prog.id||'',week:S.prog.week||1,day:S.prog.day||0,started:S.prog.started||'',w:(S.prog.w||[]),fri:(S.prog.fri!==false)}:null,
       weights:S.weights,favs:S.favs,recent:S.recent,lang:S.lang,env:S.env,envToday:S.envToday,seen:S.seen,warmPick:S.warmPick||'treadmill',
       body:{r:(S.body&&Array.isArray(S.body.r))?S.body.r:[],act:(S.body&&S.body.act)||'low'},aiMsgs:(S.aiMsgs||[]).slice(-60),goalKg:S.goalKg||null,rate:S.rate||0.5,del:(S.del||{h:{},w:{},r:{}}),
-      food:S.food||{},custom:S.custom||[],customEx:S.customEx||[],names:S.names||{},exNotes:S.exNotes||{},calc:S.calc||null,onboarded:!!S.onboarded};
+      food:S.food||{},custom:S.custom||[],customEx:S.customEx||[],names:S.names||{},exNotes:S.exNotes||{},calc:S.calc||null,onboarded:!!S.onboarded,
+      access:accessLevel()};
   }
   async function boot(){
     if(!cfg)return false;
@@ -8789,13 +8828,14 @@ function foodTotals(arr){
   return o;
 }
 function foodAdd(name,kcal,prot,fat,carb){
+  if(!needLevel(2))return;
   const k=foodKey(), f=foodDays();
   const num=v=>(v==null||v===''||!isFinite(+v))?null:Math.max(0,Math.round(+v));
   f[k]=f[k]||[];
   f[k].push({n:String(name||'').slice(0,40),kcal:Math.max(0,Math.round(+kcal||0)),p:Math.max(0,Math.round(+prot||0)),f:num(fat),c:num(carb),t:Date.now()});
   save();
 }
-function foodDel(i){const k=foodKey(), f=foodDays(); if(f[k]&&f[k][i]!=null){f[k].splice(i,1); if(!f[k].length)delete f[k]; save();}}
+function foodDel(i){if(!needLevel(2))return; const k=foodKey(), f=foodDays(); if(f[k]&&f[k][i]!=null){f[k].splice(i,1); if(!f[k].length)delete f[k]; save();}}
 function foodDayLabel(k,en){
   const d=new Date(k+'T00:00:00');
   if(isNaN(d.getTime()))return k;
@@ -8808,6 +8848,7 @@ function missingProfileField(){
   return 'ageheight';
 }
 function foodCardHTML(c,en){
+  if(!hasLevel(2))return lockedCard(2,en);
   const arr=foodToday(), t=foodTotals(arr), target=(c&&c.target)?c.target:null;
   const left=target!=null?target-t.kcal:null;
   /* v223: the card shows protein, fat and carbs against the targets the calorie card already prints.
@@ -8858,6 +8899,7 @@ function foodCardHTML(c,en){
   </div>`;
 }
 function openFoodSheet(){
+  if(!needLevel(2))return;
   const en=LANG==='en';
   const body=openSheet(en?'Add food':'أضف أكل',`
     <div class="tiny mut" style="margin-bottom:10px;line-height:1.5">${en?'Pick what you ate, correct the number if you know it, then add.':'اختار اللي أكلته، وعدّل الرقم لو عارفه، وبعدها ضيف.'}</div>
