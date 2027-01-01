@@ -2307,7 +2307,7 @@ function openStretch(id){
   paint();
 }
 /* ---------- the exercise library: one list, three filters ---------- */
-let exFilter='all', exQ='', exKind='all', exEq='all', exFav=false;
+let exFilter='all', exQ='', exKind='all', exEq='all', exFav=false, exLvl='all';
 const EXTYPE=[['strength','Strength','قوة'],['cardio','Cardio','كارديو'],['stretch','Stretching','استرتش'],['mobility','Mobility','حركة']];
 const EXEQ=[['bodyweight','Body Weight','وزن الجسم'],['dumbbell','Dumbbell','دامبل'],['cable','Cable Machine','كابل'],['barbell','Barbell','بار'],['machine','Leverage Machine','أجهزة'],['cardio','Cardio Machine','جهاز كارديو'],['bands','Band','استيك'],['kettlebell','Kettlebell','كيتل بل'],['bench','Bench','بنش'],['weighted','Weighted','بأوزان'],['trx','TRX Suspension','TRX']];
 const _svg=b=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+b+'</svg>';
@@ -2346,6 +2346,9 @@ function libList(){
     if(exKind!=='all'&&x.kind!==exKind)return false;
     if(exEq!=='all'&&x.eq!==exEq)return false;
     if(exFilter!=='all'&&x.mus.indexOf(exFilter)<0)return false;
+    /* v234: there was no way to browse by level at all, which is why he could not find a level 1 or a
+       level 3 exercise: the only place a level appeared was the badge on one he had already opened. */
+    if(exLvl!=='all'){ let lv=2; try{ lv=(typeof exLevel==='function')?exLevel(x):2 }catch(e){ lv=2 } if(lv!==+exLvl)return false }
     if(exFav&&!isFav(x.id))return false;
     if(q&&!(String(x.en||'').toLowerCase().includes(q)||String(x.ar||'').includes(exQ)))return false;
     return true;
@@ -2366,19 +2369,23 @@ function libOpen(id){
   openExercise(id);
 }
 function exPickSheet(kind){
-  const cur=kind==='type'?exKind:(kind==='eq'?exEq:exFilter);
-  const set=v=>{if(kind==='type')exKind=v;else if(kind==='eq')exEq=v;else exFilter=v;renderExercises()};
+  const cur=kind==='type'?exKind:(kind==='eq'?exEq:(kind==='lvl'?exLvl:exFilter));
+  const set=v=>{if(kind==='type')exKind=v;else if(kind==='eq')exEq=v;else if(kind==='lvl')exLvl=v;else exFilter=v;renderExercises()};
   let items;
   /* only values that actually match something: an option that finds nothing reads as broken */
   const all=libAll();
   const has=(f)=>all.some(f);
   if(kind==='type')items=[['all',LANG==='en'?'All Types':'كل الأنواع',LANG==='en'?'All Types':'كل الأنواع']].concat(EXTYPE.filter(([v])=>has(x=>x.kind===v)));
   else if(kind==='eq')items=[['all',LANG==='en'?'All Equipment':'كل الأدوات',LANG==='en'?'All Equipment':'كل الأدوات']].concat(EXEQ.filter(([v])=>has(x=>x.eq===v)));
+  else if(kind==='lvl')items=[['all',LANG==='en'?'All Levels':'كل المستويات',LANG==='en'?'All Levels':'كل المستويات']]
+    .concat([1,2,3].filter(n=>has(x=>{try{return exLevel(x)===n}catch(e){return false}}))
+      .map(n=>[String(n),(LANG==='en'?'Level ':'مستوى ')+n,(LANG==='en'?'Level ':'مستوى ')+n]));
   else items=[['all',LANG==='en'?'All Muscles':'كل العضلات',LANG==='en'?'All Muscles':'كل العضلات']]
     .concat(Object.keys(DB.muscles).filter(m=>MUS_LEGACY.indexOf(m)<0).filter(m=>has(x=>x.mus.indexOf(m)>=0)).map(m=>[m,mus(m),mAr(m)]));
   const row=(v,en,ar)=>{
     const on=cur===v;
-    const icon=(kind==='mus'&&v!=='all')?`<span style="width:26px;height:26px;display:block">${mmThumb(v,26,'var(--mus-hl)')}</span>`
+    const icon=(kind==='lvl')?`<span class="lvl mini" style="position:static;display:inline-block">${LANG==='en'?'L':'م'}${v==='all'?'·':v}</span>`
+      :(kind==='mus'&&v!=='all')?`<span style="width:26px;height:26px;display:block">${mmThumb(v,26,'var(--mus-hl)')}</span>`
       :`<span style="width:24px;height:24px;display:block;color:${on?'var(--coral)':'var(--mu)'}">${v==='all'?(kind==='type'?IC.list:(kind==='eq'?IC.dumbbell:IC.user)):(kind==='type'?typeIcon(v):EQICON[v]||IC.list)}</span>`;
     return `<button class="row" data-v="${v}" style="width:100%;gap:12px;padding:12px 4px;background:none;border:0;border-top:1px solid var(--line);align-items:center;text-align:start">
       ${icon}
@@ -2386,7 +2393,7 @@ function exPickSheet(kind){
       ${on?`<span style="width:20px;height:20px;color:var(--tint-coral-ink);display:block">${IC.check}</span>`:''}
     </button>`;
   };
-  const title=kind==='type'?(LANG==='en'?'Type':'النوع'):(kind==='eq'?(LANG==='en'?'Equipment':'الأدوات'):(LANG==='en'?'Muscles':'العضلات'));
+  const title=kind==='type'?(LANG==='en'?'Type':'النوع'):(kind==='eq'?(LANG==='en'?'Equipment':'الأدوات'):(kind==='lvl'?(LANG==='en'?'Level':'المستوى'):(LANG==='en'?'Muscles':'العضلات')));
   const body=openSheet(title,`<div style="margin:-6px 0 4px">${items.map(it=>row(it[0],it[1],it[2])).join('')}</div>`);
   $$('[data-v]',body).forEach(b=>b.onclick=()=>{set(b.dataset.v);closeSheet()});
 }
@@ -2433,7 +2440,7 @@ function _exGroups(list,row){
 function renderExercises(){
   const t=$('#tab-exercises'); if(!t)return;
   const list=libList();
-  const _exFiltering=!!exQ||exKind!=='all'||exEq!=='all'||exFilter!=='all'||!!exFav;
+  const _exFiltering=!!exQ||exKind!=='all'||exEq!=='all'||exFilter!=='all'||exLvl!=='all'||!!exFav;
   const recents=(S.recent||[]).map(id=>libById(id)).filter(x=>!!x&&(!exFav||isFav(x.id))).slice(0,3);
   const nameOf=x=>LANG==='en'?(x.en||x.ar):(x.ar||x.en);
   /* v199: the row printed its own copy of the metadata and drifted from the record it opens - Treadmill
@@ -2456,6 +2463,7 @@ function renderExercises(){
         <div class="row" style="gap:6px;margin-top:5px">
           <span class="pill" style="height:20px;font-size:10.5px;padding:0 8px">${eqLabel(rowMeta(x.id).eq)}</span>
           <span class="pill" style="height:20px;font-size:10.5px;padding:0 8px">${typeLabel(rowMeta(x.id).kind)}</span>
+          <span class="lvl mini" style="position:static;height:20px;display:inline-flex;align-items:center">${LANG==='en'?'L':'م'}${(()=>{try{return exLevel(EX[x.id]||x)}catch(e){return 2}})()}</span>
         </div>
       </div>
       ${rowMeta(x.id).mus.length?`<span style="width:26px;height:40px;flex:0 0 auto;display:block">${mmThumb(rowMeta(x.id).mus[0],26,'var(--mus-hl)')}</span>`:''}
@@ -2482,6 +2490,7 @@ function renderExercises(){
      ${fbtn('type',exKind==='all'?(LANG==='en'?'Type':'النوع'):typeLabel(exKind),exKind!=='all')}
      ${fbtn('eq',exEq==='all'?(LANG==='en'?'Equipment':'الأدوات'):eqLabel(exEq),exEq!=='all')}
      ${fbtn('mus',exFilter==='all'?(LANG==='en'?'Muscles':'العضلات'):(LANG==='en'?mus(exFilter):mAr(exFilter)),exFilter!=='all')}
+     ${fbtn('lvl',exLvl==='all'?(LANG==='en'?'Level':'المستوى'):((LANG==='en'?'Level ':'مستوى ')+exLvl),exLvl!=='all')}
    </div>
    ${recents.length&&!exQ?`<div class="sec"><h2>${LANG==='en'?'Recent exercises':'آخر تمارين'}</h2><button class="link" id="clearRecent" style="background:none;border:0;padding:0;font:inherit;cursor:pointer">${LANG==='en'?'Clear':'مسح'}</button></div>
      <div class="card" style="padding:4px 14px">${recents.map(row).join('')}</div>`:''}
@@ -2489,7 +2498,7 @@ function renderExercises(){
    <div class="card" style="padding:4px 14px">${list.length?(_exFiltering?list.map(row).join(''):_exGroups(list,row)):`<div class="empty">${LANG==='en'?'Nothing matches these filters':'مفيش تمرين بالفلاتر دي'}
         <div style="margin-top:12px"><button class="btn sm go" id="exClear">${LANG==='en'?'Clear all filters':'امسح كل الفلاتر'}</button></div></div>`}</div>`;
   const ec=$('#exClear',t);
-  if(ec)ec.onclick=()=>{exQ='';exKind='all';exEq='all';exFilter='all';exFav=false;renderExercises();toast(LANG==='en'?'Filters cleared':'الفلاتر اتمسحت')};
+  if(ec)ec.onclick=()=>{exQ='';exKind='all';exEq='all';exFilter='all';exLvl='all';exFav=false;renderExercises();toast(LANG==='en'?'Filters cleared':'الفلاتر اتمسحت')};
   const si=$('#exSearch');
   si.oninput=()=>{exQ=si.value.trim();const pos=si.selectionStart;renderExercises();const n=$('#exSearch');n.focus();n.setSelectionRange(pos,pos)};
   $$('[data-fs]',t).forEach(b=>b.onclick=()=>exPickSheet(b.dataset.fs));
@@ -4145,6 +4154,21 @@ function logNote(e,en){
     ?'Log the weight you added for that set. Bodyweight alone is 0, and a weighted set counts the added load.'
     :'سجّل الوزن اللي زودته في المجموعة. وزن الجسم لوحده 0، ولو زودت حمل سجّله.';
 }
+/* v234: one explainer, used by the chip on the page and by the level badge on every alternative. */
+function openLevelInfo(lv){
+  lv=Math.min(3,Math.max(1,Number(lv)||1));
+  const en=LANG==='en';
+  openSheet(en?'What Level '+lv+' means':'مستوى '+lv+' معناه إيه',
+    `<div class="tiny mut" style="line-height:1.7">${en
+      ?(['Easy to learn and to recover from.','Needs some technique or a base of strength.','Heavy or technical: warm up well and keep the form strict.'])[lv-1]
+      :(['سهل تتعلمه والاستشفاء منه سريع.','محتاج شوية تكنيك أو قاعدة قوة.','تقيل أو فني: سخّن كويس وحافظ على الفورم.'])[lv-1]}</div>
+     <div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap">
+       ${[1,2,3].map(n=>`<span class="lvl mini" style="position:static">${en?'L':'م'}${n}</span>`).join('')}
+     </div>
+     <div class="tiny mut" style="margin-top:8px;line-height:1.6">${en
+      ?'Every exercise carries its level, and the row of alternatives leads with the easiest and the hardest.'
+      :'كل تمرين بيوريك مستواه، وصف البدائل بيبدأ بالأسهل وبعده الأصعب.'}</div>`);
+}
 function openExercise(id){
   const e=EX[id]; if(!e)return;
   if(LOOPS[id])loadClipChunk(id);
@@ -4152,7 +4176,23 @@ function openExercise(id){
      Family first (cardio / bodyweight / loaded), then muscle, and a cardio movement only ever
      offers cardio. */
   const _fam=x=>/cardio/i.test(String((x&&x.eq)||''))?'cardio':(/body|bodyweight/i.test(String((x&&x.eq)||''))?'body':'loaded');
-  const alts=(_fam(e)==='cardio'
+  /* v233: the row is a ladder now. Easiest first, then hardest, then everything between, and the list
+     is ordered before it is cut to eight - it used to be whatever eight the library happened to list. */
+  const _ladder=list=>{
+    if(!list.length)return list;
+    const lvls=Array.from(new Set(list.map(x=>exLevel(x)))).sort((a,b)=>a-b);
+    const lo=lvls[0], hi=lvls[lvls.length-1];
+    const byLvl=l=>list.filter(x=>exLevel(x)===l);
+    const out=[];
+    /* the two ends lead, two of each so the pair is visible side by side, then the rest in ladder
+       order - otherwise a muscle with nine level-1 movements filled every slot before a single
+       harder one was reached, which is what he saw */
+    byLvl(lo).slice(0,1).forEach(x=>out.push(x));
+    if(hi!==lo)byLvl(hi).slice(0,1).forEach(x=>out.push(x));
+    lvls.forEach(l=>byLvl(l).forEach(x=>{ if(out.indexOf(x)<0)out.push(x) }));
+    return out;
+  };
+  const alts=_ladder(_fam(e)==='cardio'
     ? DB.exercises.filter(x=>x.id!==id&&_fam(x)==='cardio')
     : DB.exercises.filter(x=>x.id!==id&&_fam(x)!=='cardio'&&x.m===e.m)).slice(0,8);
   const st=exStats(id);
@@ -4199,7 +4239,7 @@ function openExercise(id){
     ${e.how?`<div class="tiny mut" style="margin:2px 2px 12px;line-height:1.65">${LANG==='en'?e.how.en:e.how.ar}</div>`:''}
 
     <div class="chiprow">
-      <button class="chip2" id="whyLvl">${LANG==='en'?'Level '+lv:'مستوى '+lv} <span class="qm">?</span></button>
+      <button class="chip2" id="whyLvl">${LANG==='en'?'Level '+lv+' · what it means':'مستوى '+lv+' · معناه إيه'} <span class="qm">?</span></button>
       <span class="chip2">${mode==='alt'?(LANG==='en'?'Alternating':'بالتبادل'):(LANG==='en'?'Bilateral':'بالاتنين')}</span>
       <span class="chip2">${isBandEx(e)?(LANG==='en'?'Reps and band level':'عدات ومستوى الاستيك'):(LANG==='en'?'Reps and weight':'عدات ووزن')}</span>
     </div>
@@ -4230,10 +4270,13 @@ function openExercise(id){
     <div class="sec"><h2>${LANG==='en'?'Alternatives and variations':'بدائل وتنويعات'}</h2><span class="tiny mut num">${alts.length}</span></div>
     <div class="altrow">${alts.map(a=>`<button class="altcard" data-ex="${a.id}">
       <div class="altimg"><img src="${a.img}" alt="">${(()=>{try{
-        const d=exLevel(a)-lv;
-        if(d<0)return `<span class="altbadge easier">${LANG==='en'?'EASIER':'أسهل'}</span>`;
-        if(d>0)return `<span class="altbadge harder">${LANG==='en'?'HARDER':'أصعب'}</span>`;
-        return `<span class="lvl mini">${LANG==='en'?'L':'م'}${exLevel(a)}</span>`;
+        /* v234: every alternative carries the same badge - the relation AND the number. Before this a
+           same-level one showed a bare "L2" while the others showed EASIER or HARDER, so the row mixed
+           two vocabularies and the numbers he was looking for were never printed. */
+        const lvA=exLevel(a), d=lvA-lv, en=LANG==='en';
+        const rel=d<0?(en?'EASIER':'أسهل'):(d>0?(en?'HARDER':'أصعب'):(en?'SAME':'زيّه'));
+        const cls=d<0?'easier':(d>0?'harder':'same');
+        return `<span class="altbadge ${cls}">${rel} · ${en?'L':'م'}${lvA}</span>`;
       }catch(e){return ''}})()}</div>
       <div class="altname">${nm(a)}</div>
       <div class="altmus">${LANG==='en'?mus(a.m):mAr(a.m)}</div></button>`).join('')}</div>
@@ -4291,6 +4334,11 @@ function openExercise(id){
   const dv=$('video.demo',el); if(dv)mountVideo(dv);
   const animB=$('#exAnim',el); if(animB)animB.onclick=()=>openMedia(id);
   $$('[data-ex]',el).forEach(r=>r.onclick=()=>{closeScreen(el);openExercise(r.dataset.ex)});
+  /* v234: the level badge on an alternative is tappable, and does not open the exercise it sits on */
+  $$('.altbadge',el).forEach(b=>{
+    b.style.cursor='pointer';
+    b.onclick=ev=>{ ev.preventDefault(); ev.stopPropagation(); openLevelInfo(+((b.textContent||'').match(/([123])/g)||[]).pop()||lv) };
+  });
   $('#exStart',el).onclick=()=>{
     const sid=todaySess()||(nextSess()||{sid:SPLIT(S.sched.split).sess[0]}).sid;
     closeScreen(el);startSession(sid,{only:id});
@@ -4314,12 +4362,7 @@ function openExercise(id){
   const nt=$('#exNote',el);
   nt.oninput=()=>{S.exNotes=S.exNotes||{};S.exNotes[id]=nt.value;save()};
   $$('[data-mt]',el).forEach(b=>b.onclick=()=>{S.exTab=S.exTab||{};S.exTab[id]=b.dataset.mt;save();closeScreen(el);openExercise(id)});
-  const wl=$('#whyLvl',el); if(wl)wl.onclick=()=>{
-    openSheet(LANG==='en'?'What Level '+lv+' means':'مستوى '+lv+' معناه إيه',
-      `<div class="tiny mut" style="line-height:1.7">${LANG==='en'
-        ?(['Easy to learn and to recover from.','Needs some technique or a base of strength.','Heavy or technical: warm up well and keep the form strict.'])[lv-1]
-        :(['سهل تتعلمه والاستشفاء منه سريع.','محتاج شوية تكنيك أو قاعدة قوة.','تقيل أو فني: سخّن كويس وحافظ على الفورم.'])[lv-1]}</div>`);
-  };
+  const wl=$('#whyLvl',el); if(wl)wl.onclick=()=>openLevelInfo(lv);
 }
 
 function openSessionInfo(sid){
@@ -5947,7 +5990,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v232';
+const BUILD='fh-v234';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){

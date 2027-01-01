@@ -179,6 +179,10 @@ if(l==='en'){d.className=(d.className?d.className+' ':'')+'i18n-pending';
   padding:2px 7px;border-radius:999px;line-height:1.3}
 .altbadge.easier{background:rgba(79,183,140,.92);color:#08281C}
 .altbadge.harder{background:rgba(255,106,61,.94);color:#2A1206}
+/* v234: the badge now carries a word and a number, so it needs a little more room and a neutral tone
+   for the same-level case */
+.altbadge{white-space:nowrap;font-size:9px;padding:2px 5px;max-width:calc(100% - 10px);letter-spacing:.02em}
+.altbadge.same{background:rgba(17,23,38,.78);color:#F4F1EA}
 .altmus{font-size:11px;color:var(--mu2);margin-top:2px;line-height:1.2}
 .cthumb-ph{display:grid;place-items:center;width:100%;height:74px;background:var(--card2);border-radius:10px;color:var(--mu2)}
 .cthumb-ph svg{width:22px;height:22px}
@@ -1685,8 +1689,8 @@ const EN={
 "لأ": "No"
 };
 </script>
-<script defer src="library.js?v=fh-v232"></script>
-<script defer src="app.js?v=fh-v232"></script>
+<script defer src="library.js?v=fh-v234"></script>
+<script defer src="app.js?v=fh-v234"></script>
 <script defer onload="try{window.FH_IMG_READY=1;renderAll()}catch(e){}" src="images.bundle.js?v=e1f267a4aca3b98aca99620d51a45811-6"></script>
 <script defer src="media.bundle.js?v=154d897caa626e50d60ce2fcc75d5133"></script>
 </body>

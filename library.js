@@ -161,7 +161,9 @@ const UNILATERAL=['bw-lunge','step-up','single-leg-rdl','db-row','cable-kickback
 
 function exLevel(e){
   const id=e.id, eq=e.eq;
-  if(/^(squat|deadlift|bench-press|ohp|barbell-row|front-squat|rdl|hip-thrust|barbell-hip-thrust)$/.test(id))return 3;
+  /* v233: the same lift lives under two ids in the library, so a barbell back squat was level 2 while
+     the identical barbell squat was level 3. Both are on the hardest step now. */
+  if(/^(squat|back-squat|deadlift|bench-press|ohp|barbell-row|front-squat|rdl|hip-thrust|barbell-hip-thrust)$/.test(id))return 3;
   if(eq==='barbell')return 2;
   if(eq==='machine'||eq==='cable')return 2;
   if(eq==='bands')return 1;
