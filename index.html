@@ -1789,14 +1789,93 @@ function exAka(e){return AKA[e.id]||''}
 function exType(e){return 'strength'}
 
 /* ---------- working muscles with percentages ---------- */
+/* v195: a real load profile per movement. Before this, every movement was one muscle at 75 and the
+   rest at 15/10, so a movement could never show more than one TARGET badge and the shares did not
+   always add to 100. Authored entries below are the first batch: the movements in his own plan and
+   the common library entries. Anything not authored yet falls back to a documented pattern default
+   for its primary muscle, and every profile sums to exactly 100 either way. */
+const LOAD_SPLIT={
+ 'push-up':[['chest',55],['triceps',25],['shoulders',15],['abs',5]],
+ 'bw-incline-pushup':[['chest',50],['triceps',25],['shoulders',20],['abs',5]],
+ 'bench-press':[['chest',60],['triceps',20],['shoulders',15],['abs',5]],
+ 'decline-bench':[['chest',65],['triceps',20],['shoulders',15]],
+ 'close-grip-bench':[['triceps',45],['chest',40],['shoulders',15]],
+ 'pec-deck':[['chest',80],['shoulders',15],['triceps',5]],
+ 'db-fly':[['chest',80],['shoulders',15],['triceps',5]],
+ 'chest-dips':[['chest',55],['triceps',30],['shoulders',15]],
+ 'triceps-dips':[['triceps',60],['chest',25],['shoulders',15]],
+ 'barbell-row':[['lats',45],['back',25],['biceps',20],['lowerback',10]],
+ 'seated-cable-row':[['lats',45],['back',25],['biceps',20],['lowerback',10]],
+ 'db-row':[['lats',50],['back',20],['biceps',20],['forearms',10]],
+ 'tbar-row':[['lats',45],['back',25],['biceps',20],['lowerback',10]],
+ 'pull-up':[['lats',50],['biceps',25],['back',20],['forearms',5]],
+ 'lat-pulldown':[['lats',50],['biceps',25],['back',20],['forearms',5]],
+ 'db-shoulder-press':[['frontdelt',45],['sidedelt',25],['triceps',25],['abs',5]],
+ 'machine-shoulder-press':[['frontdelt',45],['sidedelt',25],['triceps',25],['abs',5]],
+ 'standing-dumbbell-overhead-press':[['frontdelt',45],['sidedelt',25],['triceps',25],['abs',5]],
+ 'lateral-raise':[['sidedelt',70],['frontdelt',15],['traps',10],['reardelt',5]],
+ 'cable-lateral':[['sidedelt',70],['frontdelt',15],['traps',10],['reardelt',5]],
+ 'rear-delt-fly':[['reardelt',60],['back',25],['traps',15]],
+ 'face-pull':[['reardelt',45],['back',30],['traps',15],['biceps',10]],
+ 'back-squat':[['quads',50],['glutes',25],['hams',15],['lowerback',10]],
+ 'hack-squat':[['quads',65],['glutes',25],['hams',10]],
+ 'leg-press':[['quads',60],['glutes',25],['hams',15]],
+ 'goblet-squat':[['quads',55],['glutes',25],['adductors',10],['abs',10]],
+ 'bulgarian-split':[['quads',50],['glutes',30],['hams',15],['abs',5]],
+ 'walking-lunge':[['quads',45],['glutes',30],['hams',20],['calves',5]],
+ 'rdl':[['hams',50],['glutes',30],['lowerback',15],['forearms',5]],
+ 'deadlift':[['hams',35],['glutes',30],['lowerback',20],['traps',10],['forearms',5]],
+ 'hip-thrust':[['glutes',70],['hams',20],['quads',10]],
+ 'lying-leg-curl':[['hams',75],['glutes',15],['calves',10]],
+ 'leg-extension':[['quads',90],['abs',10]],
+ 'standing-calf':[['calves',85],['hams',10],['quads',5]],
+ 'seated-calf':[['calves',90],['hams',10]],
+ 'db-curl':[['biceps',75],['forearms',25]],
+ 'barbell-curl':[['biceps',75],['forearms',25]],
+ 'hammer-curl':[['biceps',60],['forearms',40]],
+ 'rope-pushdown':[['triceps',85],['forearms',15]],
+ 'bar-pushdown':[['triceps',85],['forearms',15]],
+ 'plank':[['abs',60],['lowerback',20],['glutes',20]],
+ 'crunch':[['abs',90],['lowerback',10]],
+ 'shrug':[['traps',80],['forearms',20]],
+ 'pushup-mountain-climber':[['abs',50],['shoulders',25],['quads',25]]
+};
+/* documented pattern defaults: used only until a movement gets its own authored profile */
+const LOAD_PATTERN={
+ chest:[['chest',60],['triceps',20],['shoulders',15],['abs',5]],
+ lats:[['lats',50],['back',25],['biceps',20],['forearms',5]],
+ back:[['back',45],['lats',25],['biceps',20],['traps',10]],
+ shoulders:[['frontdelt',40],['sidedelt',35],['triceps',20],['traps',5]],
+ frontdelt:[['frontdelt',45],['sidedelt',25],['triceps',25],['abs',5]],
+ sidedelt:[['sidedelt',70],['frontdelt',15],['traps',10],['reardelt',5]],
+ reardelt:[['reardelt',55],['back',30],['traps',15]],
+ biceps:[['biceps',75],['forearms',25]],
+ triceps:[['triceps',80],['chest',10],['shoulders',10]],
+ forearms:[['forearms',85],['biceps',15]],
+ quads:[['quads',55],['glutes',25],['hams',15],['abs',5]],
+ hams:[['hams',55],['glutes',30],['lowerback',15]],
+ glutes:[['glutes',65],['hams',25],['quads',10]],
+ calves:[['calves',90],['hams',10]],
+ abs:[['abs',70],['lowerback',15],['quads',15]],
+ traps:[['traps',75],['back',25]],
+ adductors:[['adductors',75],['quads',25]],
+ lowerback:[['lowerback',60],['glutes',25],['hams',15]],
+ cardio:[['quads',40],['calves',25],['hams',20],['glutes',15]],
+ wrist:[['forearms',85],['biceps',15]]
+};
+function loadProfile(e){
+  if(!e)return [];
+  const own=LOAD_SPLIT[e.id];
+  if(own&&own.length)return own;
+  if(/cardio/i.test(String(e.eq||'')))return LOAD_PATTERN.cardio;
+  return LOAD_PATTERN[e.m]||[[e.m||'chest',100]];
+}
 function muscleShares(e){
-  const pri=[e.m].filter(Boolean);
-  const sec=(e.sec||[]).filter(m=>m!==e.m).slice(0,2);
-  const out=[];
-  if(pri.length)out.push({m:pri[0],pct:75,target:true});
-  if(sec.length==2){out.push({m:sec[0],pct:15});out.push({m:sec[1],pct:10});}
-  else if(sec.length==1)out.push({m:sec[0],pct:25});
-  return out;
+  const prof=loadProfile(e);
+  const sum=prof.reduce((a,r)=>a+(+r[1]||0),0)||1;
+  /* every muscle with a non-zero share is a target of the movement, which is what his reference
+     shows: four badges on a push-up, not one. */
+  return prof.filter(r=>r[0]&&+r[1]>0).map(r=>({m:r[0],pct:Math.round(+r[1]/sum*100),target:true}));
 }
 
 /* ---------- per-exercise history ---------- */
@@ -7416,7 +7495,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v194';
+const BUILD='fh-v195';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
