@@ -3941,6 +3941,26 @@ function openMedia(id){
         }
       },{passive:true});
       st.addEventListener('dblclick',ev=>{ zoomAt(ev.clientX,ev.clientY) });
+      /* v230: the pan was bound to touch events only, so it worked under a finger and did nothing under
+         a mouse. A desktop browser, and any harness that drives one, could zoom but never move the
+         picture. Pointer events cover the mouse and the pen; the touch handlers above are left alone so
+         the pinch gesture keeps working exactly as it did. */
+      let mdown=false;
+      st.addEventListener('pointerdown',ev=>{
+        if(ev.pointerType==='touch'||z<=1)return;
+        mdown=true; px=ev.clientX; py=ev.clientY;
+        try{ st.setPointerCapture(ev.pointerId) }catch(e){}
+      });
+      st.addEventListener('pointermove',ev=>{
+        if(ev.pointerType==='touch'||!mdown||z<=1)return;
+        tx+=(ev.clientX-px); ty+=(ev.clientY-py);
+        px=ev.clientX; py=ev.clientY;
+        paint(false);
+      });
+      const endDrag=ev=>{ if(!ev||ev.pointerType!=='touch')mdown=false };
+      st.addEventListener('pointerup',endDrag);
+      st.addEventListener('pointercancel',endDrag);
+      st.addEventListener('pointerleave',endDrag);
       const zb=document.createElement('button');
       zb.className='iconbtn'; zb.id='mZoom'; zb.setAttribute('aria-label',LANG==='en'?'Zoom':'تكبير');
       zb.style.cssText='position:absolute;inset-inline-end:12px;bottom:12px;width:38px;height:38px;z-index:3;background:rgba(11,15,26,.72);color:#fff';
@@ -5925,7 +5945,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v229';
+const BUILD='fh-v230';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
