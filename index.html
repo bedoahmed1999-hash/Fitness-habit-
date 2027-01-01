@@ -153,7 +153,7 @@ if(l==='en'){d.className=(d.className?d.className+' ':'')+'i18n-pending';
 .tabrow::-webkit-scrollbar{display:none}
 .mtab{flex:0 0 auto;background:transparent;border:1px solid var(--line);color:var(--mu);border-radius:999px;padding:6px 9px;
   font-size:12px;font-weight:700;white-space:nowrap;line-height:1.2}
-.mtab.on{background:rgba(255,106,61,.16);border-color:rgba(255,106,61,.5);color:var(--coral)}
+.mtab.on{background:rgba(255,106,61,.16);border-color:rgba(255,106,61,.5);color:var(--tint-coral-ink)}
 .hrow2{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
 .hrow2 .d{display:flex;flex-direction:column;align-items:center;min-width:34px}
 .hrow2 .d b{font-size:15px}.hrow2 .d span{font-size:10px;color:var(--mu2);line-height:1.1}
@@ -446,7 +446,7 @@ input,select{font-family:inherit;color:inherit}
 .fab svg{width:25px;height:25px;stroke:var(--on-sage);fill:none;stroke-width:2}
 .fabtab.on .fab{transform:translateY(-2px);box-shadow:0 12px 26px -6px rgba(255,106,61,1),0 0 0 5px rgba(9,12,20,.92)}
 .fablab{font-size:10.5px;font-weight:800;letter-spacing:.2px;color:var(--mu)}
-.fabtab.on .fablab{color:var(--coral)}
+.fabtab.on .fablab{color:var(--tint-coral-ink)}
 .wcard.stickytoday,.stickytoday{position:-webkit-sticky;position:sticky!important;top:6px!important;z-index:12;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .tab.on .ic{background:var(--blueBg);transform:translateY(-1px)}
 .tab:active .ic{transform:scale(.92)}
@@ -819,7 +819,7 @@ body{background-attachment:fixed}
   border-top:0;box-shadow:0 -1px 0 rgba(255,255,255,.07),0 -18px 34px -22px #000}
 .tab.on .ic{background:linear-gradient(180deg,rgba(255,106,61,.30),rgba(255,106,61,.08));
   box-shadow:0 1px 0 var(--line-strong) inset,0 -1px 0 rgba(0,0,0,.4) inset,0 8px 16px -10px rgba(255,106,61,.95)}
-.tab.on{color:var(--coral)}
+.tab.on{color:var(--tint-coral-ink)}
 .tab:active .ic{transform:translateY(1px) scale(.93)}
 
 /* small parts */
@@ -950,13 +950,13 @@ body{background-attachment:fixed}
 .wcard{background-image:radial-gradient(130% 100% at 100% 0,rgba(255,106,61,.20),rgba(255,106,61,0) 62%),
   linear-gradient(180deg,#2A3450 0%,#1D2438 42%,var(--card) 100%)}
 /* stats read as three different things */
-.stat:nth-child(1){--sc:var(--coral)}
-.stat:nth-child(2){--sc:var(--coral)}
+.stat:nth-child(1){--sc:var(--tint-coral-ink)}
+.stat:nth-child(2){--sc:var(--tint-coral-ink)}
 .stat:nth-child(3){--sc:var(--warn-ink)}
 .stat{border-top:2px solid var(--sc,var(--pressed));padding-top:14px}
 .stat .v{color:var(--sc,#fff)}
 /* sections stay distinguishable when active */
-.tab[data-tab="coach"].on{color:var(--coral)}
+.tab[data-tab="coach"].on{color:var(--tint-coral-ink)}
 .tab[data-tab="coach"].on .ic{background:linear-gradient(180deg,rgba(69,227,155,.30),rgba(69,227,155,.06));box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 10px 18px -12px rgba(69,227,155,.9)}
 /* the rest bar goes green when it is time to work */
 .restbar .ring circle:last-of-type{stroke:var(--coral)}
@@ -969,21 +969,21 @@ body{background-attachment:fixed}
 .daypick:active{transform:translateY(2px);box-shadow:0 1px 0 var(--raised) inset,0 0 0 var(--raised)}
 .daypick.on{background:linear-gradient(180deg,rgba(255,106,61,.20),rgba(255,106,61,.07));border-color:rgba(255,106,61,.5);
   box-shadow:0 1px 0 var(--pressed) inset,0 2px 0 rgba(10,90,52,.9)}
-.daypick .tickmark{width:22px;height:22px;flex:0 0 auto;color:var(--coral)}
+.daypick .tickmark{width:22px;height:22px;flex:0 0 auto;color:var(--tint-coral-ink)}
 .daypick .tickmark svg{width:22px;height:22px;stroke:var(--coral);stroke-width:3}
 /* week rows: the day column can never overlap the name */
 .dayrow .dn{font-variant-numeric:tabular-nums}
 .dayrow.today{background:linear-gradient(90deg,rgba(255,106,61,.14),transparent 62%);border-radius:12px}
 .dayrow .dn{color:var(--ink-2)}
 .dayrow.today .dn{color:#3FE391;text-shadow:0 0 18px rgba(255,106,61,.45)}
-.dayrow.tomorrow .dn{color:var(--coral)}
+.dayrow.tomorrow .dn{color:var(--tint-coral-ink)}
 .dayrow.today .grow>div:first-child{color:#EAFBF2}
 </style>
 <style id="fx9">
 .reltag{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:11px;font-weight:900;
   letter-spacing:.02em;vertical-align:middle;margin-inline-start:6px;white-space:nowrap}
 .reltag.today{background:rgba(255,106,61,.20);color:#4BF0A0;box-shadow:0 1px 0 var(--pressed) inset,0 0 0 1px rgba(255,106,61,.45)}
-.reltag.tomorrow{background:rgba(255,106,61,.18);color:var(--coral);box-shadow:0 1px 0 var(--pressed) inset,0 0 0 1px rgba(255,106,61,.45)}
+.reltag.tomorrow{background:rgba(255,106,61,.18);color:var(--tint-coral-ink);box-shadow:0 1px 0 var(--pressed) inset,0 0 0 1px rgba(255,106,61,.45)}
 .reltag.week{background:rgba(255,255,255,.07);color:var(--ink-2);box-shadow:0 0 0 1px var(--pressed)}
 </style>
 <style id="fx10">
@@ -1038,7 +1038,7 @@ html[dir="rtl"] #aiSend svg{transform:scaleX(-1)}
 /* inside the app the top corner belongs to the streak, so the state floats above the tab bar */
 #dlChip.app{inset-inline-end:auto;top:auto;left:50%;transform:translateX(-50%);
   bottom:calc(74px + env(safe-area-inset-bottom,0px));box-shadow:0 14px 30px -16px #000}
-#dlChip .num{color:var(--coral);font-weight:800;font-size:12.5px}
+#dlChip .num{color:var(--tint-coral-ink);font-weight:800;font-size:12.5px}
 
 /* v139: a 180 px GIF is shown at its own size, centred, instead of being stretched to the card width */
 .demo2gif{display:grid;place-items:center;background:transparent;border-radius:14px;padding:18px 0}
@@ -1071,7 +1071,7 @@ html[dir="rtl"] #aiSend svg{transform:scaleX(-1)}
 .chip.on,.envchip.on{color:var(--on-active)!important}
 
 /* coral is a fill, not an ink: text that used it moves to the tint ink so it can be read */
-[style*="color:var(--coral)"],[style*="color: var(--coral)"],[style*="color:#FF6A3D"],[style*="color:#45DFC7"]{color:var(--tint-coral-ink)!important}
+[style*="color:var(--tint-coral-ink)"],[style*="color: var(--coral)"],[style*="color:#FF6A3D"],[style*="color:#45DFC7"]{color:var(--tint-coral-ink)!important}
 html[data-theme="dark"] [style*="color:#2A1B16"],html[data-theme="dark"] [style*="color: #2A1B16"]{color:var(--ink)!important}
 html[data-theme="light"] [style*="color:#F8EFE6"],html[data-theme="light"] [style*="color:#FFF6EE"]{color:var(--ink)!important}
 
@@ -1175,7 +1175,7 @@ img,video{filter:var(--img-filter);background:var(--art-pad)!important}
   box-shadow:var(--card-shadow)!important}
 .aib.ab .tiny.mut,.aib.ab .mut{color:var(--ink-3)!important}
 .aib.ub{background:var(--active-fill)!important;color:var(--on-active)!important;border:1px solid var(--line-strong)!important}
-.aib.ab.err{background:var(--card)!important;border-color:var(--coral)!important;color:var(--ink)!important}
+.aib.ab.err{background:var(--card)!important;border-color:var(--tint-coral-ink)!important;color:var(--ink)!important}
 .aib.ab.plan{background:var(--card)!important;color:var(--ink)!important}
 /* first-run builder: the cards were a whisper against the page and the controls were invisible */
 .fe-card{background:var(--card)!important;border:1px solid var(--line-strong)!important;
@@ -1184,8 +1184,8 @@ img,video{filter:var(--img-filter);background:var(--art-pad)!important}
 .fe-card .fe-ss{color:var(--ink-3)!important;font-size:12.5px!important;font-weight:600;line-height:1.5}
 .fe-lab{color:var(--ink-2)!important}
 .fe-radio{border-color:var(--ink-3)!important}
-.fe-card.on{border-color:var(--coral)!important;background:var(--tint-coral)!important}
-.fe-card.on .fe-radio{border-color:var(--coral)!important}
+.fe-card.on{border-color:var(--tint-coral-ink)!important;background:var(--tint-coral)!important}
+.fe-card.on .fe-radio{border-color:var(--tint-coral-ink)!important}
 .fe-card.on .fe-radio:after{background:var(--coral)!important}
 .fe-seg button{color:var(--ink-2)!important}
 .fe-seg button.on{background:var(--coral)!important;color:var(--on-coral)!important;box-shadow:none!important}
@@ -1223,7 +1223,7 @@ h1,h2,h3,h4,.h1,.h2,.h3,.ttl{font-family:var(--fontHead)!important;font-weight:8
 #openSettings:active{opacity:.7}
 /* v178: the session screen's own leftovers */
 .chip.on,.envchip.on{background:var(--coral)!important;color:var(--on-coral)!important;
-  border-color:var(--coral)!important;box-shadow:none!important}
+  border-color:var(--tint-coral-ink)!important;box-shadow:none!important}
 .pbar{height:6px!important;border-radius:999px!important;background:var(--raised)!important;
   border:1px solid var(--line)!important;box-shadow:none!important;overflow:hidden}
 .pbar i{background:var(--coral)!important;border-radius:999px!important;box-shadow:none!important}
@@ -3695,11 +3695,11 @@ function offerEarlyStart(sid,day){
     const accent='var(--coral)';
     const sessionHTML = changed
       ? `<span class="mut" style="text-decoration:line-through;font-weight:600">${nameOf(ch.from)}</span>
-         <span style="color:var(--coral);font-weight:800">${nameOf(ch.to)}</span>`
+         <span style="color:var(--tint-coral-ink);font-weight:800">${nameOf(ch.to)}</span>`
       : `<span style="font-weight:${isTap?800:600};color:${isRest?'var(--mu)':'var(--fg)'};opacity:${isTap?1:.62}">${nameOf(cur)}</span>`;
     return `<div class="wkrow" style="padding:9px 0;border-top:1px solid var(--line);${isTap?'background:rgba(255,106,61,.10);border-radius:10px;padding-inline:8px;margin-inline:-8px;':''}">
       <span class="wkdate">
-        <span class="wkd" style="font-weight:${isTap||changed?800:600};${changed&&!isTap?'color:var(--coral);':''}${isTap?'':';opacity:'+(changed?1:.7)}">${wd}</span>
+        <span class="wkd" style="font-weight:${isTap||changed?800:600};${changed&&!isTap?'color:var(--tint-coral-ink);':''}${isTap?'':';opacity:'+(changed?1:.7)}">${wd}</span>
         <span class="wkn tiny mut">${ds}</span>
         ${isTap?`<span class="tiny" style="font-size:10.5px;font-weight:800;color:${accent};border:1px solid rgba(255,106,61,.45);border-radius:999px;padding:1px 7px">${LANG==='en'?'this one':'ده'}</span>`:''}
       </span>
@@ -4284,7 +4284,7 @@ function exPickSheet(kind){
     return `<button class="row" data-v="${v}" style="width:100%;gap:12px;padding:12px 4px;background:none;border:0;border-top:1px solid var(--line);align-items:center;text-align:start">
       ${icon}
       <span class="grow" style="font-size:15px;font-weight:${on?800:600};color:${on?'#fff':'var(--fg)'}">${LANG==='en'?en:ar}</span>
-      ${on?`<span style="width:20px;height:20px;color:var(--coral);display:block">${IC.check}</span>`:''}
+      ${on?`<span style="width:20px;height:20px;color:var(--tint-coral-ink);display:block">${IC.check}</span>`:''}
     </button>`;
   };
   const title=kind==='type'?(LANG==='en'?'Type':'النوع'):(kind==='eq'?(LANG==='en'?'Equipment':'الأدوات'):(LANG==='en'?'Muscles':'العضلات'));
@@ -4626,7 +4626,7 @@ function renderWorkout(){
          <div class="lab">${sid?(LANG==='en'?"Today's workout":'تمرين النهاردة'):(LANG==='en'?'Next workout':'التمرين الجاي')}${!sid&&ns.days?(ns.days===1?(LANG==='en'?' · tomorrow':' · بكرة'):(LANG==='en'?' · in '+L(ns.days)+' days':' · بعد '+L(ns.days)+' أيام')):''}</div>
          <div class="ttl">${dayTitle(s)}</div>
          <div class="mut tiny">${(()=>{const ttl=String(nm(s));const names=s.mus.map(m=>LANG==="en"?mus(m):mAr(m));const rest=names.filter(n=>ttl.indexOf(n)<0);const lab=LANG==="en"?SPLIT(S.sched.split).en:SPLIT(S.sched.split).ar;return rest.length?lab+" · "+rest.join(" · "):lab})()}</div>
-         <div style="margin-top:8px"><span class="pill" style="background:rgba(255,106,61,.14);color:var(--coral)">${envName(envOf(new Date().getDay()))}</span></div>
+         <div style="margin-top:8px"><span class="pill" style="background:rgba(255,106,61,.14);color:var(--tint-coral-ink)">${envName(envOf(new Date().getDay()))}</span></div>
        </div>
        <button class="iconbtn" id="planBtn">${IC.list}</button>
      </div>
@@ -4736,6 +4736,10 @@ function workRow(label,big,formula,cite){
 }
 
 let BODY_HOST=null;
+function wireBandChips(root){
+  const t=root||document;
+  $$('[data-pal]',t).forEach(b=>b.onclick=()=>{bodyData().act=b.dataset.pal;save();try{renderBody()}catch(e){}try{renderTab(curTab)}catch(e){}});
+}
 function openBody(){
   const en=LANG==='en';
   const el=mkScreen({title:en?'Body':'الجسم',body:'<div id="bodyRoot"></div>'});
@@ -4747,6 +4751,8 @@ function openBody(){
 
 function renderBody(){
   const t=BODY_HOST; if(!t)return;
+  /* v207: the band chips live on the Body screen as well as the tab, so they are wired from one place */
+  setTimeout(()=>{try{wireBandChips(t)}catch(e){}},0);
   const bd=bodyData(), list=bodySorted(), latest=list[0]||null, prev=list[1]||null;
   const c=energyCalc(latest);
   const en=LANG==='en';
@@ -5245,7 +5251,7 @@ function renderAccount(){
        <div style="text-align:center;flex:1"><div style="font-size:15px;font-weight:800" class="num">${p.perWeek} / أسبوع</div><div class="tiny mut">عدد الحصص</div></div>
      </div>
      <button id="weightCell" aria-label="${LANG==='en'?'Weight':'الوزن'}" style="width:100%;display:flex;align-items:center;gap:12px;margin-top:14px;padding:13px 0 3px;border:0;border-top:1px solid var(--line);background:none;text-align:start;cursor:pointer">
-       <span style="width:20px;height:20px;flex:0 0 auto;color:var(--coral);display:block">${IC.plus}</span>
+       <span style="width:20px;height:20px;flex:0 0 auto;color:var(--tint-coral-ink);display:block">${IC.plus}</span>
        <span class="grow" style="min-width:0">
          <span style="display:block;font-size:15px;font-weight:800">${LANG==='en'?'Weight':'الوزن'}</span>
          <span class="tiny mut num" style="display:block;line-height:1.4">${curWeightKg()?((LANG==='en'?'Current: ':'الحالي: ')+kg(curWeightKg())+' '+(LANG==='en'?'kg':'كجم')):(LANG==='en'?'Not saved yet':'لسه متسجلش')}</span>
@@ -5273,7 +5279,7 @@ function renderAccount(){
    <div class="card anim" style="padding:12px 14px">
      <div class="row" style="justify-content:space-between">
        <div class="row" style="gap:10px">
-         <span style="width:20px;height:20px;color:var(--coral)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3l2.2 5.3L20 10l-5.8 1.7L12 17l-2.2-5.3L4 10l5.8-1.7L12 3z"/></svg></span>
+         <span style="width:20px;height:20px;color:var(--tint-coral-ink)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3l2.2 5.3L20 10l-5.8 1.7L12 17l-2.2-5.3L4 10l5.8-1.7L12 3z"/></svg></span>
          <div>
            <div style="font-size:15px;font-weight:800">${LANG==='en'?'AI coach':'المدرب'}</div>
            <div class="tiny mut">${LANG==='en'?'Ready - it answers from your own setup':'جاهز - بيرد من إعدادك انت'}</div>
@@ -6249,7 +6255,7 @@ function drawWarm(){
     <div class="card" style="margin-top:6px">
       <div class="row" style="justify-content:space-between;align-items:flex-start">
         <div class="grow">
-          <div class="tiny" style="color:var(--coral);font-weight:800;letter-spacing:.04em">${LANG==='en'?'WARM-UP':'تسخين'}</div>
+          <div class="tiny" style="color:var(--tint-coral-ink);font-weight:800;letter-spacing:.04em">${LANG==='en'?'WARM-UP':'تسخين'}</div>
           <div style="font-size:19px;font-weight:800;margin-top:3px">${LANG==='en'?'Built from what this session trains':'متظبط على اللي هتتمرن عليه'}</div>
           <div class="tiny mut" style="margin-top:4px">${LANG==='en'?'Short sets to wake the joints you are about to load. Not counted in your sets.':'حركات قصيرة تجهّز المفاصل اللي هتشتغل عليها. مش بتتحسب في مجموعاتك.'}</div>
         </div>
@@ -6352,7 +6358,7 @@ function drawCool(){
     <div class="card" style="margin-top:6px">
       <div class="row" style="justify-content:space-between;align-items:flex-start">
         <div class="grow">
-          <div class="tiny" style="color:var(--coral);font-weight:800;letter-spacing:.04em">${LANG==='en'?'COOL-DOWN':'تهدئة'}</div>
+          <div class="tiny" style="color:var(--tint-coral-ink);font-weight:800;letter-spacing:.04em">${LANG==='en'?'COOL-DOWN':'تهدئة'}</div>
           <div style="font-size:19px;font-weight:800;margin-top:3px">${LANG==='en'?'Stretches for what you just trained':'استرتش لللي لسه خلصته'}</div>
           <div class="tiny mut" style="margin-top:4px">${LANG==='en'?'Part of the session, not counted in your sets.':'جزء من التمرين، ومش بيتحسب في مجموعاتك.'}</div>
         </div>
@@ -6918,7 +6924,7 @@ function openSwap(curId){
   const rest=DB.exercises.filter(x=>free(x)&&x.m!==e.m).sort((a,b)=>rot(a.m)-rot(b.m)||gi(a.m)-gi(b.m));
   const loggedN=(R&&R.ex&&R.ex[R.i])?R.ex[R.i].sets.filter(x=>x.done).length:0;
   const body=openSheet('بدّل التمرين',`
-    ${loggedN?`<div class="tiny" style="margin-bottom:10px;color:var(--coral);font-weight:700;line-height:1.5">${LANG==='en'?('You already logged '+loggedN+' '+(loggedN===1?'set':'sets')+' on this one - it comes across the swap.'):('انت سجلت '+loggedN+' مجموعة على التمرين ده - هتتنقل معاك بعد التبديل.')}</div>`:''}
+    ${loggedN?`<div class="tiny" style="margin-bottom:10px;color:var(--tint-coral-ink);font-weight:700;line-height:1.5">${LANG==='en'?('You already logged '+loggedN+' '+(loggedN===1?'set':'sets')+' on this one - it comes across the swap.'):('انت سجلت '+loggedN+' مجموعة على التمرين ده - هتتنقل معاك بعد التبديل.')}</div>`:''}
     <div class="tiny mut" style="margin-bottom:10px">${LANG==='en'?(mus(e.m)+' alternatives first'):('بدائل '+mAr(e.m)+' الأول')}</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       ${same.map(x=>`<button class="card tight" data-sw="${x.id}" style="text-align:center;margin:0;padding:12px 8px">
@@ -7564,7 +7570,7 @@ function openSettings(){
     const perm=(typeof Notification!=='undefined')?Notification.permission:'unsupported';
     const permTxt=perm==='granted'?(LANG==='en'?'on':'مفعّل'):perm==='denied'?(LANG==='en'?'blocked':'مقفول'):(LANG==='en'?'not allowed yet':'لسه مش مسموح');
     const rowBtn=(id,ic,t,sub)=>`<button class="row" id="${id}" style="width:100%;gap:12px;padding:14px 16px;background:none;border:0;align-items:center;text-align:start">
-      <span style="width:20px;height:20px;flex:0 0 auto;color:var(--coral);display:block">${ic}</span>
+      <span style="width:20px;height:20px;flex:0 0 auto;color:var(--tint-coral-ink);display:block">${ic}</span>
       <span class="grow" style="min-width:0"><span style="display:block;font-size:15px;font-weight:800">${t}</span><span class="tiny mut" style="display:block;line-height:1.4">${sub}</span></span>
       <span style="width:16px;height:16px;flex:0 0 auto;color:var(--mu2);transform:scaleX(-1);display:block">${IC.back}</span>
     </button>`;
@@ -7655,7 +7661,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v206';
+const BUILD='fh-v207';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -8190,7 +8196,7 @@ function openProgress(){
       <div class="row" style="justify-content:space-between;align-items:center">
         <div><div style="font-size:15.5px;font-weight:800">${LANG==='en'?'Weight':'الوزن'}</div>
         <div class="tiny mut">${lastW?((LANG==='en'?'Last: ':'آخر مرة: ')+kg(lastW.kg)+' '+(LANG==='en'?'kg':'كجم')+' · '+fmtDay(lastW.d)):(LANG==='en'?'Not logged yet':'لسه مسجلتهوش')}</div>
-        ${(S.weights||[]).length>1?`<div class="tiny" style="margin-top:3px;color:var(--coral);font-weight:700">${(()=>{const a=(S.weights||[]).slice().sort((x,y)=>x.d<y.d?-1:1);const d=Math.round((a[a.length-1].kg-a[0].kg)*10)/10;return iso((d>0?'+':'')+kg(d)+' '+(LANG==='en'?'kg since '+fmtDay(a[0].d):'كجم من '+fmtDay(a[0].d)));})()}</div>`:''}</div>
+        ${(S.weights||[]).length>1?`<div class="tiny" style="margin-top:3px;color:var(--tint-coral-ink);font-weight:700">${(()=>{const a=(S.weights||[]).slice().sort((x,y)=>x.d<y.d?-1:1);const d=Math.round((a[a.length-1].kg-a[0].kg)*10)/10;return iso((d>0?'+':'')+kg(d)+' '+(LANG==='en'?'kg since '+fmtDay(a[0].d):'كجم من '+fmtDay(a[0].d)));})()}</div>`:''}</div>
         <button class="btn sm go" id="pgW">${IC.plus||''}<span>${LANG==='en'?'Log':'سجّل'}</span></button>
       </div>
       ${wSpark(wl)}
@@ -9437,7 +9443,7 @@ function aiPlanCard(m){
   return `<div class="aib ab plan" data-nol10n style="padding:14px">
     <div class="row" style="justify-content:space-between;align-items:flex-start">
       <div class="grow">
-        <div class="tiny" style="color:var(--coral);font-weight:800;letter-spacing:.04em">${LANG==='en'?'NEW ROUTINE':'روتين جديد'}</div>
+        <div class="tiny" style="color:var(--tint-coral-ink);font-weight:800;letter-spacing:.04em">${LANG==='en'?'NEW ROUTINE':'روتين جديد'}</div>
         <div style="font-size:16px;font-weight:800;margin-top:3px">${esc(m.name||'')}</div>
         <div class="tiny mut" style="margin-top:2px">${nEx(ids.length)}</div>
       </div>
@@ -9490,7 +9496,7 @@ function aiMealsCard(m){
     </div>`).join('')}
     <div class="row" style="gap:10px;align-items:baseline;padding:8px 0 2px;border-top:1px solid var(--line)">
       <span class="grow" style="font-size:13px;font-weight:800">${en?'Day total':'إجمالي اليوم'}</span>
-      <span class="num" style="font-size:14px;font-weight:800;color:var(--coral)">${tot}</span><span class="tiny mut">kcal</span>
+      <span class="num" style="font-size:14px;font-weight:800;color:var(--tint-coral-ink)">${tot}</span><span class="tiny mut">kcal</span>
       ${pt?`<span class="num" style="font-size:13px;font-weight:800">${pt}</span><span class="tiny mut">g</span>`:''}
     </div>
     <div style="font-size:13px;line-height:1.6;margin-top:8px;white-space:pre-wrap">${esc(m.tail||'')}</div>
@@ -9576,7 +9582,7 @@ function milestonesCard(){
       <span style="width:10px;height:10px;border-radius:50%;flex:0 0 auto;background:${m.done?'var(--coral)':(m.current?'var(--coral)':'var(--line-strong)')}"></span>
       <span class="grow" style="font-size:14px;font-weight:${m.current?800:600};${m.done?'opacity:.6':''}">${kg(m.kg)} kg</span>
       <span class="tiny mut">${fmt(m.date)}</span>
-      ${m.current?`<span class="tiny" style="font-size:10.5px;font-weight:800;color:var(--coral);border:1px solid rgba(255,106,61,.45);border-radius:999px;padding:1px 7px">${en?'now':'دلوقتي'}</span>`:''}
+      ${m.current?`<span class="tiny" style="font-size:10.5px;font-weight:800;color:var(--tint-coral-ink);border:1px solid rgba(255,106,61,.45);border-radius:999px;padding:1px 7px">${en?'now':'دلوقتي'}</span>`:''}
     </div>`).join('')}</div>
   </div>`;
 }
@@ -9604,7 +9610,7 @@ function nutritionCard(){
     </div>
     <div class="tiny mut" style="margin-top:10px">${en?'Protein at 1.8 g per kg of bodyweight - the same rule as the Body screen. The rate is yours to change:':'البروتين 1.8 جرام لكل كيلو من وزنك - نفس قاعدة شاشة الجسم. المعدل انت اللي تحدده:'}</div>
     <div class="row" style="gap:8px;margin-top:8px">${[0.25,0.5,0.75].map(r=>`<button class="btn sm ${(+S.rate||0.5)===r?'go':'soft'} grow" data-rate="${r}">${r} kg/${en?'wk':'أسبوع'}</button>`).join('')}</div>
-    ${(+S.goalKg>0)?(()=>{const g=+S.goalKg;const left=Math.max(0,(+S.profile.weight||0)-g);const wk=left/Math.max(0.1,n.rate);const dt=new Date(Date.now()+wk*7*864e5);const when=dt.toLocaleDateString(en?'en-GB':'ar-EG-u-nu-latn',{day:'numeric',month:'short',year:'numeric'});return `<div class="tiny" style="margin-top:12px;line-height:1.6;color:var(--coral)">${en?`Goal ${kg(g)} kg: ${kg(left)} kg to go, about ${Math.ceil(wk)} weeks at ${n.rate} kg a week, around ${when}.`:`هدفك ${kg(g)} كجم: فاضل ${kg(left)} كجم، حوالي ${Math.ceil(wk)} أسبوع بمعدل ${n.rate} كجم في الأسبوع، يعني حوالي ${when}.`}</div>`})():''}
+    ${(+S.goalKg>0)?(()=>{const g=+S.goalKg;const left=Math.max(0,(+S.profile.weight||0)-g);const wk=left/Math.max(0.1,n.rate);const dt=new Date(Date.now()+wk*7*864e5);const when=dt.toLocaleDateString(en?'en-GB':'ar-EG-u-nu-latn',{day:'numeric',month:'short',year:'numeric'});return `<div class="tiny" style="margin-top:12px;line-height:1.6;color:var(--tint-coral-ink)">${en?`Goal ${kg(g)} kg: ${kg(left)} kg to go, about ${Math.ceil(wk)} weeks at ${n.rate} kg a week, around ${when}.`:`هدفك ${kg(g)} كجم: فاضل ${kg(left)} كجم، حوالي ${Math.ceil(wk)} أسبوع بمعدل ${n.rate} كجم في الأسبوع، يعني حوالي ${when}.`}</div>`})():''}
     <button class="btn sm soft" data-goalkg="1" style="margin-top:10px">${en?'Set goal weight':'حدد وزنك المستهدف'}${(+S.goalKg>0)?' · '+kg(S.goalKg)+' kg':''}</button>
     <div class="tiny mut" style="margin-top:12px;line-height:1.6">${en
       ?(w4&&w8&&w12?`If you keep this up: about ${kg(w4.kg)} kg in 4 weeks, ${kg(w8.kg)} kg in 8 weeks, ${kg(w12.kg)} kg in 12 weeks. This assumes you eat the number above and train the days in your week - if either changes, the line changes.`:'') 
@@ -9630,7 +9636,7 @@ function renderCoachBody(){
          <div class="tiny mut" style="margin-top:3px;line-height:1.5">${LANG==='en'
            ?'It sees your goal, your week, today’s session and your last workouts.'
            :'بيشوف هدفك وأسبوعك وتمرينة النهاردة وآخر تمارينك.'}</div>
-         <div class="tiny" style="margin-top:4px;color:var(--coral);line-height:1.45">${LANG==='en'
+         <div class="tiny" style="margin-top:4px;color:var(--tint-coral-ink);line-height:1.45">${LANG==='en'
            ?'Ask for a routine and it builds one in the app from your own exercise library.'
            :'اطلب روتين وهو هيعملهولك جوه التطبيق من مكتبة تمارينك.'}</div>
        </div>
@@ -10486,7 +10492,9 @@ const MOVE_BANDS=[
 function calcPrefs(){
   if(!S.calc||typeof S.calc!=='object')S.calc={};
   if(S.calc.bmr!=='inbody')S.calc.bmr='mifflin';
-  if(!('move' in S.calc))S.calc.move=null;
+  /* v207: calc.move belonged to the deleted movement question. Nothing reads it, and a dead key that
+     looks like an input is how it becomes an input again by accident, so it is removed on load. */
+  if('move' in S.calc){try{delete S.calc.move}catch(e){S.calc.move=undefined}}
   return S.calc;
 }
 function energyCalc(rd){
@@ -10574,7 +10582,6 @@ function energyCalc(rd){
   if(!(ht>0))o.need.push('height');
   if(!(age>0))o.need.push('age');
   if(sess==null)o.need.push('sessions');
-  if(!o.move)o.need.push('move');
   o.missing=o.need.slice();
   o.rest={v:o.bmr||0,m:o.bmrSrc};
   const _pb=(typeof PAL_BANDS!=='undefined')?(PAL_BANDS.find(b=>b.k===((bd&&bd.act)||''))||PAL_BANDS[1]):null;
@@ -10745,7 +10752,7 @@ document.addEventListener('click',function(ev){
   if(del){ ev.preventDefault(); foodDel(+del.dataset.fooddel); renderBody(); haptic(8); }
 },true);
 function calcCardsHTML(c,en,goalWord){
-  const nm=k=>en?({weight:'weight',height:'height',age:'age',sessions:'sessions a week',move:'how much you move'})[k]
+  const nm=k=>en?({weight:'weight',height:'height',age:'age',sessions:'sessions a week'})[k]
                 :({weight:'الوزن',height:'الطول',age:'السن',sessions:'عدد الحصص في الأسبوع',move:'مقدار حركتك'})[k];
   const kg1=v=>Math.round(v*100)/100;
   const srcTxt=c.wSrc.kind==='scan'
@@ -10829,6 +10836,9 @@ function calcCardsHTML(c,en,goalWord){
     ${workRow(en?'Activity multiplier':'معامل الحركة',
       c.palUse!=null?String(c.palUse):'—', palLine,
       'IOM 2005 DRI · PAL 1.2–1.9')}
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0 2px">
+      ${PAL_BANDS.map(b=>`<button class="chip ${c.band&&c.band.k===b.k?'on':''}" data-pal="${b.k}" style="height:34px;font-size:12px;flex:0 0 auto;padding:0 11px">${en?b.en:b.ar} <span class="num" style="opacity:.75;font-weight:700">${b.use}</span></button>`).join('')}
+    </div>
     ${workRow(en?'Total burn · TDEE':'إجمالي الحرق · TDEE',
       c.tdee?fmtN(c.tdee)+' kcal':'—',
       c.tdee?(fmtN(c.bmr)+' × '+c.palUse+' = '+fmtN(c.tdee)+' kcal'):(en?'needs the resting burn and the multiplier':'محتاج حرق الراحة والمعامل'),
