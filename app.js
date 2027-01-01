@@ -1921,6 +1921,19 @@ function initLang(){
 }
 
 /* ---------- cardio ---------- */
+/* v219: cardio logged a duration and a distance that could contradict each other, and it carried no
+   calories at all. One MET per machine from the same Compendium the walk block cites, with its code. */
+const CARDIO_MET={treadmill:[3.5,'12020'],bike:[6.8,'02030'],rower:[7.0,'02040'],elliptical:[5.0,'02048'],stairclimb:[9.0,'02010'],stairclimber:[9.0,'02010']};
+/* v220: the sheet already asks for the treadmill incline, and a level-walking MET ignored it. The ACSM
+   walking equation carries the grade, so the treadmill number comes from his own incline and speed
+   instead of a flat table value: VO2 = 3.5 + 0.1 v + 1.8 v g, MET = VO2 / 3.5, v in m/min, g as a fraction.
+   At 5 km/h on the flat it returns 3.38, which is the 3.5 the Compendium prints for level walking. */
+function walkMet(speedKmh,gradePct){
+  const v=Math.max(0,Number(speedKmh)||0)*1000/60;
+  const g=Math.max(0,Number(gradePct)||0)/100;
+  const vo2=3.5+0.1*v+1.8*v*g;
+  return Math.round((vo2/3.5)*100)/100;
+}
 const CARDIO=[
  /* v191: eq was the literal token 'cardio', which printed as lowercase "cardio" under Equipment,
     and the type fell through to Strength because a cardio entry has no kind (audit, v190). */
@@ -2487,26 +2500,71 @@ function openCardioLog(id){
       <button class="btn sm soft" id="cdIP">+1</button></div></div>`:''}
     ${c.lvl?`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div style="font-weight:700">${LANG==='en'?'Level / resistance':'المستوى / المقاومة'}</div>
       <select class="sel num" id="cdLvl" dir="ltr" style="width:90px;text-align:center">${Array.from({length:10},(_,i)=>`<option${i+1===5?' selected':''}>${i+1}</option>`).join('')}</select></div>`:''}
+    <div class="tiny mut" id="cdNote" style="margin-top:4px;line-height:1.5"></div>
+    <div class="tiny" id="cdKcal" style="margin-top:8px;line-height:1.55;color:var(--ink-2)"></div>
     <button class="btn wide" id="cdSave" style="margin-top:8px">${IC.check}<span>${LANG==='en'?'Log cardio':'سجّل الكارديو'}</span></button>`);
   const durIn=$('#cdDur',body);
-  $('#cdM',body).onclick=()=>{durIn.value=Math.max(1,(+durIn.value||15)-5)};
-  $('#cdP',body).onclick=()=>{durIn.value=(+durIn.value||0)+5};
+  const distIn=c.dist?$('#cdDist',body):null;
+  /* v219: whichever field he fills, the other is worked out at the same steady pace the cool-down walk
+     uses, and the sheet says so. Blank is now a real state: an empty duration no longer saves as 1 minute. */
+  const paceNote=()=>{
+    const note=$('#cdNote',body); if(!note)return;
+    const dv=String(durIn.value||'').trim(), kv=distIn?String(distIn.value||'').trim():'';
+    const en=LANG==='en';
+    if(distIn&&kv&&!dv)note.textContent=en?('Minutes worked out from '+kv+' km at a steady '+WALK_KMH+' km/h. It is an estimate.'):('الدقايق محسوبة من '+kv+' كم على سرعة '+WALK_KMH+' كم/س ثابتة. ده تقدير.');
+    else if(distIn&&dv&&!kv)note.textContent=en?('Distance worked out from '+dv+' min at a steady '+WALK_KMH+' km/h. It is an estimate.'):('المسافة محسوبة من '+dv+' دقيقة على سرعة '+WALK_KMH+' كم/س ثابتة. ده تقدير.');
+    else note.textContent='';
+    const kcal=$('#cdKcal',body);
+    if(kcal){
+      const m=CARDIO_MET[c.id]; const kg=+(S.profile&&S.profile.weight)||0;
+      const mins=+dv||(kv?Math.round(+kv/WALK_KMH*60):0);
+      const metOf=cardioMet(c, mins, kv?+kv:0, (($('#cdInc',body)||{}).value||0));
+      if(metOf&&kg&&mins){
+        const src=(c.id==='treadmill'&&+((($('#cdInc',body)||{}).value)||0)>0)?(en?'ACSM walking equation':'معادلة ACSM للمشي'):('MET '+metOf.met+' · '+metOf.code);
+        kcal.textContent=(en?('About '+fmtN(Math.round(kcalFrom(metOf.met,kg,mins)))+' kcal · '+src):('حوالي '+fmtN(Math.round(kcalFrom(metOf.met,kg,mins)))+' سعرة · '+src));
+      }
+      else kcal.textContent='';
+    }
+  };
+  durIn.oninput=paceNote; if(distIn)distIn.oninput=paceNote; paceNote();
+  $('#cdM',body).onclick=()=>{durIn.value=Math.max(1,(+durIn.value||15)-5);paceNote()};
+  $('#cdP',body).onclick=()=>{durIn.value=(+durIn.value||0)+5;paceNote()};
   if($('#cdIM',body)){
     const incIn=$('#cdInc',body);
     const clamp=v=>Math.max(0,Math.min(15,Math.round(v)));
-    $('#cdIM',body).onclick=()=>{incIn.value=clamp((+incIn.value||0)-1)};
-    $('#cdIP',body).onclick=()=>{incIn.value=clamp((+incIn.value||0)+1)};
+    $('#cdIM',body).onclick=()=>{incIn.value=clamp((+incIn.value||0)-1);paceNote()};
+    $('#cdIP',body).onclick=()=>{incIn.value=clamp((+incIn.value||0)+1);paceNote()};
+    incIn.oninput=paceNote;
   }
   $('#cdSave',body).onclick=()=>{
-    const d=Math.max(1,Math.round(+durIn.value||0));
-    const dist=c.dist?(parseFloat($('#cdDist',body).value)||0):0;
+    const rawD=String(durIn.value||'').trim();
+    const rawK=distIn?String(distIn.value||'').trim():'';
+    let dist=c.dist?(parseFloat(rawK)||0):0;
+    let d=rawD?Math.max(1,Math.round(+rawD||0)):0;
+    /* one field fills the other at the walk block's pace; a session can no longer hold a distance and
+       a duration that contradict each other, and an empty duration is no longer saved as one minute */
+    if(!d&&dist>0)d=Math.max(1,Math.round(dist/WALK_KMH*60));
+    if(!dist&&d>0&&c.dist)dist=Math.round((d/60*WALK_KMH)*10)/10;
+    if(!d&&!dist){ d=1; }
+    if(!dist&&c.dist&&d)dist=Math.round((d/60*WALK_KMH)*10)/10;
     const lvl=c.lvl?(+$('#cdLvl',body).value||5):0;
     const inc=c.id==='treadmill'?Math.max(0,Math.min(15,Math.round(+$('#cdInc',body).value||0))):0;
     logCardio(c,d,dist,lvl,inc);
   };
 }
+/* one place that decides the MET for a cardio entry, so the preview and the saved record agree */
+function cardioMet(c,mins,dist,inc){
+  const m=CARDIO_MET[c.id]; if(!m)return null;
+  if(c.id==='treadmill'){
+    const speed=(mins>0&&dist>0)?(dist/(mins/60)):WALK_KMH;
+    return {met:walkMet(speed,inc||0),code:'ACSM'};
+  }
+  return {met:m[0],code:m[1]};
+}
 function logCardio(c,dur,dist,lvl,inc){
   const rec={id:'h'+Date.now(),ts:new Date().toISOString(),sid:'cardio',cardio:true,name:c.ar,nameEn:c.en,dur:dur*60,vol:0,dist,lvl,ex:[]};
+  try{ const m=cardioMet(c,dur,dist,inc), kg=+(S.profile&&S.profile.weight)||0;
+    if(m&&kg&&dur>0){ rec.kcal=Math.round(kcalFrom(m.met,kg,dur)); rec.met=m.met; rec.metCode=m.code; } }catch(e){}
   if(inc)rec.incline=inc;
   S.history=S.history||[];S.history.unshift(rec);save();
   closeSheet();renderTab(curTab);toast(LANG==='en'?('Logged · '+dur+' min'):('اتسجل · '+dur+' دقيقة'));
@@ -5319,7 +5377,7 @@ function openHistory(){
         <div class="card" style="padding:2px 14px">${arr.map(x=>{
           const d=new Date(x.ts);
           const meta=x.cardio
-            ? `${L(mins(x.dur))} ${LANG==='en'?'min cardio':'دقيقة كارديو'}${x.dist?' · '+L(num(x.dist)+' '+(LANG==='en'?'km':'كم')):''}${x.lvl?' · '+(LANG==='en'?'level ':'مستوى ')+L(x.lvl):''}${x.incline?' · '+L(x.incline+'%'):''}`
+            ? `${L(mins(x.dur))} ${LANG==='en'?'min cardio':'دقيقة كارديو'}${x.dist?' · '+L(num(x.dist)+' '+(LANG==='en'?'km':'كم')):''}${x.lvl?' · '+(LANG==='en'?'level ':'مستوى ')+L(x.lvl):''}${x.incline?' · '+L(x.incline+'%'):''}${x.kcal?' · '+L(num(x.kcal)+' '+(LANG==='en'?'kcal':'سعرة')):''}`
             : `${L(x.ex.length)} ${LANG==='en'?'exercises':'تمارين'} · ${L(mins(x.dur))} ${LANG==='en'?'min':'دقيقة'} · ${L(num(x.vol))} ${LANG==='en'?'kg':'كجم'}`;
           return `<div class="hrow" data-h="${x.id}"><div class="d"><b class="num">${d.getDate()}</b><span>${dayShort(d)}</span></div>
             <div class="grow"><div style="font-size:15.5px;font-weight:700">${histName(x)}</div>
@@ -5647,7 +5705,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v217';
+const BUILD='fh-v220';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
