@@ -813,18 +813,25 @@ const fmtDay=d=>{if(!d)return '';const q=String(d).split('-').map(Number);if(q.l
 function wSpark(wl){
   const a=(wl||[]).slice().sort((x,y)=>x.d<y.d?-1:1);
   if(a.length<2)return '';
-  const W=320,H=120,P=34,vs=a.map(x=>+x.kg),mn=Math.min.apply(null,vs),mx=Math.max.apply(null,vs),sp=(mx-mn)||1;
-  const px=i=>P+(W-2*P)*(i/(a.length-1)), py=v=>H-P-((v-mn)/sp)*(H-2*P);
+  /* v238: the y labels used to sit at x=2 in a 320x120 box drawn into a 96px-tall element, so the whole
+     drawing was scaled to 0.8 and a three-digit label was painted at about 8px - "110" read as "10".
+     The box now matches its rendered height, the labels get a real left gutter and are anchored to the
+     plot's left edge, so three digits render at full size and cannot be clipped or confused. */
+  const W=320,H=132,PL=46,PR=14,PT=16,PB=26;
+  let vs=a.map(x=>+x.kg),mn=Math.min.apply(null,vs),mx=Math.max.apply(null,vs);
+  if(mx===mn){mx=mx+0.5;mn=mn-0.5}
+  const sp=(mx-mn)||1;
+  const px=i=>PL+(W-PL-PR)*(i/(a.length-1)), py=v=>PT+(1-((v-mn)/sp))*(H-PT-PB);
   const pts=a.map((x,i)=>px(i).toFixed(1)+','+py(+x.kg).toFixed(1)).join(' ');
   const dots=a.map((x,i)=>'<circle cx="'+px(i).toFixed(1)+'" cy="'+py(+x.kg).toFixed(1)+'" r="3.2" fill="var(--coral)"/>').join('');
-  return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:96px;display:block;margin-top:10px">'
-    +'<polygon points="'+P+','+(H-P)+' '+pts+' '+(W-P)+','+(H-P)+'" fill="rgba(255,106,61,.12)"/>'
+  const lab=(v,y)=>'<text x="'+(PL-8)+'" y="'+y+'" text-anchor="end" font-size="11" font-weight="700" fill="var(--ink-3)" style="font-variant-numeric:tabular-nums">'+kg(v)+'</text>';
+  return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" style="width:100%;height:132px;display:block;margin-top:10px">'
+    +'<polygon points="'+PL+','+(H-PB)+' '+pts+' '+(W-PR)+','+(H-PB)+'" fill="rgba(255,106,61,.12)"/>'
     +'<polyline points="'+pts+'" fill="none" stroke="var(--coral)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>'
     +dots
-    +'<text x="2" y="'+(py(mx)+4)+'" font-size="10" fill="var(--ink-3)">'+kg(mx)+'</text>'
-    +'<text x="2" y="'+(py(mn)+4)+'" font-size="10" fill="var(--ink-3)">'+kg(mn)+'</text>'
-    +'<text x="'+P+'" y="'+(H-4)+'" font-size="9.5" fill="var(--ink-3)">'+fmtDay(a[0].d)+'</text>'
-    +'<text x="'+(W-P)+'" y="'+(H-4)+'" text-anchor="end" font-size="9.5" fill="var(--ink-3)">'+fmtDay(a[a.length-1].d)+'</text></svg>';
+    +lab(mx,py(mx)+4)+lab(mn,py(mn)+4)
+    +'<text x="'+PL+'" y="'+(H-6)+'" font-size="10" fill="var(--ink-3)">'+fmtDay(a[0].d)+'</text>'
+    +'<text x="'+(W-PR)+'" y="'+(H-6)+'" text-anchor="end" font-size="10" fill="var(--ink-3)">'+fmtDay(a[a.length-1].d)+'</text></svg>';
 }
 function timeOpts(cur){let o='';for(let h=0;h<24;h++)for(const m of['00','30']){const v=String(h).padStart(2,'0')+':'+m;o+=`<option value="${v}"${cur===v?' selected':''}>${v}</option>`}return o}
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2100)}
@@ -3203,9 +3210,17 @@ function openReading(id){
     const newest=bodySorted()[0];
     if(newest&&newest.d>=todayISO()){
       S.profile.weight=newest.kg; S.profile.wSet=true;
-      S.weights=(S.weights||[]).filter(x=>x.d!==newest.d);
-      S.weights.push({d:newest.d,kg:newest.kg});
-      S.weights.sort((a,b)=>a.d<b.d?-1:1);
+      /* v238: this deleted every weigh-in dated that day before pushing the reading, so logging 81.0 in
+         the morning and then adding a reading at 81.5 erased the morning one. A second measurement on a
+         day is a second reading. The reading owns exactly one weigh-in row, tracked by readingId, so an
+         edit updates that row instead of adding another and his own weigh-ins are never removed. */
+      S.weights=S.weights||[];
+      const rid=newest.id||('r'+newest.d);
+      const i=S.weights.findIndex(x=>x&&x.readingId===rid);
+      const t=newest.ts||Date.now();
+      if(i>=0) S.weights[i]=Object.assign({},S.weights[i],{d:newest.d,kg:newest.kg,t:t});
+      else S.weights.push({d:newest.d,kg:newest.kg,t:t,readingId:rid});
+      S.weights.sort((a,b)=>((a.t||a.d)<(b.t||b.d)?-1:1));
     }
     save();closeSheet();renderBody();
     toast(en?'Saved':'اتحفظ');
@@ -5227,7 +5242,10 @@ function toggleSet(k){
   if(s.done&&!wasDone){
     const wv=Number(String(s.w==null?'':s.w).replace(',','.'))||0;
     if(wv>0){ for(let j=k+1;j<cur.sets.length;j++){ const t2=cur.sets[j];
-      if(!t2.done && (!String(t2.w==null?'':t2.w).trim() || Number(String(t2.w).replace(',','.'))===0 || Number(String(t2.w).replace(',','.'))!==wv)){ t2.w=wv; t2.wCarried=1; } } }
+      /* v238: this used to write onto every later undone set whose weight differed, so typing 40/50/60 for
+         three ramped sets and ticking set 1 turned sets 2 and 3 into 40. A set he typed is his; only an
+         empty, zero, or already-carried set follows the one above it. */
+      if(!t2.done && !t2.wTyped && (!String(t2.w==null?'':t2.w).trim() || Number(String(t2.w).replace(',','.'))===0 || t2.wCarried)){ t2.w=wv; t2.wCarried=1; } } }
   }
   if(!s.done){stopRest();haptic(6);drawRunner();return}
   if(s.done){
@@ -6038,7 +6056,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v237';
+const BUILD='fh-v238';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -6611,7 +6629,11 @@ function openProgress(){
     foot:`<button class="btn wide" id="pgDone">${LANG==='en'?'Done':'تمام'}</button>`});
   openScreen(el);
   $('#pgDone',el).onclick=()=>closeScreen(el);
-  $('#pgW',el).onclick=()=>{closeScreen(el);updateWeight();setTimeout(()=>{const p2=progStore();p2.lastLog=todayKey();save()},400)};
+  /* v238: closeScreen() calls navPop(), which fires history.back() asynchronously. updateWeight() then
+     opened the sheet and pushed a new history entry, and the pending pop landed on top of it and closed
+     the sheet again - which is exactly what "it feels like a refresh" looks like. The screen closes
+     without touching history here, so the sheet's own push and pop stay balanced and it stays open. */
+  $('#pgW',el).onclick=()=>{closeScreen(el,true);updateWeight();setTimeout(()=>{const p2=progStore();p2.lastLog=todayKey();save()},400)};
   $('#pgRemind',el).onclick=()=>{p.remind=!p.remind;save();closeScreen(el);openProgress()};
   const f=$('#pgFile',el);
   $('#pgPhoto',el).onclick=()=>f.click();
