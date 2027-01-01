@@ -122,18 +122,18 @@ if(l==='en'){d.className=(d.className?d.className+' ':'')+'i18n-pending';
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <style>
-@font-face{font-family:'Archivo Expanded';font-style:normal;font-weight:800;font-stretch:125%;font-display:swap;src:url(archivo-expanded-800.woff2) format('woff2')}
+@font-face{font-family:'Archivo';font-style:normal;font-weight:800;font-display:swap;src:url(archivo-800.woff2) format('woff2')}
 @font-face{font-family:'DM Sans';font-style:normal;font-weight:400 500;font-display:swap;src:url(dmsans-400-500.woff2) format('woff2')}
 @font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url(inter-400-600.woff2) format('woff2')}
 @font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:400;font-display:swap;src:url(plexar-400.woff2) format('woff2')}
 @font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:500;font-display:swap;src:url(plexar-500.woff2) format('woff2')}
 @font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:600;font-display:swap;src:url(plexar-600.woff2) format('woff2')}
-:root{--fontEn:'DM Sans','IBM Plex Sans Arabic',system-ui,-apple-system,sans-serif;--fontAr:'IBM Plex Sans Arabic','DM Sans',system-ui,-apple-system,sans-serif;--fontHead:'Archivo Expanded','DM Sans','IBM Plex Sans Arabic',system-ui,-apple-system,sans-serif;--fontNum:'Inter','DM Sans',system-ui,sans-serif}
+:root{--fontEn:'DM Sans','IBM Plex Sans Arabic',system-ui,-apple-system,sans-serif;--fontAr:'IBM Plex Sans Arabic','DM Sans',system-ui,-apple-system,sans-serif;--fontHead:'Archivo','DM Sans','IBM Plex Sans Arabic',system-ui,-apple-system,sans-serif;--fontNum:'Inter','DM Sans',system-ui,sans-serif}
 
 /* ---------- exercise page (reference-app layout) ---------- */
 .exhero{background:#F2F4F8;border-radius:20px;padding:14px 14px 12px;margin-bottom:12px;position:relative;overflow:hidden}
 .exhero .lvl{background:#E4E8F1;color:#39405A;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:800}
-.exhero .mmwrap{display:flex;justify-content:center;padding:8px 0 6px;margin:6px 2px 2px;background:#121A27;border-radius:14px}
+.exhero .mmwrap{display:flex;justify-content:center;padding:8px 0 6px;margin:6px 2px 2px;background:#F4F6FA;border-radius:14px}
 .exhero .btn{background:#111726;color:var(--ink);border:0}
 .exhero .btn.soft{background:#E4E8F1;color:#111726}
 .iconbtn.light{background:#E4E8F1;border:0;color:#39405A;width:34px;height:34px;border-radius:11px}
@@ -180,7 +180,7 @@ button,.btn,.pill,.chip,.tab{line-height:1.25}
 html[dir="rtl"] body{line-height:1.6}
 html[dir="rtl"] .tiny,html[dir="rtl"] .mut{line-height:1.55}
 
-.stfigwrap{display:flex;align-items:center;justify-content:center;background:#0d1220;border-radius:14px;padding:8px;margin:6px 0 2px}
+.stfigwrap{display:flex;align-items:center;justify-content:center;background:#F4F6FA;border-radius:14px;padding:8px;margin:6px 0 2px}
 .stfig{display:block;width:100%;max-width:330px;aspect-ratio:1/1;object-fit:contain}
 .demowrap{border-radius:14px;overflow:hidden;background:var(--raised);margin:6px 0 2px;position:relative}
 .demowrap img{display:block;width:100%;height:auto;aspect-ratio:600/338;object-fit:contain}
@@ -275,7 +275,7 @@ html[dir="rtl"] .tiny,html[dir="rtl"] .mut{line-height:1.55}
   --coral-strong-ink:#A83415;
   /* v177: two ink colours for numbers, measured on the card surface */
   --cut-ink:#B4431F; --gain-ink:#1F5C40;
-  --fontEn:'DM Sans','IBM Plex Sans Arabic',system-ui,-apple-system,sans-serif;--fontAr:'IBM Plex Sans Arabic','DM Sans',system-ui,-apple-system,sans-serif;--fontHead:'Archivo Expanded','DM Sans','IBM Plex Sans Arabic',system-ui,-apple-system,sans-serif;--fontNum:'Inter','DM Sans',system-ui,sans-serif;
+  --fontEn:'DM Sans','IBM Plex Sans Arabic',system-ui,-apple-system,sans-serif;--fontAr:'IBM Plex Sans Arabic','DM Sans',system-ui,-apple-system,sans-serif;--fontHead:'Archivo','DM Sans','IBM Plex Sans Arabic',system-ui,-apple-system,sans-serif;--fontNum:'Inter','DM Sans',system-ui,sans-serif;
   --ease:cubic-bezier(.2,.8,.2,1); --easeOut:cubic-bezier(.16,1,.3,1);
   --safeT:env(safe-area-inset-top,0px); --safeB:env(safe-area-inset-bottom,0px);
   --tabH:calc(72px + var(--safeB));
@@ -1221,6 +1221,41 @@ h1,h2,h3,h4,.h1,.h2,.h3,.ttl{font-family:var(--fontHead)!important;font-weight:8
 #rFoot{--footH:0px}
 /* v185: Start / Reset live in the footer, so they are on screen at first paint on every phone */
 #rFoot .stageacts{margin:0 0 8px!important}
+/* v190: the easier-to-harder bar and the muscle percentage rows */
+.lvlbar{display:flex;gap:4px;margin:10px 2px 4px}
+.lvlbar .seg{flex:1;height:8px;border-radius:999px;background:var(--line-strong);position:relative}
+.lvlbar .seg.on{background:var(--coral)}
+.lvlbar .seg.now{box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--coral)}
+.lvlbar .seg b{position:absolute;inset:auto 0 -16px 0;text-align:center;font-size:9.5px;font-weight:800;color:var(--ink-3)}
+.lvlnote{display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;color:var(--ink-3);margin:20px 2px 2px;letter-spacing:.04em;text-transform:uppercase}
+.mrow{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.mrow:first-of-type{border-top:0}
+.mname{flex:0 0 92px;font-size:13px;font-weight:700}
+.mbar{flex:1;height:7px;border-radius:999px;background:var(--raised);border:1px solid var(--line);overflow:hidden}
+.mbar i{display:block;height:100%;background:var(--coral)}
+.mpct{flex:0 0 44px;text-align:end;font-size:13px;font-weight:800}
+/* v190: working-muscle segments, one colour per muscle */
+.mseg{display:flex;height:10px;border-radius:999px;overflow:hidden;margin:2px 0 10px;gap:2px}
+.mseg i{display:block;height:100%}
+.msrow{display:flex;align-items:center;gap:8px;padding:5px 0}
+.msname{flex:0 0 auto;font-size:12.5px;font-weight:700}
+.msbar{flex:1;height:8px;border-radius:999px;background:var(--raised);border:1px solid var(--line);overflow:hidden}
+.msbar i{display:block;height:100%}
+.mspct{flex:0 0 38px;text-align:end;font-size:12.5px;font-weight:800}
+/* the artwork sits on white in both themes; the page keeps its theme */
+.tile,.exhero .tile,.exhero .tile.sm{background:#FFFFFF!important}
+.stfigwrap{background:#FFFFFF!important}
+/* v190: the week list in the not-today sheet. A flex row with two shrinkable spans collapsed the
+   date to one character per line and turned the Thursday name into a vertical column (audit v189).
+   Two grid columns: the date keeps its own width and never wraps, the session name takes the rest
+   and truncates with an ellipsis. */
+.wkrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
+.wkdate{display:flex;align-items:baseline;gap:6px;white-space:nowrap;min-width:0}
+.wkd,.wkn{white-space:nowrap}
+.wksess{min-width:0;display:flex;gap:6px;align-items:center;justify-content:flex-end;overflow:hidden}
+.wksess>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%}
+.demowrap,.demo2,.gifbox{background:#FFFFFF!important}
+.demowrap video,.demo2 img{mix-blend-mode:normal}
 /* focus */
 .btn:focus-visible,.chip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .btn[disabled]{box-shadow:none!important;opacity:.4;pointer-events:none}
@@ -1248,7 +1283,27 @@ h1,h2,h3,h4,.h1,.h2,.h3,.ttl{font-family:var(--fontHead)!important;font-weight:8
 }
 </style>
 </head>
-<body>
+<body><style id="diveCSS">
+#dive{position:fixed;inset:0;z-index:9999;background:#16110E;display:grid;place-items:center;overflow:hidden;
+  will-change:opacity;animation:diveOut .34s ease .62s forwards}
+#dive .ic{width:132px;height:132px;border-radius:34px;overflow:hidden;transform-origin:50% 50%;
+  animation:diveIn .62s cubic-bezier(.5,0,.2,1) forwards}
+#dive .ic img{width:100%;height:100%;display:block}
+#dive .ring{position:absolute;width:132px;height:132px;border-radius:50%;border:2px solid rgba(255,106,61,.55);
+  animation:diveRing .7s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes diveIn{0%{transform:scale(1);opacity:1}
+  55%{transform:scale(.92) rotate(-2deg);opacity:1}
+  100%{transform:scale(3.2);opacity:0}}
+@keyframes diveRing{0%{transform:scale(.9);opacity:0}
+  40%{opacity:.9}
+  100%{transform:scale(9);opacity:0}}
+@keyframes diveOut{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){
+  #dive{animation:diveOut .2s ease forwards}
+  #dive .ic,#dive .ring{animation:none}
+}
+</style>
+<div id="dive" aria-hidden="true"><div class="ring"></div><div class="ic"><img src="icon-180.png" alt=""></div></div>
 <div id="app">
   <header id="topbar">
     <div class="brand">
@@ -1725,10 +1780,13 @@ function exHistory(id){
 }
 function exStats(id){
   const rows=exHistory(id);
+  /* v190: a band set logs a band level (1-5) in the weight column, so level x reps is not kilos.
+     Band work contributes reps and no volume; the audit saw a band session claim 810 kg. */
+  const be=isBandEx(EX[id]);
   let maxW=0,vol=0,reps=0,orm=0;
   rows.forEach(r=>r.sets.forEach(s=>{
     if(s.w>maxW)maxW=s.w;
-    vol+=Number(s.w||0)*Number(s.r||0);
+    if(!be) vol+=Number(s.w||0)*Number(s.r||0);
     reps+=Number(s.r||0);
     const o=Number(s.w||0)*(1+Number(s.r||0)/30);
     if(o>orm)orm=o;
@@ -3040,8 +3098,10 @@ function coachFab(){
   }
   f.setAttribute('aria-label',label);
   f.setAttribute('aria-pressed',curTab==='coach'?'true':'false');
-  /* docked in the bar's own corner: it never sits over page content, so it stays put on every screen */
-  f.classList.remove('hide');
+  /* v190: the coach tab owns the composer at the bottom of the screen, and at 320 the docked
+     button landed on top of Send (audit: FAB 255-309 x 708-762 over Send 248-294 x 710-754).
+     The button is a shortcut to the coach tab, so on that tab it has nothing to do. */
+  f.classList.toggle('hide',curTab==='coach');
 }
 function go(tab){
   try{clearToast()}catch(e){}
@@ -3376,13 +3436,13 @@ function offerEarlyStart(sid,day){
       ? `<span class="mut" style="text-decoration:line-through;font-weight:600">${nameOf(ch.from)}</span>
          <span style="color:var(--coral);font-weight:800">${nameOf(ch.to)}</span>`
       : `<span style="font-weight:${isTap?800:600};color:${isRest?'var(--mu)':'var(--fg)'};opacity:${isTap?1:.62}">${nameOf(cur)}</span>`;
-    return `<div class="row" style="gap:10px;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line);${isTap?'background:rgba(255,106,61,.10);border-radius:10px;padding-inline:8px;margin-inline:-8px;':''}">
-      <span class="grow" style="min-width:0;display:flex;align-items:baseline;gap:8px">
-        <span style="font-size:13.5px;font-weight:${isTap||changed?800:600};${changed&&!isTap?'color:var(--coral);':''}${isTap?'':';opacity:'+(changed?1:.7)}">${wd}</span>
-        <span class="tiny mut" style="font-size:11.5px">${ds}</span>
+    return `<div class="wkrow" style="padding:9px 0;border-top:1px solid var(--line);${isTap?'background:rgba(255,106,61,.10);border-radius:10px;padding-inline:8px;margin-inline:-8px;':''}">
+      <span class="wkdate">
+        <span class="wkd" style="font-weight:${isTap||changed?800:600};${changed&&!isTap?'color:var(--coral);':''}${isTap?'':';opacity:'+(changed?1:.7)}">${wd}</span>
+        <span class="wkn tiny mut">${ds}</span>
         ${isTap?`<span class="tiny" style="font-size:10.5px;font-weight:800;color:${accent};border:1px solid rgba(255,106,61,.45);border-radius:999px;padding:1px 7px">${LANG==='en'?'this one':'ده'}</span>`:''}
       </span>
-      <span class="tiny" style="text-align:end;display:flex;gap:6px;align-items:center;justify-content:flex-end">${sessionHTML}</span>
+      <span class="wksess tiny">${sessionHTML}</span>
     </div>`;
   }).join('');
   const body=openSheet(LANG==='en'?'This is not today\'s session':'دي مش تمرينة النهاردة',`
@@ -5390,6 +5450,49 @@ function loadClipChunk(id){
   s.onerror=()=>{ delete window.FH_CHUNK_LOADING[c] };
   document.head.appendChild(s);
 }
+const MUS_COL=['#FF6A3D','#4FB78C','#7FB0FF','#FFC24B'];
+function muscleShareHTML(e,en){
+  const sh=muscleShares(e);
+  if(!sh.length)return '';
+  const tot=muscleTotals(7);
+  const rows=sh.map(x=>`<div class="mrow"><span class="mname">${en?mus(x.m):mAr(x.m)}</span>
+      <span class="mbar"><i style="width:${x.pct}%"></i></span>
+      <span class="mpct num">${x.pct}%</span></div>`).join('');
+  const agg=tot.slice(0,6).map(x=>`<div class="mrow"><span class="mname">${en?mus(x.m):mAr(x.m)}</span>
+      <span class="mbar"><i style="width:${x.pct}%"></i></span>
+      <span class="mpct num">${x.pct}%</span></div>`).join('');
+  return `<div class="card" style="margin-top:12px">
+    <div class="cardh">${en?'What this movement loads':'الحركة دي بتحمّل إيه'}</div>
+    ${rows}
+    <div class="tiny mut" style="margin-top:8px;line-height:1.5">${en
+      ?'The percentages are the share of the work this movement puts on each muscle.'
+      :'النسب دي نصيب كل عضلة من الشغل اللي الحركة بتعمله.'}</div>
+  </div>
+  ${agg?`<div class="card" style="margin-top:12px">
+    <div class="cardh">${en?'Your last 7 days, by muscle':'آخر ٧ أيام، لكل عضلة'}</div>
+    ${agg}
+    <div class="tiny mut" style="margin-top:8px;line-height:1.5">${en
+      ?'Every logged set is split across its muscles by the same percentages, then added up here.'
+      :'كل مجموعة مسجلة بتتقسم على عضلاتها بنفس النسب، وبتتجمع هنا.'}</div>
+  </div>`:''}`;
+}
+/* the one place a muscle's load accumulates: weight x reps, split by the movement's own shares */
+function muscleTotals(days){
+  const since=Date.now()-(days||7)*86400000, acc={}, total={};
+  (S.history||[]).forEach(h=>{
+    const t=new Date(h.ts||0).getTime(); if(!(t>=since))return;
+    (h.ex||[]).forEach(x=>{
+      const e=EX[x.id]; if(!e)return;
+      const vol=(x.sets||[]).reduce((a,s)=>a+(Number(s.w||0)>0?Number(s.w||0)*Number(s.r||0):Number(s.r||0)*20),0);
+      if(!vol)return;
+      muscleShares(e).forEach(sh=>{ acc[sh.m]=(acc[sh.m]||0)+vol*sh.pct/100 });
+      total.v=(total.v||0)+vol;
+    });
+  });
+  const sum=Object.keys(acc).reduce((a,k)=>a+acc[k],0)||1;
+  return Object.keys(acc).map(m=>({m,kg:Math.round(acc[m]),pct:Math.round(acc[m]/sum*100)}))
+    .sort((a,b)=>b.pct-a.pct);
+}
 function logNote(e,en){
   /* v189: this note used to be one dumbbell sentence for every movement, which told him to double
      the load on a one-arm row. It now follows the movement it sits under. */
@@ -5430,7 +5533,8 @@ function openExercise(id){
   const T=k=>LANG==='en'?k:k;
   const tabs=isBandEx(e)?[['reps','Total Reps']]:[['max','Max Weight'],['vol','Volume'],['orm','Power (1RM)'],['reps','Total Reps']];
   const cur=(S.exTab&&S.exTab[id])||'max';
-  const tabVal={max:st.maxW?kg(st.maxW)+' kg':'',vol:st.vol?num(st.vol)+' kg':'',orm:st.orm?kg(st.orm)+' kg':'',reps:st.reps?num(st.reps):''};
+  const tabVal=isBandEx(e)?{max:st.maxW?'L'+st.maxW:'',vol:st.reps?num(st.reps)+' reps':'',orm:'',reps:st.reps?num(st.reps):''}
+    :{max:st.maxW?kg(st.maxW)+' kg':'',vol:st.vol?num(st.vol)+' kg':'',orm:st.orm?kg(st.orm)+' kg':'',reps:st.reps?num(st.reps):''};
   const tabDesc={
     max:LANG==='en'?'The maximum weight you lifted in all sets':'أقصى وزن رفعته في أي مجموعة',
     vol:LANG==='en'?'Weight times reps across every set':'الوزن مضروب في العدات لكل المجموعات',
@@ -5453,6 +5557,10 @@ function openExercise(id){
       </div>`)}
       ${(!hasClip(id)&&ovrUse(id))?ovrCred():''}
       ${LOOPS[id]?`<div class="mmwrap">${muscleMap([e.m],(e.sec||[]),{w:176})}</div>`:''}
+      <div class="lvlbar" aria-label="${LANG==='en'?'Level':'مستوى'} ${lv}/3">
+        ${[1,2,3].map(n=>`<span class="seg ${n<=lv?'on':''} ${n===lv?'now':''}"><b>${n}</b></span>`).join('')}
+      </div>
+      <div class="lvlnote">${LANG==='en'?'Easier':'أسهل'}<span>${LANG==='en'?'Heavier':'أصعب'}</span></div>
       <div class="row" style="gap:8px;margin-top:10px">
         <button class="btn grow" id="exStart">${IC.play}<span>${LANG==='en'?'Start Workout':'ابدأ التمرين'}</span></button>
         ${(hasPic(e)||LOOPS[id]||OVR[id])?`<button class="btn soft" id="exAnim" style="width:46px;padding:0">${IC.play}</button>`:''}
@@ -5467,6 +5575,7 @@ function openExercise(id){
       <span class="chip2">${isBandEx(e)?(LANG==='en'?'Reps and band level':'عدات ومستوى الاستيك'):(LANG==='en'?'Reps and weight':'عدات ووزن')}</span>
     </div>
 
+    ${muscleShareHTML(e,LANG==='en')}
     ${aka?`<div class="aka">${LANG==='en'?'Also known as: ':'معروف كمان باسم: '}${aka}</div>`:''}
 
     <div class="card" style="margin-top:12px">
@@ -5507,7 +5616,7 @@ function openExercise(id){
 
     <div class="card" style="margin-top:12px">
       <div class="cardh">${IC.info||''}<span>${LANG==='en'?'How to log it':'إزاي تسجله'}</span></div>
-      <div class="tiny mut" style="line-height:1.6">${logNote(e,en)}</div>
+      <div class="tiny mut" style="line-height:1.6">${logNote(e,LANG==='en')}</div>
     </div>
 
     <div class="sec"><h2>${LANG==='en'?'Details':'التفاصيل'}</h2></div>
@@ -5516,9 +5625,10 @@ function openExercise(id){
         <div class="tile sm">${EXIMG(e)}</div>
         <div class="grow">
           <div class="tiny mut" style="margin-bottom:6px">${LANG==='en'?'Working Muscles':'العضلات المستهدفة'}</div>
-          ${shares.map(s=>`<div class="msrow"><span class="msname">${LANG==='en'?mus(s.m):mAr(s.m)}</span>
-            ${s.target?`<span class="target">${LANG==='en'?'TARGET':'أساسي'}</span>`:''}
-            <span class="msbar"><i style="width:${s.pct}%;background:${s.target?'#F04452':'#7C8598'}"></i></span>
+          <div class="mseg">${shares.map((s,i)=>`<i style="flex:${s.pct};background:${MUS_COL[i%MUS_COL.length]}"></i>`).join('')}</div>
+          ${shares.map((s,i)=>`<div class="msrow"><span class="msname">${LANG==='en'?mus(s.m):mAr(s.m)}</span>
+            ${s.pct>=25?`<span class="target">${LANG==='en'?'TARGET':'أساسي'}</span>`:''}
+            <span class="msbar"><i style="width:${s.pct}%;background:${MUS_COL[i%MUS_COL.length]}"></i></span>
             <span class="mspct num">${s.pct}%</span></div>`).join('')}
         </div>
       </div>
@@ -6542,14 +6652,45 @@ function confirmQuit(el){
             :'لسه مسجلتش حاجة. تقدر تعلّق الجلسة وتكملها بعدين، أو تسيبها.')}</div>
     <button class="btn wide go" id="qSave" style="margin-top:14px">${en?'Save progress and finish':'احفظ اللي عملته وخلص'}</button>
     <button class="btn soft wide" id="qHold" style="margin-top:8px">${en?'Suspend for later':'علّقها للبعدين'}</button>
-    <button class="btn soft wide" id="qStay" style="margin-top:8px">${en?'Stay in the session':'رجعني للتمرين'}</button>`);
+    <button class="btn soft wide" id="qStay" style="margin-top:8px">${en?'Stay in the session':'رجعني للتمرين'}</button>
+    <button class="btn ghost wide" id="qDrop" style="margin-top:8px">${en?'Discard the session':'امسح الجلسة'}</button>`);
   const stopTimers=()=>{try{clearInterval(R.rest.timer);clearInterval(R.clockTimer);if(R.warm&&R.warm.t)clearInterval(R.warm.t);if(R.cool&&R.cool.t)clearInterval(R.cool.t)}catch(e){}};
   $('#qSave',body).onclick=()=>{closeSheet();try{finishSession()}catch(e){}};
   $('#qHold',body).onclick=()=>{closeSheet();try{suspendSession(el)}catch(e){}};
   $('#qStay',body).onclick=closeSheet;
+  $('#qDrop',body).onclick=()=>{closeSheet();confirmDiscard(el)};
 }
 /* v176: the suspended session, its card on the main screen, and its day rollover */
-function suspendedSnap(){ try{const raw=localStorage.getItem(RUN_KEY); if(!raw)return null; const v=JSON.parse(raw); return (v&&v.ex&&v.ex.length)?v:null}catch(e){return null} }
+function confirmDiscard(el){
+  const en=LANG==='en';
+  const b=openSheet(en?'Discard this session?':'تمسح الجلسة؟',`
+    <div class="tiny mut" style="line-height:1.7">${en
+      ?'Nothing will be saved. Every set you logged in this session is thrown away, and it will not appear in your history.'
+      :'مفيش حاجة هتتحفظ. كل المجموعات اللي سجلتها في الجلسة دي هتترمي، ومش هتظهر في تاريخك.'}</div>
+    <button class="btn danger wide" id="dcYes" style="margin-top:14px">${en?'Discard, save nothing':'امسح، من غير حفظ'}</button>
+    <button class="btn soft wide" id="dcNo" style="margin-top:8px">${en?'Keep it':'سيبها'}</button>`);
+  $('#dcNo',b).onclick=closeSheet;
+  $('#dcYes',b).onclick=()=>{
+    closeSheet();
+    try{clearRun()}catch(e){}
+    try{if(R){clearInterval(R.rest.timer);clearInterval(R.clockTimer);if(R.warm&&R.warm.t)clearInterval(R.warm.t);if(R.cool&&R.cool.t)clearInterval(R.cool.t)}}catch(e){}
+    R=null;SES_DAY=null;
+    try{if(el)closeScreen(el,true)}catch(e){}
+    try{renderTab(curTab)}catch(e){}
+    toast(en?'Session discarded - nothing was saved':'الجلسة اتمسحت - مفيش حاجة اتحفظت');
+  };
+}
+function suspendedSnap(){
+  try{
+    const raw=localStorage.getItem(RUN_KEY); if(!raw)return null;
+    const v=JSON.parse(raw);
+    if(!v||!v.ex||!v.ex.length)return null;
+    /* v190: a run stored before the zero-set fix is still in his phone. Drop it on read. */
+    const done=(v.ex||[]).reduce((a,x)=>a+((x.sets||[]).filter(t=>t.done).length),0);
+    if(!done){try{localStorage.removeItem(RUN_KEY)}catch(e){} return null}
+    return v;
+  }catch(e){return null}
+}
 function snapDone(v){ return (v&&v.ex?v.ex:[]).reduce((a,x)=>a+((x.sets||[]).filter(t=>t.done).length),0) }
 function snapTotal(v){ return (v&&v.ex?v.ex:[]).reduce((a,x)=>a+(x.sets||[]).length,0) }
 function snapToday(v){ const d=new Date((v&&v.ts)||0),n2=new Date(); return d.getFullYear()===n2.getFullYear()&&d.getMonth()===n2.getMonth()&&d.getDate()===n2.getDate() }
@@ -6585,7 +6726,8 @@ function suspendedCardHTML(v){
     <div class="row" style="gap:8px;margin-top:12px">
       <button class="btn grow go" id="susResume">${en?'Resume':'كمّل'}</button>
       <button class="btn grow soft" id="susFinish">${en?'Finish and save':'اقفل واحفظ'}</button>
-    </div></div>`;
+    </div>
+    <button class="btn ghost wide" id="susDrop" style="margin-top:8px">${en?'Discard':'امسحها'}</button></div>`;
 }
 function mountSuspendedCard(){
   try{
@@ -6594,9 +6736,10 @@ function mountSuspendedCard(){
     if(t.querySelector('#susResume'))return;
     const wrap=document.createElement('div'); wrap.innerHTML=suspendedCardHTML(v);
     const card=wrap.firstElementChild; t.insertBefore(card,t.firstElementChild);
-    const rb=card.querySelector('#susResume'), fb=card.querySelector('#susFinish');
+    const rb=card.querySelector('#susResume'), fb=card.querySelector('#susFinish'), db=card.querySelector('#susDrop');
     if(rb)rb.onclick=()=>{mountResumed(v)};
     if(fb)fb.onclick=()=>{finishSuspended()};
+    if(db)db.onclick=()=>{confirmDiscard(null);setTimeout(()=>{const c=card.parentElement;if(c)try{renderTab(curTab)}catch(e){}},50)};
   }catch(e){}
 }
 /* v176: suspend keeps the run snapshot the app already writes, and closes the runner. */
@@ -7130,7 +7273,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v189';
+const BUILD='fh-v190';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -8814,14 +8957,20 @@ async function askCoach(q){
             ans.match(/(?:protein|بروتين)[^\d]{0,14}(\d[\d,]*)\s*(?:g|gm|gram|grams|جم|جرام)/gi)||[]
           ).map(x=>Number(String(x).replace(/[^\d]/g,''))).filter(v=>v>0&&v<400);
           const protSum=pnums.reduce((a,b)=>a+b,0);
-          const protOff=protSum>0&&Math.abs(protSum-nn.protein)>=3;
-          if(big||off||protOff){
+          /* v190: a reply that prints per-meal protein AND a headline was summing both, so the protein
+             gap either vanished or came out wrong. Judge the headline against the target, and the meals
+             against the headline, and always print the protein gap when one exists. */
+          const protHead=pnums.length?Math.max.apply(null,pnums):0;
+          const protMeals=pnums.length>1?protSum-protHead:0;
+          const protMealsOff=protMeals>0&&protHead>0&&Math.abs(protMeals-protHead)>=3;
+          const protOff=protHead>0&&Math.abs(protHead-nn.protein)>=2;
+          if(big||off||protOff||protMealsOff){
             const bits=[];
             if(mealSum>0) bits.push(LANG==='en'?('meals '+mealSum+' kcal'):('الوجبات '+mealSum+' سعرة'));
             if(protSum>0) bits.push(LANG==='en'?(protSum+' g protein'):(protSum+' جم بروتين'));
             const gaps=[];
             if(mealSum>0&&Math.abs(mealSum-nn.kcal)>=25) gaps.push(LANG==='en'?(Math.abs(nn.kcal-mealSum)+' kcal'):(Math.abs(nn.kcal-mealSum)+' سعرة'));
-            if(protSum>0&&Math.abs(nn.protein-protSum)>=3) gaps.push(LANG==='en'?(Math.abs(nn.protein-protSum)+' g protein'):(Math.abs(nn.protein-protSum)+' جم بروتين'));
+            if(protOff) gaps.push(LANG==='en'?(Math.abs(nn.protein-protHead)+' g protein'):(Math.abs(nn.protein-protHead)+' جم بروتين'));
             const line=gaps.length
               ?(LANG==='en'
                 ?('What the meals above give: '+bits.join(' and ')+'. The target is '+nn.kcal+' kcal and '+nn.protein+' g protein, so this day falls short by '+gaps.join(' and ')+'. The card is the number that counts.')
@@ -8830,6 +8979,9 @@ async function askCoach(q){
                 ?('The meals above add up to about '+mealSum+' kcal, so treat the day as approximate - the card is the number that counts.')
                 :('الوجبات اللي فوق بتجمع حوالي '+mealSum+' سعرة، فاعتبر اليوم تقريبي - الرقم اللي في الكارت هو اللي يتحسب.'));
             ans=ans.trim()+' '+line;
+            if(protMealsOff) ans+=' '+(LANG==='en'
+              ?('The protein printed for the meals adds to '+protMeals+' g against the '+protHead+' g above, so take the meals as written and the card as the target.')
+              :('البروتين المكتوب للوجبات بيجمع '+protMeals+' جم مقابل '+protHead+' جم اللي فوق، فخد الوجبات زي ما هي والكارت هو الهدف.'));
           }
           const hasK=new RegExp('(^|[^\\d])'+nn.kcal+'([^\\d]|$)').test(ans);
           if(!hasK){
