@@ -4853,11 +4853,11 @@ function renderBody(){
   html+=`<div class="card anim d3" style="margin-top:12px">
     <div class="tiny mut" style="margin-bottom:8px">${en?'Activity level':'مستوى الحركة'}</div>
     <div class="row" style="gap:8px;flex-wrap:wrap">
-      ${PAL_BANDS.map(b=>`<button class="chip ${bd.act===b.k?'on':''}" data-pal="${b.k}" style="height:36px">${en?b.en:b.ar}</button>`).join('')}
+      ${PAL_BANDS.map(b=>`<button class="chip ${bd.act===b.k?'on':''}" data-pal="${b.k}" style="height:36px">${(en?b.en:b.ar)} <span class="num" style="opacity:.75;font-weight:700">${b.use}</span></button>`).join('')}
     </div>
     <div class="tiny mut" style="margin-top:10px;line-height:1.5">${en
-      ?'The multiplier is your band\'s value plus the add-on for how much you move, not a midpoint. The bands are the IOM 2005 PAL bands: '
-      :'المضاعف هو قيمة نطاقك زائد إضافة مقدار حركتك، مش منتصف. النطاقات هي نطاقات IOM 2005: '}<span class="num" data-nol10n>1.0–1.39 · 1.4–1.59 · 1.6–1.89 · 1.9–2.5</span> ${en?'It is an estimate, not a measurement.':'ده تقدير مش قياس.'}</div>
+      ?'The multiplier is your band\'s value, nothing is added to it. The bands are the IOM 2005 PAL bands: '
+      :'المضاعف هو قيمة نطاقك، ومفيش حاجة بتتزود عليه. النطاقات هي نطاقات IOM 2005: '}<span class="num" data-nol10n>1.0–1.39 · 1.4–1.59 · 1.6–1.89 · 1.9–2.5</span> ${en?'It is an estimate, not a measurement.':'ده تقدير مش قياس.'}</div>
   </div>`;
 
   html+=`<div class="card anim d4" style="margin-top:12px;padding:14px">
@@ -7651,7 +7651,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v204';
+const BUILD='fh-v205';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -10083,7 +10083,6 @@ function scanCardHTML(en){
 }
 function wireCalc(t){
   $$('[data-openex]',t).forEach(b=>b.onclick=()=>{try{openExercise(b.dataset.openex)}catch(e){}});
-  $$('[data-move]',t).forEach(b=>b.onclick=()=>{calcPrefs().move=b.dataset.move;save();renderBody()});
   const bt=$('#bmrToggle',t);
   if(bt)bt.onclick=()=>{const cp=calcPrefs();cp.bmr=cp.bmr==='inbody'?'mifflin':'inbody';save();renderBody()};
   const bf=$('#bodyFix',t);
@@ -10522,10 +10521,16 @@ function energyCalc(rd){
   /* v146: he had weight, height and age and still saw no calories, because two answers he was never
      asked for (sessions a week, how much he moves) blocked the whole figure. They now fall back to a
      stated default, and the card says which parts are assumed. */
-  o.move=cp.move?(MOVE_BANDS.find(b=>b.k===cp.move)||null):(MOVE_BANDS.find(b=>b.k==='some')||null);
-  if(!cp.move)o.moveAssumed=true;
-  o.palUse=(o.base!=null&&o.move)?Math.min(1.9,Math.round((o.base+o.move.add)*1000)/1000):null;
-   o.pal={lo:(o.base!=null?Math.round(o.base*100)/100:null),hi:(o.base!=null&&o.move?Math.round((o.base+o.move.add)*100)/100:null),use:o.palUse};
+  /* v205: one activity input, the IOM band. There used to be a second control ("how much do you move")
+     adding 0 to 0.15 on top of a sessions-based base, which meant two vocabularies for one answer and a
+     multiplier that matched neither. The band is the multiplier now: 1.2 / 1.5 / 1.75 / 2.2.
+     A profile that answered the old question and never picked a band lands on Low active, never
+     Sedentary: falling to 1.2 would cut 543 kcal off his target. */
+  o.band=(typeof PAL_BANDS!=='undefined')?(PAL_BANDS.find(b=>b.k===((bd&&bd.act)||''))||PAL_BANDS[1]):null;
+  o.move=null;
+  o.base=o.band?o.band.use:null;
+  o.palUse=o.band?o.band.use:null;
+  o.pal=o.band?{lo:o.band.lo,hi:o.band.hi,use:o.band.use}:{lo:null,hi:null,use:null};
   o.tdee=(o.bmr&&o.palUse)?Math.round(o.bmr*o.palUse):null;
   /* the three numbers he asked for, as ranges: a single figure reads as a measurement, which this is not */
   o.rng=o.tdee?{
@@ -10764,9 +10769,10 @@ function calcCardsHTML(c,en,goalWord){
     : (en?'needs '+(c.wt>0?'':'weight, ')+(c.ht>0?'':'height, ')+(c.age>0?'':'age')+' - that line stays empty until it has them'
        :'محتاج '+(c.wt>0?'':'الوزن، ')+(c.ht>0?'':'الطول، ')+(c.age>0?'':'السن')+' - السطر ده بيفضل فاضي لحد ما تيجي');
   const useInb=c.bmrI&&c.bmrSrc==='inbody';
-  const palLine=c.palUse!=null
-    ? `${c.sess} ${en?'sessions a week':'حصة في الأسبوع'} → ${c.base}${c.move.add?'  +  '+c.move.add+' ('+(en?c.move.en:c.move.ar)+')':''}  =  ${c.palUse}`
-    : (en?'needs your sessions a week and how much you move':'محتاج عدد حصصك في الأسبوع ومقدار حركتك');
+  const palLine=c.band
+    ? (en?(c.band.en+' · band '+c.band.lo+'–'+c.band.hi+' · multiplier '+c.band.use)
+         :(c.band.ar+' · نطاق '+c.band.lo+'–'+c.band.hi+' · المضاعف '+c.band.use))
+    : (en?'needs an activity band':'محتاج مستوى الحركة');
   /* v202: this line still printed the flat -500 rule the app stopped using at v186, so the working read
      "2,830 - 500 = 2,264", which is not arithmetic. It now prints the rule that is actually applied,
      the band midpoint as a percentage, with the difference alongside it. */
@@ -10785,9 +10791,9 @@ function calcCardsHTML(c,en,goalWord){
         ?((c.adj>0?'+':'')+c.adj+' kcal/day'+(c.weekly?' · '+(c.weekly>0?'+':'')+kg1(c.weekly)+' kg/week':''))
         :('<span dir="rtl" style="display:inline-block">'+(c.adj>0?'+':'−')+fmtN(Math.abs(c.adj))+' سعرة في اليوم'+(c.weekly?' · '+(c.weekly>0?'+':'−')+Math.abs(c.weekly).toFixed(2)+' كجم في الأسبوع':'')+'</span>'))
       :(en?'not worked out yet - the missing line below says what it needs':'لسه مش محسوبة - السطر الناقص تحت بيقول محتاجة إيه')}</div>
-    ${(c.sessAssumed||c.moveAssumed)?`<div class="tiny mut" style="margin-top:8px;line-height:1.5">${en
-      ?'Worked out on '+(c.sessAssumed?L(c.sess)+' sessions a week':'your sessions')+' and '+(c.moveAssumed?'a middling amount of movement':'your movement')+'. Change either and the number follows.'
-      :'محسوبة على '+(c.sessAssumed?L(c.sess)+' حصص في الأسبوع':'حصصك')+' و'+(c.moveAssumed?'حركة متوسطة':'حركتك')+'. غيّر أي واحد فيهم والرقم يتغير.'}</div>`:''}
+    ${(c.band)?`<div class="tiny mut" style="margin-top:8px;line-height:1.5">${en
+      ?'Worked out on the '+(c.band.en)+' band, multiplier '+c.band.use+'. Pick another band and the number follows.'
+      :'محسوبة على نطاق '+(c.band.ar)+'، المضاعف '+c.band.use+'. اختار نطاق تاني والرقم يتغير.'}</div>`:''}
     ${c.rng?`<div style="margin-top:12px;border-top:1px solid var(--line)">
       ${[['maint',en?'Maintenance':'ثبات الوزن','var(--ink-2)'],
          ['cut',en?'Cutting':'تنشيف','var(--cut-ink)'],
@@ -10819,9 +10825,6 @@ function calcCardsHTML(c,en,goalWord){
     ${workRow(en?'Activity multiplier':'معامل الحركة',
       c.palUse!=null?String(c.palUse):'—', palLine,
       'IOM 2005 DRI · PAL 1.2–1.9')}
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">
-      ${MOVE_BANDS.map(b=>`<button class="chip ${c.move&&c.move.k===b.k?'on':''}" data-move="${b.k}" style="height:34px;font-size:11.5px;flex:0 0 auto;padding:0 11px">${en?b.en:b.ar}</button>`).join('')}
-    </div>
     ${workRow(en?'Total burn · TDEE':'إجمالي الحرق · TDEE',
       c.tdee?fmtN(c.tdee)+' kcal':'—',
       c.tdee?(fmtN(c.bmr)+' × '+c.palUse+' = '+fmtN(c.tdee)+' kcal'):(en?'needs the resting burn and the multiplier':'محتاج حرق الراحة والمعامل'),
