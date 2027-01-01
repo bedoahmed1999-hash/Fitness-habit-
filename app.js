@@ -2932,12 +2932,13 @@ function needLevel(n){
   return false;
 }
 function lockedCard(n,en){
-  /* one short line: the level's own name, then who can change it */
+  /* v227: the title carries the level's name, and the line names both numbers, so a locked account
+     is told exactly what to ask for and what it is on. */
   return `<div class="card anim" style="margin:10px 0">
     <div style="font-size:15.5px;font-weight:800">${levelName(n)}</div>
     <div class="tiny mut" style="margin-top:6px;line-height:1.6">${en
-      ?'This part needs that level. Ask the owner to raise your access.'
-      :'الجزء ده محتاج المستوى ده. اطلب من صاحب التطبيق يرفع صلاحيتك.'}</div></div>`;
+      ?('This part needs level '+n+'. This account is on level '+accessLevel()+'.')
+      :('الجزء ده محتاج مستوى '+n+'. والحساب ده على مستوى '+accessLevel()+'.')}</div></div>`;
 }
 function renderBody(){
   const t=BODY_HOST; if(!t)return;
@@ -3892,22 +3893,57 @@ function openMedia(id){
     const st=el.querySelector('.mstage');
     if(st){
       st.style.touchAction='none'; st.style.overflow='hidden';
-      let z=1,z0=1,d0=0,lastTap=0;
-      const paint=()=>{ const m=st.firstElementChild; if(m){ m.style.transition='transform .12s ease-out'; m.style.transformOrigin='center center'; m.style.transform='scale('+z.toFixed(2)+')'; } };
+      /* v227: zoom used to scale about the centre with no way to move, so a zoomed artwork was cut off
+         at the left, the right and the bottom and the figure could not be brought back into view. It
+         pans now, clamped to the artwork's own edges, and a double tap zooms on the point he tapped. */
+      let z=1,z0=1,d0=0,lastTap=0,tx=0,ty=0,px=0,py=0;
+      const mediaEl=()=>st.firstElementChild;
+      const clampPan=()=>{
+        const m=mediaEl(); if(!m)return;
+        const r=m.getBoundingClientRect();
+        const w=(r.width||0)/z, h=(r.height||0)/z;
+        const maxX=Math.max(0,(w*(z-1))/2), maxY=Math.max(0,(h*(z-1))/2);
+        tx=Math.min(maxX,Math.max(-maxX,tx)); ty=Math.min(maxY,Math.max(-maxY,ty));
+      };
+      const paint=(animate)=>{
+        const m=mediaEl(); if(!m)return;
+        if(z<=1.001){ tx=0; ty=0 }
+        clampPan();
+        m.style.transition=animate?'transform .12s ease-out':'none';
+        m.style.transformOrigin='center center';
+        m.style.transform='translate('+tx.toFixed(1)+'px,'+ty.toFixed(1)+'px) scale('+z.toFixed(2)+')';
+      };
+      const zoomAt=(cx,cy)=>{
+        const r=st.getBoundingClientRect();
+        const ox=cx-(r.left+r.width/2), oy=cy-(r.top+r.height/2);
+        if(z>1){ z=1; tx=0; ty=0 } else { z=2.2; tx=-ox*(z-1); ty=-oy*(z-1) }
+        paint(true);
+      };
       const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
       st.addEventListener('touchstart',ev=>{
         if(ev.touches.length===2){ d0=dist(ev.touches); z0=z; }
-        else if(ev.touches.length===1){ const t=Date.now(); if(t-lastTap<300){ z=(z>1)?1:2.2; paint(); } lastTap=t; }
+        else if(ev.touches.length===1){
+          const t0=ev.touches[0]; px=t0.clientX; py=t0.clientY;
+          const t=Date.now();
+          if(t-lastTap<300){ zoomAt(t0.clientX,t0.clientY) }
+          lastTap=t;
+        }
       },{passive:true});
       st.addEventListener('touchmove',ev=>{
-        if(ev.touches.length===2&&d0){ z=Math.min(4,Math.max(1,z0*dist(ev.touches)/d0)); paint(); }
+        if(ev.touches.length===2&&d0){ z=Math.min(4,Math.max(1,z0*dist(ev.touches)/d0)); paint(false); }
+        else if(ev.touches.length===1&&z>1){
+          const t0=ev.touches[0];
+          tx+=(t0.clientX-px); ty+=(t0.clientY-py);
+          px=t0.clientX; py=t0.clientY;
+          paint(false);
+        }
       },{passive:true});
-      st.addEventListener('dblclick',()=>{ z=(z>1)?1:2.2; paint(); });
+      st.addEventListener('dblclick',ev=>{ zoomAt(ev.clientX,ev.clientY) });
       const zb=document.createElement('button');
       zb.className='iconbtn'; zb.id='mZoom'; zb.setAttribute('aria-label',LANG==='en'?'Zoom':'تكبير');
       zb.style.cssText='position:absolute;inset-inline-end:12px;bottom:12px;width:38px;height:38px;z-index:3;background:rgba(11,15,26,.72);color:#fff';
       zb.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M11 8.5v5M8.5 11h5"/></svg>';
-      zb.onclick=()=>{ z=(z>1)?1:2.2; paint(); };
+      zb.onclick=()=>{ const r=st.getBoundingClientRect(); zoomAt(r.left+r.width/2,r.top+r.height/2) };
       st.style.position='relative'; st.appendChild(zb);
     }
   }catch(e){}
@@ -5869,7 +5905,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v226';
+const BUILD='fh-v227';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
