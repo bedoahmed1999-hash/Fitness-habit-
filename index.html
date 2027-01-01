@@ -244,7 +244,7 @@ html[dir="rtl"] .tiny,html[dir="rtl"] .mut{line-height:1.55}
   --ink:#2A1B16;
   --ink-2:#4A342B;
   --ink-3:#8A6A5E;
-  --field-ink:#9C8878;
+  --field-ink:#8A6A5E;
   --chip-ink:#7B6155;
   --coral:#FF6A3D;
   --on-coral:#2A1B16;
@@ -4380,7 +4380,9 @@ function renderExercises(){
         <svg viewBox="0 0 24 24" fill="${isFav(x.id)?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" style="width:18px;height:18px"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.8l5.9-.9z"/></svg>
       </button>
     </div>`;
-  const fbtn=(kind,label,on)=>`<button class="btn sm ${on?'':'soft'} grow" data-fs="${kind}" style="justify-content:center;gap:6px;height:42px;min-width:0">
+  /* v210: at 390 the three filter buttons split the row evenly and "Equipment" clipped to "Equipme...".
+     They now size to their own text and wrap onto a second line instead of truncating a word. */
+  const fbtn=(kind,label,on)=>`<button class="btn sm ${on?'':'soft'}" data-fs="${kind}" style="justify-content:center;gap:6px;height:42px;min-width:0;flex:0 1 auto;white-space:nowrap;font-size:13px;padding:0 10px">
       <span style="width:16px;height:16px;display:block;flex:0 0 auto">${kind==='type'?IC.list:(kind==='eq'?IC.dumbbell:IC.user)}</span>
       <span class="ell" style="font-size:12.5px">${label}</span></button>`;
   t.innerHTML=`
@@ -4393,7 +4395,7 @@ function renderExercises(){
       <span style="width:19px;height:19px;display:block;color:${exFav?'#F5B93A':'var(--mu)'}"><svg viewBox="0 0 24 24" fill="${exFav?'currentColor':'none'}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" style="width:19px;height:19px"><path d="M12 3.6l2.6 5.3 5.9.9-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.9z"/></svg></span>
     </button>
    </div>
-   <div class="row" style="gap:8px;margin:0 0 12px">
+   <div class="row" style="gap:8px;margin:0 0 12px;flex-wrap:wrap">
      ${fbtn('type',exKind==='all'?(LANG==='en'?'Type':'النوع'):typeLabel(exKind),exKind!=='all')}
      ${fbtn('eq',exEq==='all'?(LANG==='en'?'Equipment':'الأدوات'):eqLabel(exEq),exEq!=='all')}
      ${fbtn('mus',exFilter==='all'?(LANG==='en'?'Muscles':'العضلات'):(LANG==='en'?mus(exFilter):mAr(exFilter)),exFilter!=='all')}
@@ -7677,7 +7679,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v209';
+const BUILD='fh-v210';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
