@@ -3,8 +3,8 @@
    next open. The cache is only a fallback for being offline, and for assets whose URL carries the
    version. Installing must never be able to fail: every install fetch is guarded, and the 79 animated
    GIFs are precached here so a card whose picture was never opened still shows offline. */
-const C='fh-v173';
-const CORE=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png',
+const C='fh-v174';
+const CORE=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./icon-180.png','./icon-maskable-192.png','./icon-maskable-512.png','./favicon-32.png',
   /* v137: only the shell lives here now. Every clip, GIF and chunk is downloaded by the app's own
      download screen, which reports real bytes - so the same file is never fetched twice. */
   './images.bundle.js?v=e1f267a4aca3b98aca99620d51a45811-6','./media.bundle.js?v=154d897caa626e50d60ce2fcc75d5133'];
