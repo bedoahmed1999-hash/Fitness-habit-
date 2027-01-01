@@ -1495,6 +1495,9 @@ function appendOwnerRow(){
        raw line underneath now carries the actual code and message, so the sentence stops guessing. */
     line=en?'Access could not be checked: the database refused to read the owner record.'
            :'مش قادر أتحقق من الصلاحيات: قاعدة البيانات رفضت قراءة سجل المالك.';
+  } else if(st.state==='fault'){
+    line=en?'Access could not be checked because of a fault inside the app, not a database answer.'
+           :'مش قادر أتحقق من الصلاحيات بسبب خطأ جوّه التطبيق، مش رد من قاعدة البيانات.';
   } else if(st.state==='none'){
     line=en?'This account is signed in, but no owner is set yet.'
            :'الحساب ده مسجل دخول، بس لسه مفيش مالك متسجل.';
@@ -6131,7 +6134,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v247';
+const BUILD='fh-v248';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -8230,7 +8233,12 @@ function renderCoachBody(){
 const SYNC=(function(){
   const CFG_KEY='fh_fb_cfg';
   const SDK='https://www.gstatic.com/firebasejs/10.12.2/';
-  let cfg=null,app=null,auth=null,db=null,user=null,timer=null,busy=false,conflictDoc=null;
+  /* v248: fs was NOT in this list. boot() destructured it into a local const, so every function in the
+     access path - ownerRef, accessRef, ensureOwner, claimOwnerNow, ensureAccess, listAccess, setLevel -
+     referenced a name that does not exist at this scope and threw ReferenceError on the first line. The
+     catch in ensureOwner reported that as a database refusal, so a code fault printed as "the rules have
+     not been published" and cost him an hour of chasing Firebase. fs lives here now. */
+  let cfg=null,app=null,auth=null,db=null,fs=null,user=null,timer=null,busy=false,conflictDoc=null;
   let sent={},pending=false,lastAt=0,lastErr='';
   /* the project this app was built for. A Firebase web config is public by design: the rules are
      what protect the data, not the key. A stored override replaces it for a different project. */
@@ -8281,10 +8289,11 @@ const SYNC=(function(){
     if(!cfg)return false;
     if(app)return true;
     try{
-      const [a,au,fs]=await Promise.all([
+      const [a,au,fsm]=await Promise.all([
         import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]);
       app=a.initializeApp(cfg);
       auth=au.getAuth(app);
+      fs=fsm;
       db=fs.getFirestore(app);
       SYNC.fs=fs;SYNC.au=au;
       au.onAuthStateChanged(auth,u=>{user=u;try{renderTab('account')}catch(e){}
@@ -8362,8 +8371,13 @@ const SYNC=(function(){
     let uid='';
     try{ const s=await fs.getDoc(ownerRef()); uid=s.exists()?String((s.data()||{}).uid||''):'' }
     catch(e){
-      OWNER.uid=''; OWNER.me=false; OWNER.state='denied';
-      OWNER.err=String((e&&(e.code||e.message))||e||'denied');
+      /* v248: a ReferenceError or TypeError here is the app's own bug, not a permissions answer. Reporting it
+         as "denied" is what made a missing variable look like an unpublished ruleset. They get their own
+         state so the card can say which it is. */
+      const jsFault=(typeof ReferenceError!=='undefined'&&e instanceof ReferenceError)||(typeof TypeError!=='undefined'&&e instanceof TypeError);
+      OWNER.uid=''; OWNER.me=false;
+      OWNER.state=jsFault?'fault':'denied';
+      OWNER.err=(jsFault?'app fault · ':'')+String((e&&(e.code||e.message))||e||'denied');
       return false;
     }
     if(!uid){
