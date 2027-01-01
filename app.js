@@ -819,7 +819,10 @@ function wSpark(wl){
      plot's left edge, so three digits render at full size and cannot be clipped or confused. */
   const W=320,H=132,PL=46,PR=14,PT=16,PB=26;
   let vs=a.map(x=>+x.kg),mn=Math.min.apply(null,vs),mx=Math.max.apply(null,vs);
-  if(mx===mn){mx=mx+0.5;mn=mn-0.5}
+  /* v241: a flat series still needs the two labels apart, but they must both print the real weight -
+     padding the numbers themselves printed "110.5" and "109.5" for a week that never moved. */
+  const flat=(mx===mn), labTop=flat?mx:0, labBot=flat?mn:0;
+  if(flat){mx=mx+0.5;mn=mn-0.5}
   const sp=(mx-mn)||1;
   const px=i=>PL+(W-PL-PR)*(i/(a.length-1)), py=v=>PT+(1-((v-mn)/sp))*(H-PT-PB);
   const pts=a.map((x,i)=>px(i).toFixed(1)+','+py(+x.kg).toFixed(1)).join(' ');
@@ -829,7 +832,7 @@ function wSpark(wl){
     +'<polygon points="'+PL+','+(H-PB)+' '+pts+' '+(W-PR)+','+(H-PB)+'" fill="rgba(255,106,61,.12)"/>'
     +'<polyline points="'+pts+'" fill="none" stroke="var(--coral)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>'
     +dots
-    +lab(mx,py(mx)+4)+lab(mn,py(mn)+4)
+    +lab(flat?labTop:mx,py(mx)+4)+lab(flat?labBot:mn,py(mn)+4)
     +'<text x="'+PL+'" y="'+(H-6)+'" font-size="10" fill="var(--ink-3)">'+fmtDay(a[0].d)+'</text>'
     +'<text x="'+(W-PR)+'" y="'+(H-6)+'" text-anchor="end" font-size="10" fill="var(--ink-3)">'+fmtDay(a[a.length-1].d)+'</text></svg>';
 }
@@ -1052,7 +1055,9 @@ function applyMerged(m){
   if(m.calc!=null)S.calc=m.calc;
   if(m.onboarded)S.onboarded=true;
   const c=m.cfg||{};
-  ['profile','sched','notif','lang','env','envToday','seen','warmPick','goalKg','rate','favs','recent','access'].forEach(k=>{
+  /* v239: 'access' was in this list, so the level came back down from the synced document. Removed: the
+     only writer of S.access is the access/<uid> read in syncAccess. */
+  ['profile','sched','notif','lang','env','envToday','seen','warmPick','goalKg','rate','favs','recent'].forEach(k=>{
     if(c[k]!==undefined)S[k]=c[k];
   });
   save();
@@ -1606,6 +1611,8 @@ function renderRoutines(){
 }
 /* v139: build a routine from scratch - name it, add movements from the library, order them, save it. */
 function openBuilder(editId){
+  /* v240: the routine builder writes his routines, which is a level-2 thing like the rest of the plan. */
+  if(!needLevel(2))return;
   const en=LANG==='en';
   const rec=editId?((S.custom||[]).find(r=>r.id===editId)||null):null;
   const st={name:rec?(rec.name||''):'', ex:rec?((rec.ex||[]).map(x=>typeof x==='string'?x:(x&&x.id)).filter(id=>EX[id])):[]};
@@ -2973,13 +2980,16 @@ function levelName(n){ const v=LEVEL_NAMES[n]||LEVEL_NAMES[1]; return LANG==='en
 const OWNER={uid:'',me:false,state:'unknown',err:''};   /* unknown | denied | none | claimed | other */
 function isOwner(){ return !!OWNER.me }
 function accessLevel(){
+  /* v244: the verified owner is full power whatever any stored level says. Without this, an owner whose
+     level-3 access write was refused while the claim landed would be pinned at the level-1 row his earlier
+     self-create left behind - the one case where the fallback the review asked for would not hold. */
+  if(isOwner())return 3;
   const n=Number(S&&S.access);
   if(n===1||n===2||n===3)return n;
-  /* No stored level yet. An account that already holds his data is his and keeps full access; a blank
-     install starts at level 1 until a manager sets it, so a stranger does not get the coach on his key. */
-  const P=(S&&S.profile)||{};
-  const hasData=!!(S&&(S.onboarded||(S.history&&S.history.length)||(S.weights&&S.weights.length)||P.name||P.wSet||P.aSet||P.hSet||P.gSet));
-  return hasData?3:1;
+  /* v239: unknown now means level 1, the same as a fresh install. This used to return 3 for any account
+     that held data, which opened the gate exactly when it could not tell - the wrong shape for a gate. The
+     one exception is the verified owner, whose power comes from the owner claim and not from a level. */
+  return 1;
 }
 function hasLevel(n){ return accessLevel()>=(n||1) }
 function needLevel(n){
@@ -3765,6 +3775,8 @@ function progDaySession(){
   return {pr:p,idx:idx,day:day,sid:'p:'+p.id+':'+idx};
 }
 function startProg(pid){
+  /* v240: starting a program rewrites the plan state, so it needs level 2 like the other plan writes. */
+  if(!needLevel(2))return;
   /* S.prog carries the program AND the weigh-in/photo store, so starting a program must not wipe
      the records that live in the same object */
   const old=S.prog||{};
@@ -4820,7 +4832,9 @@ function startSession(sid,opts){
        const base=suggestW(id);
        const rr=String(tg.reps).split('-')[0].replace(/[^\d]/g,'')||'10';
        const sets=[];
-       const nSets=s.noEquip?Math.max(1,Math.min(6,Number(tg.sets)||SETS_DEFAULT)):SETS_DEFAULT;
+       /* v240: the plan card prints tg.sets, but the runner built SETS_DEFAULT (3) for every equipment
+          movement, so a card that said 2 sets started a session with 3. Same number in both places now. */
+       const nSets=Math.max(1,Math.min(s.noEquip?6:SETS_DEFAULT,Number(tg.sets)||SETS_DEFAULT));
        const band=isBandEx(EX[id]);
        for(let k=0;k<nSets;k++){
          const lw=last&&last.sets[k]?last.sets[k].w:(last&&last.sets.length?last.sets[last.sets.length-1].w:0);
@@ -4953,6 +4967,29 @@ function cueFor(id){
 }
 
 /* ---------- reorder / swap before the session starts ---------- */
+/* v240: the plan editor shows the movements for the place he is in, so its list is the mapped one and
+   can be shorter than the routine's own list. Writing the mapped list back dropped every movement the
+   current place hides - reordering Pull on Outdoors left 2 of its 6. This rebuilds the full raw list:
+   the visible entries in their new order, each keeping the hidden entries that followed it. */
+function commitMappedOrder(sid,mapped,removedId){
+  const raw=sessionRaw(sid).slice();
+  let pairs=[]; try{ pairs=envMapPairs(raw)||[] }catch(e){ pairs=[] }
+  const rawOf=id=>{ const p=pairs.find(x=>x&&x.id===id); return p?(p.raw||p.id):id };
+  let keep=raw.slice();
+  if(removedId){ const kill=rawOf(removedId); keep=keep.filter(id=>id!==kill&&id!==removedId) }
+  const want=(mapped||[]).map(rawOf).filter(id=>!!id);
+  const vis={}; want.forEach(id=>vis[id]=1);
+  const after=new Map(); let anchor='__head';
+  keep.forEach(id=>{
+    if(vis[id]){ anchor=id; if(!after.has(id))after.set(id,[]); return }
+    if(!after.has(anchor))after.set(anchor,[]);
+    after.get(anchor).push(id);
+  });
+  const out=(after.get('__head')||[]).slice();
+  want.forEach(id=>{ out.push(id); (after.get(id)||[]).forEach(x=>out.push(x)) });
+  keep.forEach(id=>{ if(out.indexOf(id)<0)out.push(id) });
+  return out;
+}
 function planOrder(sid){return sessionRaw(sid).slice()}
 function savePlanOrder(sid,arr){
   if(!needLevel(2))return;S.sched.order=S.sched.order||{};S.sched.order[sid]=arr;save()}
@@ -5604,8 +5641,14 @@ const MET_WALK=3.5;  /* 17190 walking, 2.8 to 3.2 mph, level, moderate pace, fir
 function kcalFrom(met,kg,mins){return met*3.5*(Number(kg)||0)/200*Math.max(0,Number(mins)||0)}
 function sessionEnergy(rec){
   const kg=Number(S.profile.weight)||0;
-  const warmMin=rec.warm?rec.warm.secs/60:0, coolMin=rec.cool?rec.cool.secs/60:0;
-  const rtMin=Math.min(RT_MAX_MIN,Math.max(0,(rec.dur/60)-warmMin-coolMin));
+  /* v242: the card printed "1 min" in the summary and "0 min" in the formula underneath it, because the
+     formula took the raw seconds and subtracted the PLANNED warm-up and cool-down, which on a short session
+     swallowed everything and left 0. It now starts from the same minute the summary prints, and only the
+     warm-up and cool-down he actually spent come off it. */
+  const shownMin=mins(rec.dur);
+  const warmMin=rec.warm?Math.min(shownMin,rec.warm.secs/60):0;
+  const coolMin=rec.cool?Math.min(Math.max(0,shownMin-warmMin),rec.cool.secs/60):0;
+  const rtMin=Math.min(RT_MAX_MIN,Math.max(0,shownMin-warmMin-coolMin));
   const walkMin=Math.min(WALK_MAX_MIN,(rec.walk&&rec.walk.mins?Number(rec.walk.mins):0)||0);
   const rt=kcalFrom(MET_RT,kg,rtMin), walk=kcalFrom(MET_WALK,kg,walkMin);
   return {kg,rtMin,walkMin,metRT:MET_RT,metWalk:MET_WALK,rt,walk,total:rt+walk};
@@ -5858,7 +5901,7 @@ function openSchedule(){
       $('#rNo',sh).onclick=closeSheet;
       $('#rYes',sh).onclick=()=>{
         const o=orderOf(sid).filter(y=>y!==id);
-        savePlanOrder(sid,rawFromMapped(sid,o));closeSheet();draw();renderTab(curTab);
+        savePlanOrder(sid,commitMappedOrder(sid,o,id));closeSheet();draw();renderTab(curTab);
       };
     });
     $$('[data-add]',b).forEach(x=>x.onclick=()=>openAddExercise(x.dataset.add,draw));
@@ -5868,7 +5911,7 @@ function openSchedule(){
     const o=orderOf(sid);const j=i+dir;
     if(j<0||j>=o.length)return;
     const t=o[i];o[i]=o[j];o[j]=t;
-    savePlanOrder(sid,rawFromMapped(sid,o));draw();renderTab(curTab);haptic(8);
+    savePlanOrder(sid,commitMappedOrder(sid,o));draw();renderTab(curTab);haptic(8);
   }
   openScreen(el);
   draw();
@@ -6056,7 +6099,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v238';
+const BUILD='fh-v244';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -6403,6 +6446,8 @@ function isCustomWeek(){
   return !Object.keys(GOAL_PLANS).some(g=>sameDays(days,goalDays(g)));
 }
 function applyGoalPlan(goal,opts){
+  /* v240: rebuilding the week is a level-2 write. It was reachable from four places with no gate. */
+  if(!needLevel(2))return;
   opts=opts||{};
   goal=goalKey(goal);
   const pl=GOAL_PLANS[goal]; if(!pl)return;
@@ -6584,8 +6629,22 @@ function updateWeight(){
 
 /* ---------- progress: weight, photo, weekly reminder ---------- */
 function progStore(){
-  if(!S.progress)S.progress={photos:[],remind:true,lastRemind:'',lastLog:''};
-  return S.progress;
+  /* v240: the Friday switch wrote S.progress.remind while the nudge and the photo size guard read
+     S.prog.fri and S.prog.photos, so switching it off did nothing and photos were never trimmed.
+     One store now, and whatever an older build left in S.progress is folded in before it goes. */
+  const P=progData();
+  const old=S.progress;
+  if(old&&typeof old==='object'){
+    if(old.remind!==undefined)P.fri=!!old.remind;
+    if(old.lastLog)P.lastLog=old.lastLog;
+    if(old.lastRemind)P.lastRemind=old.lastRemind;
+    if(Array.isArray(old.photos)&&old.photos.length){
+      const have={}; P.photos.forEach(x=>{ if(x&&x.id)have[x.id]=1 });
+      old.photos.forEach(x=>{ if(x&&(!x.id||!have[x.id]))P.photos.push(x) });
+    }
+    delete S.progress; save();
+  }
+  return P;
 }
 function openProgress(){
   const p=progStore();
@@ -6620,7 +6679,7 @@ function openProgress(){
       <div class="row" style="justify-content:space-between;align-items:center">
         <div class="grow"><div style="font-size:15.5px;font-weight:800">${LANG==='en'?'Friday reminder':'تذكير يوم الجمعة'}</div>
         <div class="tiny mut" style="margin-top:3px;line-height:1.5">${LANG==='en'?'A nudge to log your weight and take the photo.':'تنبيه تسجل وزنك وتصوّر.'}</div></div>
-        <button class="btn sm ${p.remind?'go':'soft'}" id="pgRemind">${p.remind?(LANG==='en'?'On':'شغال'):(LANG==='en'?'Off':'مقفول')}</button>
+        <button class="btn sm ${p.fri?'go':'soft'}" id="pgRemind">${p.fri?(LANG==='en'?'On':'شغال'):(LANG==='en'?'Off':'مقفول')}</button>
       </div>
       <div class="tiny" style="margin-top:10px;line-height:1.5;color:var(--mu)">${LANG==='en'
         ?'It arrives while the app is open, and on the next open after Friday if you missed it. There is no push when the app is closed in this build.'
@@ -6634,7 +6693,7 @@ function openProgress(){
      the sheet again - which is exactly what "it feels like a refresh" looks like. The screen closes
      without touching history here, so the sheet's own push and pop stay balanced and it stays open. */
   $('#pgW',el).onclick=()=>{closeScreen(el,true);updateWeight();setTimeout(()=>{const p2=progStore();p2.lastLog=todayKey();save()},400)};
-  $('#pgRemind',el).onclick=()=>{p.remind=!p.remind;save();closeScreen(el);openProgress()};
+  $('#pgRemind',el).onclick=()=>{p.fri=!p.fri;save();closeScreen(el,true);openProgress()};
   const f=$('#pgFile',el);
   $('#pgPhoto',el).onclick=()=>f.click();
   f.onchange=()=>{
@@ -6658,7 +6717,9 @@ function openProgress(){
 }
 function weeklyWeighIn(){
   const p=progStore();
-  if(!p.remind)return;
+  /* v240: this read .remind, a field that only ever existed on the old S.progress object, so the Friday
+     nudge never fired at all. The switch and the nudge read the same field now. */
+  if(!p.fri)return;
   const d=new Date();
   if(d.getDay()!==5)return;                     /* Friday */
   if(p.lastRemind===todayKey())return;
@@ -8166,8 +8227,10 @@ const SYNC=(function(){
       prog:S.prog?{id:S.prog.id||'',week:S.prog.week||1,day:S.prog.day||0,started:S.prog.started||'',w:(S.prog.w||[]),fri:(S.prog.fri!==false)}:null,
       weights:S.weights,favs:S.favs,recent:S.recent,lang:S.lang,env:S.env,envToday:S.envToday,seen:S.seen,warmPick:S.warmPick||'treadmill',
       body:{r:(S.body&&Array.isArray(S.body.r))?S.body.r:[],act:(S.body&&S.body.act)||'low'},aiMsgs:(S.aiMsgs||[]).slice(-60),goalKg:S.goalKg||null,rate:S.rate||0.5,del:(S.del||{h:{},w:{},r:{}}),
-      food:S.food||{},custom:S.custom||[],customEx:S.customEx||[],names:S.names||{},exNotes:S.exNotes||{},calc:S.calc||null,onboarded:!!S.onboarded,
-      access:accessLevel()};
+      food:S.food||{},custom:S.custom||[],customEx:S.customEx||[],names:S.names||{},exNotes:S.exNotes||{},calc:S.calc||null,onboarded:!!S.onboarded};
+    /* v239: access is deliberately NOT in this payload. It used to be, which meant a demoted phone pushed
+       its old level into its own document and applyMerged read it straight back into S.access, so the level
+       was self-written and a gate that reads it could never close. The level lives in access/<uid> only. */
   }
   async function boot(){
     if(!cfg)return false;
@@ -8259,18 +8322,12 @@ const SYNC=(function(){
       return false;
     }
     if(!uid){
+      /* v239: this used to write owner/main by itself as soon as the account had its own document, which
+         any account that had ever pushed satisfies - so the first account to open the app became the owner
+         without anyone deciding it. The claim is now an explicit act: the Account page shows the button and
+         claimOwnerNow() writes it, and the rules refuse the write unless it is that account's own data and
+         owner/main does not exist yet. Nothing here writes. */
       OWNER.state='none'; OWNER.err='';
-      let mineOk=false;
-      try{ const mine=await fs.getDoc(fs.doc(db,'fitness',user.uid)); mineOk=!!(mine&&mine.exists()) }
-      catch(e){ mineOk=false }
-      if(mineOk){
-        try{
-          await fs.setDoc(ownerRef(),{uid:user.uid,at:Date.now()});
-          uid=user.uid; OWNER.state='claimed';
-        }catch(e){
-          OWNER.state='claimfail'; OWNER.err=String((e&&(e.code||e.message))||e||'denied');
-        }
-      }
     }
     OWNER.uid=uid; OWNER.me=!!(uid&&user.uid===uid);
     if(OWNER.me)OWNER.state='claimed';
@@ -8284,6 +8341,9 @@ const SYNC=(function(){
     try{
       await fs.setDoc(ownerRef(),{uid:user.uid,at:Date.now()});
       OWNER.uid=user.uid; OWNER.me=true; OWNER.state='claimed'; OWNER.err='';
+      /* v239: the owner is full power, and only the owner can write a level - which is true from here on.
+         Without this the account would keep the level-1 row its self-create left behind. */
+      try{ await fs.setDoc(accessRef(),{email:String(user.email||''),level:3},{merge:true}); S.access=3; save() }catch(e){}
       return {ok:true};
     }catch(e){
       OWNER.state='claimfail'; OWNER.err=String((e&&(e.code||e.message))||e||'denied');
@@ -8448,6 +8508,9 @@ const SYNC=(function(){
       try{
         const st=JSON.parse(JSON.stringify(S));
         if(st.prog&&Array.isArray(st.prog.photos))st.prog.photos=st.prog.photos.filter(x=>x&&!x.id);
+        /* v239: the stash kept the level too, so signing out and back in restored it without ever reading
+           access/<uid>. The level is not his data; it is the manager's record about him. */
+        delete st.access;
         localStorage.setItem('fh_v2@'+uid,JSON.stringify(st));
         [REC_KEY,'fh_sync_conflict'].forEach(k=>{const v=localStorage.getItem(k); if(v!==null)localStorage.setItem(k+'@'+uid,v)});
       }catch(e){ return false }

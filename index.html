@@ -141,7 +141,19 @@ if(l==='en'){d.className=(d.className?d.className+' ':'')+'i18n-pending';
 .exhero .btn.soft{background:#E4E8F1;color:#111726}
 .iconbtn.light{background:#E4E8F1;border:0;color:#39405A;width:34px;height:34px;border-radius:11px}
 .mmap{max-width:100%;height:auto;display:block}
-.chiprow{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;margin:0 -16px 4px;padding-inline:16px;scrollbar-width:none}
+.chiprow{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;margin:0 -16px 4px;padding-inline:16px;scrollbar-width:none;
+  /* v243: the row scrolls 423 against a 390 screen, so the last chip was cut mid-word with nothing to say
+     the row scrolls at all. A fade on the edge that still has more, and room at the end so the last chip
+     can come fully into view. */
+  scroll-padding-inline:16px;
+  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 26px),transparent 100%);
+  mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 26px),transparent 100%)}
+html[dir="rtl"] .chiprow{-webkit-mask-image:linear-gradient(270deg,#000 0,#000 calc(100% - 26px),transparent 100%);
+  mask-image:linear-gradient(270deg,#000 0,#000 calc(100% - 26px),transparent 100%)}
+/* v243: the runner's warm-up list and the recovery summary both end under the fixed bottom layer. Extra
+   room at the end of the scroll area so the last row can always be scrolled clear of the buttons. */
+#runner .sbody{padding-bottom:calc(30px + var(--safeB))!important}
+.screen .sbody{scroll-padding-bottom:calc(30px + var(--safeB))}
 .chiprow::-webkit-scrollbar{display:none}
 .chip2{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);
   color:var(--tx);border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:700;line-height:1.2;white-space:nowrap}
@@ -1694,8 +1706,8 @@ const EN={
 "لأ": "No"
 };
 </script>
-<script defer src="library.js?v=fh-v238"></script>
-<script defer src="app.js?v=fh-v238"></script>
+<script defer src="library.js?v=fh-v244"></script>
+<script defer src="app.js?v=fh-v244"></script>
 <script defer onload="try{window.FH_IMG_READY=1;renderAll()}catch(e){}" src="images.bundle.js?v=e1f267a4aca3b98aca99620d51a45811-6"></script>
 <script defer src="media.bundle.js?v=154d897caa626e50d60ce2fcc75d5133"></script>
 </body>
