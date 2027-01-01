@@ -953,8 +953,13 @@ body{background-attachment:fixed}
 .aib.ab.err{border-color:rgba(255,59,92,.35);background:linear-gradient(180deg,rgba(255,59,92,.12),rgba(255,59,92,.05))}
 .aidot{width:8px;height:8px;border-radius:50%;background:var(--coral);display:inline-block;animation:aipulse 1s infinite ease-in-out}
 @keyframes aipulse{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
-#tab-coach{padding-bottom:calc(var(--tabH) + 24px);display:flex;flex-direction:column}
+#tab-coach{padding-bottom:0!important;display:flex;flex-direction:column}
 #tab-coach>*:last-child{margin-top:auto}
+/* v188: the composer belongs at the bottom of the thread, just above the tab bar, with the
+   messages scrolling underneath it */
+#tab-coach>.card.tight{position:sticky!important;bottom:calc(var(--tabH) + 8px)!important;
+  margin-top:auto!important;z-index:6}
+#tab-coach #aiMsgs{padding-bottom:86px}
 #tab-coach #aiMsgs{flex:1 1 auto;display:flex;flex-direction:column}
 #tab-coach #aiMsgs>.empty{margin:auto 0}
 html[dir="rtl"] #aiSend svg{transform:scaleX(-1)}
@@ -4254,6 +4259,27 @@ function bodySorted(){return bodyData().r.slice().sort((a,b)=>a.d<b.d?1:(a.d>b.d
 function fmtN(n){return Number(n||0).toLocaleString('en-US')}
 /* v183: one place that knows the unit in the current language. English returns exactly what it
    returned before, so English strings stay byte-identical. */
+function arUnitPass(root){
+  /* v188: the unit helper only reaches the strings that call it. This pass sweeps the rendered
+     Body screen in Arabic, so a number followed by kg / g / kcal can never stay Latin there. */
+  if(LANG!=='ar'||!root||!document.createTreeWalker)return;
+  const map={kcal:'سعرة',kg:'كجم',g:'جم'};
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null), nodes=[];
+  let n; while((n=w.nextNode()))nodes.push(n);
+  nodes.forEach(t=>{
+    const v=t.nodeValue;
+    if(!v||!/(kcal|kg|g)\b/.test(v))return;
+    /* the unit often lives in its own span, with the number in the node before it */
+    const solo=v.trim();
+    if(solo==='kcal'||solo==='kg'||solo==='g'){
+      const lead=/^\s/.test(v)?' ':'';
+      t.nodeValue=lead+map[solo];
+      return;
+    }
+    const nv=v.replace(/(\d(?:[\d.,]*\d)?)\s*(kcal|kg|g)\b/g,(m,num,u)=>num+' '+map[u]);
+    if(nv!==v)t.nodeValue=nv;
+  });
+}
 function U(kind){
   if(LANG!=='ar')return ' '+(kind==='kg'?'kg':kind==='g'?'g':'kcal');
   return ' '+(kind==='kg'?'كجم':kind==='g'?'جم':'سعرة');
@@ -4321,6 +4347,7 @@ function renderBody(){
   if(c.missing&&c.missing.length){
     html+=calcCardsHTML(c,en,goalWord)+foodCardHTML(c,en)+macrosCardHTML(c,en)+scanCardHTML(en)+analysisCardHTML(en)+trendCardHTML(en);
     t.innerHTML=html;
+    try{arUnitPass(t)}catch(e){}
     wireCalc(t);
     return;
   }
@@ -4440,6 +4467,7 @@ function renderBody(){
   </div>`;
 
   t.innerHTML=html;
+  try{arUnitPass(t)}catch(e){}
   wireCalc(t);
   $$('[data-pal]',t).forEach(b=>b.onclick=()=>{bd.act=b.dataset.pal;save();renderBody()});
   $$('[data-wgoal]',t).forEach(b=>b.onclick=()=>{S.profile.goal=b.dataset.wgoal;S.profile.gSet=true;save();renderBody()});
@@ -7058,7 +7086,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v187';
+const BUILD='fh-v188';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
