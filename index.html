@@ -603,9 +603,18 @@ input,select{font-family:inherit;color:inherit}
   transition:width .4s var(--easeOut)}
 
 /* bmi */
-.bmibar{height:9px;border-radius:5px;background:linear-gradient(270deg,#3B82F6 0%,var(--coral) 26%,#EAB308 52%,#F97316 72%,#EF4444 100%);position:relative;margin:14px 0 6px}
+/* v201: the marker was anchored with `right` while its fraction is measured from the left, so in one
+   language it sat about 17px off the band it belongs to; the colour scale had the same mirror problem.
+   Both are direction-aware now, and the ticks below the bar are what the position is checked against. */
+.bmibar{height:9px;border-radius:5px;background:linear-gradient(90deg,#3B82F6 0%,var(--coral) 16%,#EAB308 39%,#F97316 57%,#EF4444 100%);position:relative;margin:14px 0 6px}
+html[dir="rtl"] .bmibar{background:linear-gradient(270deg,#3B82F6 0%,var(--coral) 16%,#EAB308 39%,#F97316 57%,#EF4444 100%)}
+/* the tick labels used to be spread evenly by flex, so they did not sit at the values they name: 25 sat
+   in the middle of a scale where 25 is at 39 percent. They are placed by value now, like the marker. */
+.bmiticks{position:relative;height:15px;margin-top:2px}
+.bmiticks span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+html[dir="rtl"] .bmiticks span{transform:translateX(50%)}
 .bmibar i{position:absolute;top:-4px;width:4px;height:17px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px rgba(0,0,0,.45);
-  transition:right .5s var(--easeOut)}
+  transition:inset-inline-start .5s var(--easeOut)}
 
 /* history */
 .hrow{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
@@ -1305,6 +1314,10 @@ h1,h2,h3,h4,.h1,.h2,.h3,.ttl{font-family:var(--fontHead)!important;font-weight:8
 .wksess{min-width:0;display:flex;gap:6px;align-items:center;justify-content:flex-end;overflow:hidden}
 .wksess>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%}
 .demowrap,.demo2,.gifbox{background:#FFFFFF!important}
+/* v201: a long press on any of these used to offer Save Image, which is how our artwork could end up in
+   his photo library. The app only ever paints them, so the callout is turned off here. */
+.gifbox img,.gifbox video,.demo2 img,.demowrap img,.demowrap video,.stfig,.stillmv,.tile img,.altimg img{
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 /* v191: the artwork was never dark. The renders are light-background JPEGs, and the dark theme
    inverts every img/video with --img-filter, so a white plate underneath changed nothing because
    the picture itself had been turned into a dark one. The exercise artwork keeps its own colours
@@ -5322,10 +5335,8 @@ function renderAccount(){
        <div style="font-size:${v==null?'22px':'38px'};font-weight:800;line-height:${v==null?'1.5':'1'};${v==null?'color:var(--mu)':''}" class="num" id="bmiVal">${v==null?'—':v}</div>
        <div class="mut tiny" style="padding-bottom:6px">BMI · ${LANG==='en'?'healthy 18.5-24.9':'الصحي 18.5-24.9'}</div>
      </div>
-     ${v==null?'<div class="bmibar"></div>':`<div class="bmibar"><i style="right:${Math.max(2,Math.min(97,(v-14)/(42-14)*100))}%"></i></div>`}
-     <div class="row" style="justify-content:space-between">
-       <span class="tiny mut">14</span><span class="tiny mut">18.5</span><span class="tiny mut">25</span><span class="tiny mut">30</span><span class="tiny mut">42</span>
-     </div>
+     ${v==null?'<div class="bmibar"></div>':`<div class="bmibar"><i style="inset-inline-start:${Math.max(2,Math.min(97,(v-14)/(42-14)*100))}%"></i></div>`}
+     <div class="bmiticks">${[14,18.5,25,30,42].map(v=>`<span class="tiny mut" style="inset-inline-start:${Math.max(0,Math.min(100,(v-14)/(42-14)*100))}%">${v}</span>`).join('')}</div>
      <button class="btn ghost wide" id="openBodyCard" style="margin-top:10px;justify-content:space-between">
        <span>${LANG==='en'?'Body · calories, TDEE and macros':'الجسم · السعرات والماكروز'}</span><span style="width:16px;height:16px;display:block">${IC.back}</span></button>
      <button class="btn soft wide" id="updWeight" style="margin-top:14px;height:46px">${IC.plus}<span>${!p.height?(LANG==='en'?'Add your height':'ضيف طولك'):'حدّث الوزن'}</span></button>
@@ -7640,7 +7651,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v200';
+const BUILD='fh-v201';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
