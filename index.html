@@ -4564,7 +4564,7 @@ function renderWorkoutProg(){
   const ord=orderOf(sid);
   const week=S.prog.week||1;
   t.innerHTML=`
-   <div class="card anim" style="background:linear-gradient(160deg,rgba(255,106,61,.18),rgba(21,26,40,.9));border-color:rgba(255,106,61,.3)">
+   <div class="card anim" style="background-color:var(--card);background-image:linear-gradient(160deg,rgba(255,106,61,.18),rgba(21,26,40,.10));border-color:rgba(255,106,61,.3)">
      <div class="row" style="justify-content:space-between">
        <div class="tiny" style="color:var(--blue2);font-weight:800;letter-spacing:.4px">${LANG==='en'?'PROGRAM':'برنامج'} · ${LANG==='en'?pr.en:pr.ar}</div>
        <button class="link tiny" id="progSwitch" style="color:var(--mu)">${LANG==='en'?'Change':'تغيير'}</button>
@@ -5541,7 +5541,7 @@ function stopProg(){
 function progBanner(){
   const p=activeProg(); if(!p||!S.prog||!S.prog.id)return '';
   const en=LANG==='en';
-  return `<div class="card" style="margin-bottom:12px;border-color:rgba(255,106,61,.35);background:linear-gradient(160deg,rgba(255,106,61,.14),rgba(21,26,40,.9))">
+  return `<div class="card" style="margin-bottom:12px;border-color:rgba(255,106,61,.35);background-color:var(--card);background-image:linear-gradient(160deg,rgba(255,106,61,.14),rgba(21,26,40,.06))">
     <div class="row" style="justify-content:space-between;gap:10px;align-items:flex-start">
       <div style="min-width:0">
         <div class="tiny" style="color:var(--blue2);font-weight:800;letter-spacing:.4px">${en?'PROGRAM RUNNING':'برنامج شغال'}</div>
@@ -7677,7 +7677,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v208';
+const BUILD='fh-v209';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
