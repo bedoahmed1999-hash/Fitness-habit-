@@ -1,38 +1,49 @@
 <!DOCTYPE html>
 <html lang="en" dir="ltr">
 <head>
+<script>
+(function () {
+  var KEY = 'fh-theme', root = document.documentElement, pref = 'system';
+  try { pref = localStorage.getItem(KEY) || 'system'; } catch (e) {}
+  var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var theme = (pref === 'light' || pref === 'dark') ? pref : (sysDark ? 'dark' : 'light');
+  root.setAttribute('data-theme', theme);
+  root.style.colorScheme = theme;
+  window.__fhTheme = { key: KEY, pref: pref };
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
-<meta name="theme-color" content="#0A0D16">
+<meta name="theme-color" content="#FFF6EE">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="fitness habit">
 <title>fitness habit</title>
 <style>html.i18n-pending body{visibility:hidden!important}/* ---------- first entry screen (reference layout, navy + teal) ---------- */
 .fe{position:fixed;inset:0;z-index:60;overflow-y:auto;-webkit-overflow-scrolling:touch;
-  background:radial-gradient(120% 55% at 50% -8%,rgba(18,194,168,.30),rgba(18,194,168,.07) 42%,rgba(18,194,168,0) 68%),linear-gradient(180deg,#0B1220 0%,#0A0D16 46%,#080B13 100%);
+  background:radial-gradient(120% 55% at 50% -8%,rgba(255,106,61,.30),rgba(255,106,61,.07) 42%,rgba(255,106,61,0) 68%),linear-gradient(180deg,#0B1220 0%,var(--page) 46%,#080B13 100%);
   padding:calc(16px + var(--safeT)) 18px calc(30px + var(--safeB))}
 .fe-in{max-width:520px;margin:0 auto}
 .fe-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
 .fe-brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:14.5px}
-.fe-dot{width:30px;height:30px;border-radius:10px;background:linear-gradient(140deg,#2ED3B8,#0B8E7C);display:grid;place-items:center;color:#04211D;font-weight:900;font-size:11.5px}
-.fe-pill{border:1px solid var(--line2);background:rgba(255,255,255,.06);color:var(--tx);border-radius:999px;padding:8px 15px;font-size:12.5px;font-weight:800;font-family:inherit}
+.fe-dot{width:30px;height:30px;border-radius:10px;background:linear-gradient(140deg,var(--coral),var(--coral-deep));display:grid;place-items:center;color:#04211D;font-weight:900;font-size:11.5px}
+.fe-pill{border:1px solid var(--line2);background:var(--raised);color:var(--tx);border-radius:999px;padding:8px 15px;font-size:12.5px;font-weight:800;font-family:inherit}
 .fe h1{font-size:30px;line-height:1.15;font-weight:800;margin:0 0 8px}
 .fe-sub{font-size:13.5px;color:var(--tx2);line-height:1.55;margin-bottom:6px}
 .fe-lab{font-size:10.5px;letter-spacing:.14em;font-weight:800;color:var(--mu);margin:22px 0 10px;text-transform:uppercase}
-.fe-card{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:16px;padding:13px 14px;margin-bottom:9px;color:var(--tx);font:inherit}
+.fe-card{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 14px;margin-bottom:9px;color:var(--tx);font:inherit}
 .fe-card .fe-tt{display:block;font-size:14.5px;font-weight:800;line-height:1.25}
 .fe-card .fe-ss{display:block;font-size:11.5px;color:var(--mu);margin-top:3px;line-height:1.45}
 .fe-radio{width:20px;height:20px;border-radius:50%;border:2px solid var(--line2);flex:0 0 auto;margin-inline-start:auto;display:grid;place-items:center}
-.fe-card.on{border-color:rgba(18,194,168,.6);background:rgba(18,194,168,.10)}
+.fe-card.on{border-color:rgba(255,106,61,.6);background:rgba(255,106,61,.10)}
 .fe-card.on .fe-radio{border-color:var(--teal)}
 .fe-card.on .fe-radio:after{content:'';width:10px;height:10px;border-radius:50%;background:var(--teal)}
-.fe-seg{display:flex;gap:6px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:5px}
+.fe-seg{display:flex;gap:6px;background:var(--raised);border:1px solid var(--line);border-radius:14px;padding:5px}
 .fe-seg button{flex:1;height:42px;border-radius:10px;border:0;background:transparent;color:var(--tx2);font-weight:800;font-size:15px;font-family:inherit}
-.fe-seg button.on{background:rgba(18,194,168,.18);color:#7FF0DE;box-shadow:inset 0 0 0 1px rgba(18,194,168,.5)}
-.fe-inp{height:44px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;color:var(--tx);font-family:inherit;font-size:14px;text-align:center;width:100%}
-.fe-about{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:16px;padding:12px}
-.fe-cta{width:100%;height:56px;border-radius:16px;border:0;font-weight:900;font-size:16px;color:#04211D;background:linear-gradient(140deg,#2ED3B8,#0B8E7C);box-shadow:0 10px 26px rgba(18,194,168,.26);margin-top:20px;font-family:inherit}
+.fe-seg button.on{background:rgba(255,106,61,.18);color:#7FF0DE;box-shadow:inset 0 0 0 1px rgba(255,106,61,.5)}
+.fe-inp{height:44px;background:var(--raised);border:1px solid var(--line);border-radius:12px;color:var(--tx);font-family:inherit;font-size:14px;text-align:center;width:100%}
+.fe-about{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.fe-cta{width:100%;height:56px;border-radius:16px;border:0;font-weight:900;font-size:16px;color:#04211D;background:linear-gradient(140deg,var(--coral),var(--coral-deep));box-shadow:0 10px 26px rgba(255,106,61,.26);margin-top:20px;font-family:inherit}
 .fe-skip{display:block;width:100%;text-align:center;margin-top:13px;background:none;border:0;color:var(--mu);font-size:12.5px;font-weight:700;font-family:inherit}
 .fe-sec{margin-top:36px}
 .fe-sec h2{font-size:18px;font-weight:800;margin:0 0 12px;line-height:1.3}
@@ -56,26 +67,26 @@
 .phead{padding:14px 2px 0}
 .phead h1{font-size:27px;line-height:1.15;font-weight:800;letter-spacing:-.4px;margin:0 0 6px}
 .phead .psub{font-size:12.5px;color:var(--mu);line-height:1.5;margin:0 0 16px}
-.card,.rcard,.altcard{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:20px}
-.card{padding:16px 15px;margin-bottom:12px}
+.card,.rcard,.altcard{border:1px solid var(--line);border-radius:20px;background:var(--card);border:1px solid var(--line);box-shadow:var(--card-shadow);}
+.card{padding:16px 15px;margin-bottom:12px;background:var(--card);border:1px solid var(--line);box-shadow:var(--card-shadow);}
 .rcard{padding:16px 15px;margin-bottom:12px}
 .lab,.cardh{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--mu)}
 .cardh{letter-spacing:.10em}
 .h2{font-size:20px;font-weight:800;letter-spacing:-.2px}
 .wcard .ttl{font-size:26px}
 .exrow{padding:11px 0}
-.stat{background:rgba(255,255,255,.045);border-radius:18px}
+.stat{background:var(--card);border-radius:18px}
 
 /* ---------- depth: layered backdrop, soft accent glow, falloff, vignette, lifted cards ---------- */
 #app{background:
-  radial-gradient(120% 62% at 50% -6%, rgba(18,194,168,.10) 0%, rgba(18,194,168,0) 58%),
+  radial-gradient(120% 62% at 50% -6%, rgba(255,106,61,.10) 0%, rgba(255,106,61,0) 58%),
   radial-gradient(125% 88% at 50% 44%, rgba(0,0,0,0) 54%, rgba(3,5,10,.50) 100%)}
 .card,.rcard,.altcard,.stat{
-  box-shadow:0 12px 30px -8px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.05)}
+  box-shadow:0 12px 30px -8px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.28),inset 0 1px 0 var(--raised)}
 .card,.rcard{background-image:linear-gradient(180deg,rgba(255,255,255,.055) 0%,rgba(255,255,255,.028) 42%,rgba(255,255,255,.012) 100%)}
 #topbar{position:relative;z-index:2}
 #topbar::before{content:'';position:absolute;left:50%;top:-90px;width:min(560px,130%);height:230px;transform:translateX(-50%);
-  background:radial-gradient(50% 50% at 50% 50%, rgba(18,194,168,.22) 0%, rgba(18,194,168,0) 72%);pointer-events:none;z-index:-1}
+  background:radial-gradient(50% 50% at 50% 50%, rgba(255,106,61,.22) 0%, rgba(255,106,61,0) 72%);pointer-events:none;z-index:-1}
 
 /* v158: at 320 the routines tabs and the muscle tiles were being cut at the edge. Nothing scrolls
    out of sight now: the tabs wrap onto a second row and the tiles wrap, so every word is whole. */
@@ -91,7 +102,7 @@
 @media (max-width:379px){
   .row:has(#goalWeek){flex-wrap:wrap!important}
   .row:has(#goalWeek)>.grow{flex:1 1 100%!important;min-width:0!important;order:-1}
-  #tabbar{--tabfs:8.5px}
+  #tabbar{--tabfs:8.5px;background:var(--bar-bg);}
   #tabbar .tab,#tabbar .tab span,#tabbar .lb{font-size:8.5px!important;letter-spacing:-.03em!important;line-height:1.1!important;white-space:nowrap!important}
   #tabbar .tab{padding-left:1px!important;padding-right:1px!important;min-width:0!important;flex:1 1 0!important}
 }
@@ -115,7 +126,7 @@ if(l==='en'){d.className=(d.className?d.className+' ':'')+'i18n-pending';
 .exhero{background:#F2F4F8;border-radius:20px;padding:14px 14px 12px;margin-bottom:12px;position:relative;overflow:hidden}
 .exhero .lvl{background:#E4E8F1;color:#39405A;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:800}
 .exhero .mmwrap{display:flex;justify-content:center;padding:8px 0 6px;margin:6px 2px 2px;background:#121A27;border-radius:14px}
-.exhero .btn{background:#111726;color:#fff;border:0}
+.exhero .btn{background:#111726;color:var(--ink);border:0}
 .exhero .btn.soft{background:#E4E8F1;color:#111726}
 .iconbtn.light{background:#E4E8F1;border:0;color:#39405A;width:34px;height:34px;border-radius:11px}
 .mmap{max-width:100%;height:auto;display:block}
@@ -123,7 +134,7 @@ if(l==='en'){d.className=(d.className?d.className+' ':'')+'i18n-pending';
 .chiprow::-webkit-scrollbar{display:none}
 .chip2{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);
   color:var(--tx);border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:700;line-height:1.2;white-space:nowrap}
-.chip2 .qm{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.14);font-size:10px}
+.chip2 .qm{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;background:var(--line-strong);font-size:10px}
 .aka{font-size:12.5px;color:var(--mu2);line-height:1.5;padding:2px 0 0}
 .cardh{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:800;margin-bottom:8px}
 .cardh svg{width:16px;height:16px;stroke:var(--mu);fill:none;stroke-width:1.9;flex:0 0 16px}
@@ -132,7 +143,7 @@ if(l==='en'){d.className=(d.className?d.className+' ':'')+'i18n-pending';
 .tabrow::-webkit-scrollbar{display:none}
 .mtab{flex:0 0 auto;background:transparent;border:1px solid var(--line);color:var(--mu);border-radius:999px;padding:6px 9px;
   font-size:12px;font-weight:700;white-space:nowrap;line-height:1.2}
-.mtab.on{background:rgba(18,194,168,.16);border-color:rgba(18,194,168,.5);color:#7FE6D8}
+.mtab.on{background:rgba(255,106,61,.16);border-color:rgba(255,106,61,.5);color:var(--coral)}
 .hrow2{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
 .hrow2 .d{display:flex;flex-direction:column;align-items:center;min-width:34px}
 .hrow2 .d b{font-size:15px}.hrow2 .d span{font-size:10px;color:var(--mu2);line-height:1.1}
@@ -150,7 +161,7 @@ if(l==='en'){d.className=(d.className?d.className+' ':'')+'i18n-pending';
 .altcard{flex:0 0 122px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;text-align:start;color:var(--tx)}
 .altimg{position:relative;border-radius:10px;overflow:hidden;margin-bottom:6px}
 .altimg img{width:100%;height:74px;object-fit:cover;display:block}
-.lvl.mini{position:absolute;top:5px;inset-inline-end:5px;background:rgba(10,14,22,.72);color:#fff;border-radius:6px;padding:2px 6px;font-size:10px;font-weight:800}
+.lvl.mini{position:absolute;top:5px;inset-inline-end:5px;background:rgba(10,14,22,.72);color:var(--ink);border-radius:6px;padding:2px 6px;font-size:10px;font-weight:800}
 .altname{font-size:12.5px;font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .altmus{font-size:11px;color:var(--mu2);margin-top:2px;line-height:1.2}
 
@@ -163,16 +174,16 @@ html[dir="rtl"] .tiny,html[dir="rtl"] .mut{line-height:1.55}
 
 .stfigwrap{display:flex;align-items:center;justify-content:center;background:#0d1220;border-radius:14px;padding:8px;margin:6px 0 2px}
 .stfig{display:block;width:100%;max-width:330px;aspect-ratio:1/1;object-fit:contain}
-.demowrap{border-radius:14px;overflow:hidden;background:#E9ECF2;margin:6px 0 2px;position:relative}
+.demowrap{border-radius:14px;overflow:hidden;background:var(--raised);margin:6px 0 2px;position:relative}
 .demowrap img{display:block;width:100%;height:auto;aspect-ratio:600/338;object-fit:contain}
-.demowrap video{display:block;width:100%;height:auto;aspect-ratio:600/338;object-fit:contain;background:#E9ECF2}
+.demowrap video{display:block;width:100%;height:auto;aspect-ratio:600/338;object-fit:contain;background:var(--raised)}
 .demowrap{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .demowrap .expand{position:absolute;right:8px;bottom:8px;width:28px;height:28px;border-radius:9px;background:rgba(17,23,38,.52);display:grid;place-items:center;pointer-events:none;z-index:2}
-.demowrap .expand svg{width:15px;height:15px;stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.demowrap .expand svg{width:15px;height:15px;stroke:var(--ink);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .mstage{background:#0B0F1A;border-radius:16px;overflow:hidden;display:grid;place-items:center;min-height:54vh}
 .mstage video,.mstage img{width:100%;height:auto;display:block}
-.mhint{text-align:center;margin-top:10px;font-size:12.5px;color:#8A93A8}
-.demowrap .playhint{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;background:rgba(11,15,26,.42);color:#fff;font-size:12.5px;font-weight:700;z-index:3}
+.mhint{text-align:center;margin-top:10px;font-size:12.5px;color:var(--ink-3)}
+.demowrap .playhint{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;background:rgba(11,15,26,.42);color:var(--ink);font-size:12.5px;font-weight:700;z-index:3}
 .demowrap .playhint .pb{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.94);color:#111726;display:grid;place-items:center}
 .demowrap .playhint .pb svg{width:18px;height:18px;fill:currentColor;stroke:none;margin-left:2px}
 .mstage{min-height:62vh;align-content:center}
@@ -190,15 +201,154 @@ html[dir="rtl"] .tiny,html[dir="rtl"] .mut{line-height:1.55}
 </style>
 <style>
 :root{
-  --bg:#0A0D16; --bg2:#0D111C; --card:#151A28; --card2:#1B2133; --card3:#222A3E;
-  --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.12);
-  --tx:#FFFFFF; --tx2:#C6CDDD; --mu:#8A93A8; --mu2:#5F6880;
-  --blue:#12C2A8; --blue2:#45DFC7; --blueBg:rgba(18,194,168,.16);
-  --green:#12C2A8; --red:#FF3B5C; --gold:#F5A623; --purple:#12C2A8;
+  --page:#FFF6EE;
+  --page-2:#FFEFE3;
+  --card:#FFFFFF;
+  --sheen:rgba(255,255,255,.55);
+  --art-pad:#FFFFFF;
+  --foot-fade:linear-gradient(180deg,rgba(255,246,238,0),#FFF6EE 42%);
+  --sheet-scrim:linear-gradient(180deg,rgba(74,48,34,.32),rgba(58,36,24,.58));
+  --raised:#FFF0E6;
+  --pressed:#FFF4EC;
+  --cell:#FFF4EC;
+  --solid:#2A1B16;
+  --on-solid:#FFF6EE;
+  --line:rgba(42,27,22,.07);
+  --line-strong:rgba(42,27,22,.14);
+  --skeleton:#F4E4D8;
+  --skeleton-2:#FBEDE4;
+  --bar-bg:rgba(255,255,255,.92);
+  --bar-line:transparent;
+  --ink:#2A1B16;
+  --ink-2:#4A342B;
+  --ink-3:#8A6A5E;
+  --field-ink:#9C8878;
+  --chip-ink:#7B6155;
+  --coral:#FF6A3D;
+  --on-coral:#2A1B16;
+  --coral-deep:#FF5A2B;
+  --sage:#3E9C72;
+  --on-sage:#0E1F18;
+  --butter:#FFD36E;
+  --lilac:#B9A6FF;
+  --lilac-deep:#8E77E8;
+  --danger-ink:#C4451F;
+  --tint-coral:#FFE8DC;
+  --tint-coral-ink:#B4431F;
+  --tint-sage:#E8F6EE;
+  --tint-sage-ink:#2E7A58;
+  --tint-lilac:#EFE9FF;
+  --tint-lilac-ink:#5B44A8;
+  --tint-butter:#FFF0C9;
+  --tint-butter-ink:#8A5A12;
+  --active-fill:#2A1B16;
+  --on-active:#FFF6EE;
+  --photo-filter:none;
+  --img-filter:none;
+  --scrim:linear-gradient(180deg, rgba(42,27,22,.05) 40%, rgba(42,27,22,.78) 100%);
+  --chip-photo-bg:rgba(255,255,255,.16);
+  --chip-photo-line:transparent;
+  --chip-photo-ink:#FFFFFF;
+  --chart-line:#FF6A3D;
+  --chart-fill-top:rgba(255,106,61,.35);
+  --chart-fill-bottom:rgba(255,106,61,0);
+  --ring-track:#FFE3D6;
+  --dots-track:#EFDCCD;
+  --typing-dot:#C9AFA2;
+
+  /* legacy names the app already uses, pointed at the Sunrise tokens */
+  --bg:var(--page); --bg2:var(--page-2); --card2:var(--raised); --card3:var(--pressed);
+  --line2:var(--line-strong); --tx:var(--ink); --tx2:var(--ink-2); --mu:var(--ink-3); --mu2:var(--ink-3);
+  --blue:var(--coral); --blue2:var(--coral); --blueBg:var(--tint-coral); --green:var(--sage);
+  --red:var(--danger-ink); --gold:var(--butter); --purple:var(--lilac); --teal:var(--coral); --teal2:var(--coral-deep);
+  --card-shadow:0 10px 26px -14px rgba(122,72,50,.50), inset 0 1px 0 rgba(255,255,255,.90);
   --r:18px; --r2:14px;
-  --teal:#12C2A8;--teal2:#45DFC7;--ease:cubic-bezier(.2,.8,.2,1); --easeOut:cubic-bezier(.16,1,.3,1);
+  --fontEn:'Manrope','Cairo',system-ui,-apple-system,sans-serif;--fontAr:'Cairo','Manrope',system-ui,-apple-system,sans-serif;
+  --ease:cubic-bezier(.2,.8,.2,1); --easeOut:cubic-bezier(.16,1,.3,1);
   --safeT:env(safe-area-inset-top,0px); --safeB:env(safe-area-inset-bottom,0px);
   --tabH:calc(72px + var(--safeB));
+  --page-scrim:linear-gradient(180deg, rgba(255,246,238,.55) 0%, rgba(255,246,238,.90) 30%, #FFF6EE 46%);
+  --bevel:rgba(255,255,255,.85); --bevel-press:rgba(255,255,255,.45);
+  --ambient:rgba(122,72,50,.45); --ambient-press:rgba(122,72,50,.22);
+  --seam:inset 0 -1px 0 transparent;
+  --edge-coral:#A83415; --edge-sage:#1F5C40; --edge-active:transparent; --edge-solid:#120D0A; --edge-neutral:transparent;
+  --depth-1:1px; --depth-2:2px; --depth-3:3px; --depth-4:4px; --depth-active:0px;
+  --shift-1:1px; --shift-2:2px; --shift-3:3px; --shift-active:1px;
+  --dur-press:90ms; --dur-release:170ms;
+  --ease-press:cubic-bezier(.2,.8,.3,1); --ease-release:cubic-bezier(.2,1.25,.4,1);
+
+}
+html[data-theme="dark"]{
+  --page:#16110E;
+  --page-2:#1C1512;
+  --card:#211A16;
+  --sheen:rgba(255,255,255,.045);
+  --art-pad:#FFF6EE;
+  --foot-fade:linear-gradient(180deg,rgba(22,17,14,0),#16110E 42%);
+  --sheet-scrim:linear-gradient(180deg,rgba(0,0,0,.46),rgba(0,0,0,.70));
+  --raised:#2A211B;
+  --pressed:#332821;
+  --cell:#241C18;
+  --solid:#332821;
+  --on-solid:#F8EFE6;
+  --line:rgba(248,239,230,.09);
+  --line-strong:rgba(248,239,230,.16);
+  --skeleton:#2A211B;
+  --skeleton-2:#2A211B;
+  --bar-bg:rgba(28,22,18,.94);
+  --bar-line:rgba(248,239,230,.16);
+  --ink:#F8EFE6;
+  --ink-2:#C9B6A8;
+  --ink-3:#9C8878;
+  --field-ink:#9C8878;
+  --chip-ink:#C9B6A8;
+  --coral:#FF7A4D;
+  --on-coral:#1B0F09;
+  --coral-deep:#E4572E;
+  --sage:#4FB78C;
+  --on-sage:#0E1F18;
+  --butter:#F5C877;
+  --lilac:#AC9BEA;
+  --lilac-deep:#A794EC;
+  --danger-ink:#FF8A6A;
+  --tint-coral:rgba(255,122,77,.14);
+  --tint-coral-ink:#FFAE90;
+  --tint-sage:rgba(79,183,140,.13);
+  --tint-sage-ink:#8FE0BE;
+  --tint-lilac:rgba(172,155,234,.16);
+  --tint-lilac-ink:#C9BCF5;
+  --tint-butter:rgba(245,200,119,.13);
+  --tint-butter-ink:#F5C877;
+  --active-fill:#F8EFE6;
+  --on-active:#171310;
+  --photo-filter:brightness(.92) saturate(1.04);
+  --img-filter:invert(.92) hue-rotate(180deg) saturate(1.05) contrast(.96);
+  --scrim:linear-gradient(180deg, rgba(12,7,5,.12) 34%, rgba(12,7,5,.86) 100%);
+  --chip-photo-bg:rgba(18,11,8,.52);
+  --chip-photo-line:rgba(255,246,238,.16);
+  --chip-photo-ink:#FFF6EE;
+  --chart-line:#FF8A63;
+  --chart-fill-top:rgba(255,122,77,.18);
+  --chart-fill-bottom:rgba(255,122,77,0);
+  --ring-track:rgba(255,122,77,.14);
+  --dots-track:#3C2F28;
+  --typing-dot:#6E5D51;
+
+  --bg:var(--page); --bg2:var(--page-2); --card2:var(--raised); --card3:var(--pressed);
+  --line2:var(--line-strong); --tx:var(--ink); --tx2:var(--ink-2); --mu:var(--ink-3); --mu2:var(--ink-3);
+  --blue:var(--coral); --blue2:var(--coral); --blueBg:var(--tint-coral); --green:var(--sage);
+  --red:var(--danger-ink); --gold:var(--butter); --purple:var(--lilac); --teal:var(--coral); --teal2:var(--coral-deep);
+  --card-shadow:inset 0 1px 0 var(--raised);
+  --page-scrim:linear-gradient(180deg, rgba(12,7,5,.12) 0%, rgba(12,7,5,.72) 22%, #16110E 40%);
+  --bevel:rgba(255,255,255,.22); --bevel-press:rgba(255,255,255,.10);
+  --ambient:rgba(0,0,0,.90); --ambient-press:rgba(0,0,0,.55);
+  --seam:inset 0 -1px 0 rgba(0,0,0,.35);
+  --edge-coral:#B34423; --edge-sage:#2F7A5C; --edge-active:#BEB0A2; --edge-solid:#120C09; --edge-neutral:transparent;
+  --depth-1:1px; --depth-2:2px; --depth-3:3px; --depth-4:4px; --depth-active:3px;
+  --shift-1:1px; --shift-2:2px; --shift-3:3px; --shift-active:2px;
+  --dur-press:90ms; --dur-release:170ms;
+  --ease-press:cubic-bezier(.2,.8,.3,1); --ease-release:cubic-bezier(.2,1.25,.4,1);
+
 }
 html[lang="ar"],html[lang="ar"] body{font-family:var(--fontAr)}
 html[lang="en"],html[lang="en"] body{font-family:var(--fontEn)}
@@ -209,20 +359,13 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--tx);
   font-family:var(--fontEn);
   font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
-body{background-color:#070A11;background-image:
-  linear-gradient(180deg,rgba(8,11,19,.52) 0%, rgba(8,11,19,.66) 40%, rgba(6,9,15,.90) 100%),
-  radial-gradient(130% 46% at 50% -12%, rgba(18,194,168,.14) 0%, rgba(18,194,168,.04) 36%, rgba(18,194,168,0) 62%),
-  radial-gradient(90% 46% at 86% 2%, rgba(46,120,214,.12) 0%, rgba(46,120,214,0) 62%),
-  url(bg-gym.jpg);
+body{background-color:var(--page);background-image:var(--page-scrim),url(bg-gym.jpg);
   background-position:center,center,center,50% 42%;
   background-size:cover,cover,cover,cover;
   background-repeat:no-repeat;
   background-attachment:fixed}
 @media (orientation:portrait){
-  body{background-color:#070A11;background-image:
-    linear-gradient(180deg, rgba(8,11,19,.26) 0%, rgba(7,10,17,.58) 12%, rgba(7,10,17,.95) 23%, #070A11 30%),
-    radial-gradient(130% 26% at 50% -4%, rgba(18,194,168,.16) 0%, rgba(18,194,168,0) 72%),
-    url(bg-gym.jpg);
+  body{background-color:var(--page);background-image:var(--page-scrim),url(bg-gym.jpg);
     background-size:auto,auto,100% auto;
     background-position:center top,center top,50% 0;
     background-repeat:no-repeat;
@@ -238,12 +381,11 @@ input,select{font-family:inherit;color:inherit}
 #app{position:fixed;inset:0;display:flex;flex-direction:column}
 #topbar{flex:0 0 auto;padding:calc(var(--safeT) + 10px) 18px 8px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .brand{display:flex;align-items:center;gap:9px}
-.brand .mark{width:26px;height:26px;border-radius:9px;background:linear-gradient(140deg,#2ED3B8,#0B8E7C);
-  display:grid;place-items:center;box-shadow:0 6px 18px rgba(18,194,168,.35)}
+.brand .mark{width:26px;height:26px;border-radius:9px;background:linear-gradient(140deg,var(--coral),var(--coral-deep));
+  display:grid;place-items:center;box-shadow:0 6px 18px rgba(255,106,61,.35)}
 .brand .mark svg{width:15px;height:15px}
 .brand h1{margin:0;font-size:21px;font-weight:800;letter-spacing:-.2px;direction:ltr}
-.streak{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);
-  padding:7px 12px;border-radius:999px;font-size:13px;font-weight:700;color:var(--tx2)}
+.streak{display:flex;align-items:center;gap:6px;border:1px solid var(--line);padding:7px 12px;border-radius:999px;font-size:13px;font-weight:700;background:var(--tint-butter);color:var(--tint-butter-ink);box-shadow:none;}
 .streak b{color:var(--tx);font-size:14px}
 
 #views{flex:1 1 auto;position:relative;overflow:hidden}
@@ -252,9 +394,7 @@ input,select{font-family:inherit;color:inherit}
   transition:opacity .22s var(--ease),transform .26s var(--ease),visibility .22s}
 .tabpage.on{opacity:1;visibility:visible;transform:none}
 
-#tabbar{position:absolute;left:0;right:0;bottom:0;height:var(--tabH);padding-bottom:calc(var(--safeB) + 6px);padding-right:64px;box-sizing:border-box;
-  display:flex;background:rgba(9,12,20,.86);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-  border-top:1px solid var(--line);z-index:40}
+#tabbar{position:absolute;left:0;right:0;bottom:0;height:var(--tabH);padding-bottom:calc(var(--safeB) + 6px);padding-right:64px;box-sizing:border-box;display:flex;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line);z-index:40;border-top:1px solid var(--bar-line);background:var(--bar-bg);}
 .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;line-height:1.25;
   color:var(--mu);font-size:10px;font-weight:600;letter-spacing:-.2px;position:relative;transition:color .18s}
 .tab>span:last-child{max-width:100%;white-space:nowrap;overflow:visible}
@@ -263,22 +403,22 @@ input,select{font-family:inherit;color:inherit}
 .tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .tab.on{color:var(--blue2)}
 .fabtab{flex:0 0 78px;margin-top:-22px}
-.coachfab{position:absolute;right:11px;bottom:calc(var(--safeB) + 9px);width:54px;height:54px;padding:0;border:0;background:none;z-index:46;display:grid;place-items:center;transition:opacity .18s,transform .18s}
+.coachfab{position:absolute;right:11px;bottom:calc(var(--tabH) + 10px);width:54px;height:54px;padding:0;border:0;background:none;z-index:46;display:grid;place-items:center;transition:opacity .18s,transform .18s}
 .coachfab:active{transform:scale(.94)}
 .coachfab.hide{opacity:0;visibility:hidden;pointer-events:none}
-.fab{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:#042213;
-  background:linear-gradient(150deg,#2ED3B8,#0B8E7C);box-shadow:0 10px 22px -8px rgba(18,194,168,.95),0 0 0 5px rgba(9,12,20,.92);
+.fab{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:var(--on-sage);
+  background:linear-gradient(150deg,var(--coral),var(--coral-deep));box-shadow:0 10px 22px -8px rgba(255,106,61,.95),0 0 0 5px rgba(9,12,20,.92);
   transition:transform .2s var(--ease),box-shadow .2s}
-.fab svg{width:25px;height:25px;stroke:#042213;fill:none;stroke-width:2}
-.fabtab.on .fab{transform:translateY(-2px);box-shadow:0 12px 26px -6px rgba(18,194,168,1),0 0 0 5px rgba(9,12,20,.92)}
+.fab svg{width:25px;height:25px;stroke:var(--on-sage);fill:none;stroke-width:2}
+.fabtab.on .fab{transform:translateY(-2px);box-shadow:0 12px 26px -6px rgba(255,106,61,1),0 0 0 5px rgba(9,12,20,.92)}
 .fablab{font-size:10.5px;font-weight:800;letter-spacing:.2px;color:var(--mu)}
-.fabtab.on .fablab{color:#45DFC7}
+.fabtab.on .fablab{color:var(--coral)}
 .wcard.stickytoday,.stickytoday{position:-webkit-sticky;position:sticky!important;top:6px!important;z-index:12;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .tab.on .ic{background:var(--blueBg);transform:translateY(-1px)}
 .tab:active .ic{transform:scale(.92)}
 
 /* ---------- generic ---------- */
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.card{border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px;background:var(--card);border:1px solid var(--line);box-shadow:var(--card-shadow);}
 .card.tight{padding:14px}
 .sec{display:flex;align-items:center;justify-content:space-between;margin:20px 2px 10px}
 .sec h2{margin:0;font-size:13px;font-weight:800;color:var(--mu);letter-spacing:.02em}
@@ -287,43 +427,41 @@ input,select{font-family:inherit;color:inherit}
 .grow{flex:1;min-width:0}
 .mut{color:var(--mu)}
 .tiny{font-size:12px}
-.why{font-size:12.5px;line-height:1.55;color:var(--tx2);background:rgba(18,194,168,.09);border:1px solid rgba(18,194,168,.22);border-radius:12px;padding:10px 12px}
+.why{font-size:12.5px;line-height:1.55;color:var(--tx2);background:rgba(255,106,61,.09);border:1px solid rgba(255,106,61,.22);border-radius:12px;padding:10px 12px}
 .envrow{display:flex;gap:8px;margin:6px 0 12px}
 .envchip{flex:1 1 0;min-width:0;text-align:center;padding:9px 6px;border-radius:999px;font-size:12px;font-weight:800;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2;background:var(--card2);color:var(--mu);border:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.envchip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.envchip.on{background:var(--active-fill);color:var(--on-active);}
 .h1{font-size:26px;font-weight:800;letter-spacing:-.3px;margin:0}
 .h2{font-size:19px;font-weight:800;margin:0}
 .h3{font-size:16px;font-weight:700;margin:0}
 .ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:50px;padding:0 20px;
-  border-radius:15px;font-size:16px;font-weight:800;background:var(--blue);color:#fff;
-  transition:transform .16s var(--ease),filter .2s;box-shadow:0 10px 24px -12px rgba(18,194,168,.9)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:50px;padding:0 20px;border-radius:15px;font-size:16px;font-weight:800;transition:transform .16s var(--ease),filter .2s;background:var(--sage);color:var(--on-sage);border:1px solid var(--line-strong);}
 .btn:active{transform:scale(.975);filter:brightness(1.08)}
 .btn.wide{width:100%}
 .btn.ghost{background:transparent;border:1.5px solid rgba(92,139,255,.55);color:var(--blue2);box-shadow:none}
 .btn.soft{background:var(--card3);color:var(--tx);box-shadow:none}
 .btn.sm{height:38px;padding:0 14px;font-size:14px;border-radius:11px}
-.btn.danger{background:rgba(255,59,92,.14);color:#FF6C86;box-shadow:none}
+.btn.danger{background:rgba(255,59,92,.14);color:var(--danger-ink);box-shadow:none}
 .btn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:999px;
   border:1px solid var(--line2);color:var(--tx2);font-size:13.5px;font-weight:700;background:transparent;
   transition:all .18s var(--ease);white-space:nowrap}
-.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.chip.on{background:var(--active-fill);color:var(--on-active);}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;margin:0 -16px;padding-left:16px;padding-right:16px}
-.chips.fx-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 26px);mask-image:linear-gradient(90deg,transparent,#000 26px)}
-.chips.fx-r{-webkit-mask-image:linear-gradient(270deg,transparent,#000 26px);mask-image:linear-gradient(270deg,transparent,#000 26px)}
-.chips.fx-l.fx-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent)}
+.chips.fx-l{-webkit-mask-image:linear-gradient(90deg,transparent,rgba(0,0,0,.55) 26px);mask-image:linear-gradient(90deg,transparent,rgba(0,0,0,.55) 26px)}
+.chips.fx-r{-webkit-mask-image:linear-gradient(270deg,transparent,rgba(0,0,0,.55) 26px);mask-image:linear-gradient(270deg,transparent,rgba(0,0,0,.55) 26px)}
+.chips.fx-l.fx-r{-webkit-mask-image:linear-gradient(90deg,transparent,rgba(0,0,0,.55) 26px,rgba(0,0,0,.55) calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,transparent,rgba(0,0,0,.55) 26px,rgba(0,0,0,.55) calc(100% - 26px),transparent)}
 .pill{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:999px;
   background:var(--card2);font-size:11.5px;font-weight:700;color:var(--tx2)}
 @keyframes stillpan{0%{transform:scale(1.03) translate3d(0,0,0)}100%{transform:scale(1.11) translate3d(-2%,-1.5%,0)}}
 .stillmv{animation:stillpan 7.5s ease-in-out infinite alternate;will-change:transform;transform-origin:50% 50%}
-.ovrvid,.ovrimg{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 50%;background:#E9ECF2}
+.ovrvid,.ovrimg{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 50%;background:var(--raised)}
 .demo2 .ovrvid,.demo2 .ovrimg{position:absolute;inset:0}
 .tile .ovrvid,.tile .ovrimg{object-fit:cover;object-position:50% 50%;background:transparent}
 .ovrcred{font-size:11px;line-height:1.4;color:var(--mu);margin:5px 2px 0;text-align:center}
 .ovrcred a{color:var(--mu);text-decoration:none}
 @media (prefers-reduced-motion:reduce){.stillmv{animation:none}}
-.tile{width:62px;height:62px;border-radius:13px;background:#0E1322;display:grid;place-items:center;flex:0 0 auto;overflow:hidden;border:1px solid rgba(255,255,255,.06)}
+.tile{width:62px;height:62px;border-radius:13px;background:#0E1322;display:grid;place-items:center;flex:0 0 auto;overflow:hidden;border:1px solid var(--raised)}
 .tile img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block}
 .tile.sm{width:50px;height:50px;border-radius:12px}
 .tile.sm img{width:100%;height:100%}
@@ -344,14 +482,14 @@ input,select{font-family:inherit;color:inherit}
 .exrow .right{display:flex;flex-direction:column;align-items:center;gap:3px;width:52px;flex:0 0 auto}
 .exrow .right .pct{font-size:11.5px;font-weight:800;color:#FF5C7A}
 .bars{display:flex;gap:3px;margin-top:6px}
-.bars i{width:7px;height:9px;border-radius:2px;background:rgba(255,255,255,.18)}
+.bars i{width:7px;height:9px;border-radius:2px;background:var(--line-strong)}
 .bars i.on{background:var(--blue2)}
 
 /* routine card */
 .rcard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px;
   position:relative;overflow:hidden}
 .rcard .top{display:flex;align-items:center;gap:10px}
-.rcard .arrow{width:26px;height:26px;border-radius:9px;background:rgba(18,194,168,.16);display:grid;place-items:center;flex:0 0 auto}
+.rcard .arrow{width:26px;height:26px;border-radius:9px;background:rgba(255,106,61,.16);display:grid;place-items:center;flex:0 0 auto}
 .rcard .arrow svg{width:15px;height:15px;stroke:var(--blue2);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transform:scaleX(-1)}
 .rcard .ttl{font-size:17.5px;font-weight:800;flex:1;min-width:0}
 .mrow{display:flex;gap:10px;margin:16px 0 14px;overflow-x:auto}
@@ -359,13 +497,13 @@ input,select{font-family:inherit;color:inherit}
 .mcell .lb{font-size:11.5px;color:var(--tx2);font-weight:700;margin-bottom:2px}
 .mcell svg{width:44px;height:52px}
 .thumbs{display:flex;gap:9px;overflow-x:auto;padding-bottom:2px;margin:0;scrollbar-width:none}
-.thumbs .t{flex:0 0 auto;width:62px;height:62px;border-radius:14px;background:#0E1322;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(255,255,255,.06)}
+.thumbs .t{flex:0 0 auto;width:62px;height:62px;border-radius:14px;background:#0E1322;display:grid;place-items:center;overflow:hidden;border:1px solid var(--raised)}
 .thumbs .t img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block}
 .thumbs .more{flex:0 0 auto;width:62px;height:62px;border-radius:13px;background:var(--card2);display:grid;place-items:center;
   font-size:13px;font-weight:800;color:var(--mu)}
 
 /* big workout card */
-.wcard{background:linear-gradient(180deg,#1A2134,#141926);border:1px solid var(--line2);border-radius:22px;padding:18px 16px}
+.wcard{background:linear-gradient(180deg,#1A2134,var(--raised));border:1px solid var(--line2);border-radius:22px;padding:18px 16px}
 .wcard .lab{font-size:11px;font-weight:800;color:var(--mu);letter-spacing:.09em}
 .wcard .ttl{font-size:24px;font-weight:800;margin:6px 0 2px;letter-spacing:-.3px}
 .startbar{position:absolute;left:16px;right:16px;bottom:calc(var(--tabH) + 10px);z-index:20}
@@ -375,15 +513,13 @@ input,select{font-family:inherit;color:inherit}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:12px 10px;text-align:center}
 .stat .v{font-size:17px;font-weight:800}
 .stat .k{font-size:11px;color:var(--mu);margin-top:2px}
-.avatar{width:58px;height:58px;border-radius:50%;background:linear-gradient(150deg,#2ED3B8,#0B8E7C);
-  display:grid;place-items:center;font-size:24px;font-weight:800;color:#fff;flex:0 0 auto}
+.avatar{width:58px;height:58px;border-radius:50%;background:linear-gradient(150deg,var(--coral),var(--coral-deep));
+  display:grid;place-items:center;font-size:24px;font-weight:800;color:var(--ink);flex:0 0 auto}
 
 /* sheet */
 #scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .26s var(--ease);z-index:60}
 #scrim.on{opacity:1;pointer-events:auto}
-#sheet{position:fixed;left:0;right:0;bottom:0;z-index:61;background:var(--bg2);border-radius:26px 26px 0 0;
-  border-top:1px solid var(--line2);transform:translateY(102%);transition:transform .34s var(--easeOut);
-  max-height:82vh;display:flex;flex-direction:column;padding-bottom:var(--safeB)}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:61;border-radius:26px 26px 0 0;border-top:1px solid var(--line2);transform:translateY(102%);transition:transform .34s var(--easeOut);max-height:82vh;display:flex;flex-direction:column;padding-bottom:var(--safeB);border-top:1px solid var(--line-strong);background:var(--card);}
 #sheet.on{transform:none}
 #sheet .grab{width:42px;height:4px;border-radius:3px;background:rgba(255,255,255,.22);margin:9px auto 4px}
 #sheet .head{padding:8px 18px 10px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
@@ -392,8 +528,8 @@ input,select{font-family:inherit;color:inherit}
 /* stack screens */
 #stack{position:fixed;inset:0;z-index:50;pointer-events:none}
 .screen{position:absolute;inset:0;pointer-events:auto;
-  background-color:#070A11;
-  background-image:linear-gradient(180deg,rgba(8,11,19,.26) 0%, rgba(7,10,17,.58) 12%, rgba(7,10,17,.95) 23%, #070A11 30%),url(bg-gym.jpg);
+  background-color:var(--page);
+  background-image:linear-gradient(180deg,rgba(8,11,19,.26) 0%, rgba(7,10,17,.58) 12%, rgba(7,10,17,.95) 23%, var(--page) 30%),url(bg-gym.jpg);
   background-size:auto,100% auto;background-position:center top,50% 0;background-repeat:no-repeat;display:flex;flex-direction:column;
   transform:translateX(-100%);transition:transform .32s var(--easeOut);will-change:transform}
 .screen.on{transform:none}
@@ -414,17 +550,16 @@ input,select{font-family:inherit;color:inherit}
   font-size:16px;font-weight:800;line-height:1;display:grid;place-items:center;border:1px solid var(--line)}
 .step:active{transform:scale(.9);background:var(--blueBg);color:var(--blue2)}
 .setrow .idx{font-size:13px;font-weight:800;color:var(--mu);text-align:center}
-.inp{height:44px;border-radius:12px;background:var(--card2);border:1px solid var(--line);width:100%;
-  text-align:center;font-size:17px;font-weight:800;color:#fff;outline:none;transition:border-color .18s,background .18s}
+.inp{height:44px;border-radius:12px;border:1px solid var(--line);width:100%;text-align:center;font-size:17px;font-weight:800;outline:none;transition:border-color .18s,background .18s;border:1px solid var(--line);background:var(--raised);color:var(--ink);}
 .inp:focus{border-color:var(--blue);background:var(--card3)}
 .inp::-webkit-outer-spin-button,.inp::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .check{width:46px;height:44px;border-radius:12px;background:var(--card2);border:1px solid var(--line);display:grid;place-items:center;
   transition:all .18s var(--ease)}
 .check svg{width:20px;height:20px;stroke:var(--mu);fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.check.on{background:rgba(18,194,168,.16);border-color:rgba(18,194,168,.5)}
+.check.on{background:rgba(255,106,61,.16);border-color:rgba(255,106,61,.5)}
 .check.on svg{stroke:var(--green)}
 .check:active{transform:scale(.94)}
-.setrow.done .inp{background:rgba(18,194,168,.08);border-color:rgba(18,194,168,.3);color:#8FF0BC}
+.setrow.done .inp{background:rgba(255,106,61,.08);border-color:rgba(255,106,61,.3);color:#8FF0BC}
 
 .restbar{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line2);
   border-radius:16px;padding:10px 14px}
@@ -434,12 +569,12 @@ input,select{font-family:inherit;color:inherit}
 
 /* progress */
 .pbar{height:5px;border-radius:3px;background:rgba(255,255,255,.09);overflow:hidden}
-.pbar i{display:block;height:100%;background:linear-gradient(90deg,#0B8E7C,#2ED3B8);border-radius:3px;
+.pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--coral-deep),var(--coral));border-radius:3px;
   transition:width .4s var(--easeOut)}
 
 /* bmi */
-.bmibar{height:9px;border-radius:5px;background:linear-gradient(270deg,#3B82F6 0%,#12C2A8 26%,#EAB308 52%,#F97316 72%,#EF4444 100%);position:relative;margin:14px 0 6px}
-.bmibar i{position:absolute;top:-4px;width:4px;height:17px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.45);
+.bmibar{height:9px;border-radius:5px;background:linear-gradient(270deg,#3B82F6 0%,var(--coral) 26%,#EAB308 52%,#F97316 72%,#EF4444 100%);position:relative;margin:14px 0 6px}
+.bmibar i{position:absolute;top:-4px;width:4px;height:17px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px rgba(0,0,0,.45);
   transition:right .5s var(--easeOut)}
 
 /* history */
@@ -457,19 +592,19 @@ input,select{font-family:inherit;color:inherit}
 .dayrow.today .dn{color:var(--blue2)}
 .sel{height:42px;border-radius:12px;background:var(--card2);border:1px solid var(--line);padding:0 12px;
   font-size:14.5px;font-weight:700;color:var(--tx);outline:none;width:100%}
-.switch{width:50px;height:30px;border-radius:999px;background:rgba(255,255,255,.12);position:relative;transition:background .24s;flex:0 0 auto}
-.switch i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .24s var(--ease)}
+.switch{width:50px;height:30px;border-radius:999px;background:var(--line-strong);position:relative;transition:background .24s;flex:0 0 auto}
+.switch i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--ink);transition:transform .24s var(--ease)}
 .switch.on{background:var(--blue)}
 .switch.on i{transform:translateX(20px)}
 
 .toast{position:fixed;left:50%;bottom:calc(var(--tabH) + 18px);transform:translate(-50%,20px);z-index:80;white-space:nowrap;
-  background:#232B3F;color:#fff;padding:11px 18px;border-radius:14px;font-size:14px;font-weight:700;
+  background:#232B3F;color:var(--ink);padding:11px 18px;border-radius:14px;font-size:14px;font-weight:700;
   opacity:0;transition:all .28s var(--ease);pointer-events:none;box-shadow:0 12px 30px rgba(0,0,0,.5);max-width:88vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
-.banner{display:flex;align-items:center;gap:12px;background:linear-gradient(100deg,rgba(18,194,168,.18),rgba(18,194,168,.06));
+.banner{display:flex;align-items:center;gap:12px;background:linear-gradient(100deg,rgba(255,106,61,.18),rgba(255,106,61,.06));
   border:1px solid rgba(92,139,255,.34);border-radius:16px;padding:12px 14px;margin-bottom:12px}
-.banner .ic{width:34px;height:34px;border-radius:11px;background:rgba(18,194,168,.2);display:grid;place-items:center;flex:0 0 auto}
+.banner .ic{width:34px;height:34px;border-radius:11px;background:rgba(255,106,61,.2);display:grid;place-items:center;flex:0 0 auto}
 .banner .ic svg{width:18px;height:18px;stroke:var(--blue2);fill:none;stroke-width:2}
 
 /* animations */
@@ -487,16 +622,16 @@ input,select{font-family:inherit;color:inherit}
 
 /* ---------- recovery: muscle map ---------- */
 .reccard{position:relative;overflow:hidden;padding:14px 14px 10px;margin-bottom:12px;
-  background:radial-gradient(120% 90% at 50% 0%,#1B2338 0%,#141926 58%,#11151F 100%)}
+  background:radial-gradient(120% 90% at 50% 0%,#1B2338 0%,var(--raised) 58%,#11151F 100%)}
 .reccard:before{content:'';position:absolute;left:50%;top:45%;width:330px;height:330px;transform:translate(-50%,-50%);
-  background:radial-gradient(closest-side,rgba(18,194,168,.22),rgba(18,194,168,0) 72%);pointer-events:none}
+  background:radial-gradient(closest-side,rgba(255,106,61,.22),rgba(255,106,61,0) 72%);pointer-events:none}
 .reccard:after{content:'';position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none;z-index:2;
   background:radial-gradient(70% 58% at 40% 26%,rgba(255,255,255,.42),rgba(0,0,0,.36) 82%);mix-blend-mode:soft-light}
 .rechead{display:flex;align-items:center;justify-content:space-between;gap:8px;position:relative;z-index:3}
-.seg2{display:inline-flex;background:#0E1320;border:1px solid var(--line2);border-radius:999px;padding:3px}
+.seg2{display:inline-flex;background:var(--raised);border:1px solid var(--line2);border-radius:999px;padding:3px}
 .seg2 button{appearance:none;border:0;background:transparent;color:var(--mu);font:inherit;font-size:12.5px;font-weight:800;
   padding:6px 15px;border-radius:999px;letter-spacing:.01em;cursor:pointer}
-.seg2 button.on{background:var(--card3);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.seg2 button.on{background:var(--card3);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.35)}
 .recbody{position:relative;z-index:3;display:grid;place-items:center;padding:2px 0 0}
 .mm{display:block}
 .recbody svg.mm{height:408px;width:auto;max-width:100%}
@@ -524,15 +659,15 @@ input,select{font-family:inherit;color:inherit}
 .mrow2 .nm{font-size:15px;font-weight:800;letter-spacing:-.01em}
 .mrow2 .st{font-size:11px;font-weight:800}
 .mrow2 .pct{margin-inline-start:auto;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
-.mrow2 .bar{height:5px;border-radius:99px;background:#0E1320;overflow:hidden;margin-top:7px}
+.mrow2 .bar{height:5px;border-radius:99px;background:var(--raised);overflow:hidden;margin-top:7px}
 .mrow2 .bar i{display:block;height:100%;border-radius:99px}
 .mrow2 .sub{font-size:11.5px;color:var(--mu);margin-top:5px}
-.reccta{width:100%;height:52px;border:0;border-radius:16px;font:inherit;font-size:15.5px;font-weight:800;color:#fff;
-  background:linear-gradient(180deg,#2ED3B8,#12C2A8);box-shadow:0 12px 26px -14px rgba(18,194,168,.95);
+.reccta{width:100%;height:52px;border:0;border-radius:16px;font:inherit;font-size:15.5px;font-weight:800;color:var(--ink);
+  background:linear-gradient(180deg,var(--coral),var(--coral));box-shadow:0 12px 26px -14px rgba(255,106,61,.95);
   display:flex;align-items:center;justify-content:center;gap:9px;margin:2px 0 4px}
-.reccta svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2}
-.segwrap{scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}
-html[dir="rtl"] .segwrap{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(270deg,#000 calc(100% - 22px),transparent)}
+.reccta svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2}
+.segwrap{scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.55) calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,rgba(0,0,0,.55) calc(100% - 22px),transparent)}
+html[dir="rtl"] .segwrap{-webkit-mask-image:linear-gradient(270deg,rgba(0,0,0,.55) calc(100% - 22px),transparent);mask-image:linear-gradient(270deg,rgba(0,0,0,.55) calc(100% - 22px),transparent)}
 .segwrap::-webkit-scrollbar{display:none}
 details.src{margin-top:6px}
 details.src>summary{list-style:none;cursor:pointer;font-size:11.5px;font-weight:700;color:var(--mu2);display:inline-flex;align-items:center;gap:5px;padding:2px 0}
@@ -554,11 +689,11 @@ details.src[open]>summary:before{content:'\25BE'}
 .recsplit .legend i{width:8px;height:8px}
 .reccol{flex:0 0 143px;display:flex;flex-direction:column;min-width:0}
 .rechead2{display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:var(--tx2);padding:2px 8px 7px}
-.reclist{overflow-y:auto;overscroll-behavior:contain;padding-right:2px;scrollbar-width:none;-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 26px),transparent)}
+.reclist{overflow-y:auto;overscroll-behavior:contain;padding-right:2px;scrollbar-width:none;-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.55) calc(100% - 26px),transparent);mask-image:linear-gradient(180deg,rgba(0,0,0,.55) calc(100% - 26px),transparent)}
 .reclist::-webkit-scrollbar{display:none}
 .mrow3{display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--card);border:1px solid rgba(255,255,255,.11);border-radius:13px;margin-bottom:7px;cursor:pointer;transition:border-color .2s,background .2s}
 .mrow3.on{border-color:rgba(92,139,255,.6);background:#1A2135}
-.mrow3 .mini{width:36px;height:47px;flex:0 0 36px;border-radius:9px;background:#0E1320;overflow:hidden;display:grid;place-items:center}
+.mrow3 .mini{width:36px;height:47px;flex:0 0 36px;border-radius:9px;background:var(--raised);overflow:hidden;display:grid;place-items:center}
 .mrow3 .mini svg{width:100%;height:100%}
 .mrow3 .nm{font-size:11.5px;font-weight:800;line-height:1.15;letter-spacing:-.01em}
 .mrow3 .pct{font-size:11.5px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
@@ -568,240 +703,240 @@ details.src[open]>summary:before{content:'\25BE'}
 <style id="fx3d">
 /* ===== 3D depth pass: layered surfaces, real elevation, physical press states ===== */
 :root{
-  --lift1:0 1px 0 rgba(255,255,255,.06) inset,0 -1px 0 rgba(0,0,0,.55) inset,0 3px 6px rgba(0,0,0,.35),0 14px 30px -16px rgba(0,0,0,.95);
-  --lift2:0 1px 0 rgba(255,255,255,.10) inset,0 -2px 8px rgba(0,0,0,.6) inset,0 8px 18px -10px rgba(0,0,0,.9),0 26px 50px -24px rgba(0,0,0,1);
+  --lift1:0 1px 0 var(--raised) inset,0 -1px 0 rgba(0,0,0,.55) inset,0 3px 6px rgba(0,0,0,.35),0 14px 30px -16px rgba(0,0,0,.95);
+  --lift2:0 1px 0 var(--pressed) inset,0 -2px 8px rgba(0,0,0,.6) inset,0 8px 18px -10px rgba(0,0,0,.9),0 26px 50px -24px rgba(0,0,0,1);
 }
 body{background-attachment:fixed}
 #topbar{position:relative;z-index:31}
 #topbar:after{content:"";position:absolute;left:14px;right:14px;bottom:0;height:1px;
   background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent)}
-.brand .mark{box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 -2px 6px rgba(0,0,0,.4) inset,0 8px 20px -6px rgba(18,194,168,.55)}
-.streak{background:linear-gradient(180deg,#1E2537,#151A28);box-shadow:0 1px 0 rgba(255,255,255,.07) inset,0 -1px 0 rgba(0,0,0,.5) inset,0 6px 14px -10px #000}
+.brand .mark{box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 -2px 6px rgba(0,0,0,.4) inset,0 8px 20px -6px rgba(255,106,61,.55)}
+.streak{background:linear-gradient(180deg,var(--raised),var(--card));box-shadow:0 1px 0 rgba(255,255,255,.07) inset,0 -1px 0 rgba(0,0,0,.5) inset,0 6px 14px -10px #000}
 
 /* cards sit above the page */
 .card,.rcard,.wcard,.stat,.altcard{
-  background:linear-gradient(180deg,#1D2437 0%,#171D2C 46%,#121724 100%);
+  background:linear-gradient(180deg,#1D2437 0%,var(--raised) 46%,#121724 100%);
   border:1px solid rgba(255,255,255,.085);
   box-shadow:var(--lift1);
   position:relative;
 }
 .card:before,.rcard:before,.wcard:before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,0) 38%)}
-.wcard{background:linear-gradient(180deg,#232C45 0%,#1A2133 48%,#141926 100%);
+  background:linear-gradient(180deg,var(--raised),rgba(255,255,255,0) 38%)}
+.wcard{background:linear-gradient(180deg,#232C45 0%,#1A2133 48%,var(--raised) 100%);
   box-shadow:var(--lift2);border-color:rgba(255,255,255,.12)}
 .wcard:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  box-shadow:0 0 0 1px rgba(18,194,168,.10),0 -30px 60px -40px rgba(18,194,168,.5) inset}
+  box-shadow:0 0 0 1px rgba(255,106,61,.10),0 -30px 60px -40px rgba(255,106,61,.5) inset}
 .rcard:active{transform:translateY(1px) scale(.995)}
 .rcard,.altcard,.exrow{transition:transform .16s var(--ease),box-shadow .16s var(--ease)}
 
 /* buttons that physically press */
-.btn{background:linear-gradient(180deg,#2ED3B8 0%,#12C2A8 52%,#0B8E7C 100%);
-  box-shadow:0 1px 0 rgba(255,255,255,.30) inset,0 -2px 0 rgba(0,0,0,.30) inset,0 10px 22px -12px rgba(18,194,168,.95),0 2px 4px rgba(0,0,0,.45);
+.btn{background:linear-gradient(180deg,var(--coral) 0%,var(--coral) 52%,var(--coral-deep) 100%);
+  box-shadow:0 1px 0 rgba(255,255,255,.30) inset,0 -2px 0 rgba(0,0,0,.30) inset,0 10px 22px -12px rgba(255,106,61,.95),0 2px 4px rgba(0,0,0,.45);
   transition:transform .13s var(--ease),box-shadow .13s var(--ease),filter .2s}
 .btn:active{transform:translateY(2px) scale(.985);filter:brightness(1.04);
-  box-shadow:0 1px 0 rgba(255,255,255,.16) inset,0 -1px 0 rgba(0,0,0,.35) inset,0 3px 8px -6px rgba(18,194,168,.8)}
+  box-shadow:0 1px 0 rgba(255,255,255,.16) inset,0 -1px 0 rgba(0,0,0,.35) inset,0 3px 8px -6px rgba(255,106,61,.8)}
 .btn.soft{background:linear-gradient(180deg,#2B3449 0%,#212940 50%,#1A2132 100%);
   box-shadow:0 1px 0 rgba(255,255,255,.09) inset,0 -1px 0 rgba(0,0,0,.5) inset,0 8px 16px -12px #000}
 .btn.soft:active{background:linear-gradient(180deg,#242C3E,#1B2230);
   box-shadow:0 2px 5px rgba(0,0,0,.5) inset}
 .btn.ghost{background:linear-gradient(180deg,rgba(92,139,255,.16),rgba(92,139,255,.03));
-  box-shadow:0 1px 0 rgba(255,255,255,.07) inset,0 8px 18px -14px rgba(18,194,168,.8)}
+  box-shadow:0 1px 0 rgba(255,255,255,.07) inset,0 8px 18px -14px rgba(255,106,61,.8)}
 .btn.danger{background:linear-gradient(180deg,rgba(255,59,92,.20),rgba(255,59,92,.10));
-  box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 -1px 0 rgba(0,0,0,.35) inset}
+  box-shadow:0 1px 0 var(--raised) inset,0 -1px 0 rgba(0,0,0,.35) inset}
 .btn.ghost:active,.btn.danger:active{transform:translateY(2px) scale(.985)}
 
 /* inputs read as recessed wells */
-.inp{background:linear-gradient(180deg,#0B1020 0%,#131A2B 100%);
+.inp{background:linear-gradient(180deg,var(--raised) 0%,var(--raised) 100%);
   border:1px solid rgba(255,255,255,.075);
-  box-shadow:0 2px 6px rgba(0,0,0,.65) inset,0 -1px 0 rgba(255,255,255,.05) inset}
-.inp:focus{background:linear-gradient(180deg,#0C1224,#18203A);border-color:rgba(92,139,255,.65);
-  box-shadow:0 2px 6px rgba(0,0,0,.65) inset,0 0 0 3px rgba(18,194,168,.20)}
-.check{background:linear-gradient(180deg,#232B3E,#171D2C);
-  box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 -1px 0 rgba(0,0,0,.5) inset,0 4px 10px -8px #000}
-.check.on{background:linear-gradient(180deg,#26D981,#0B8E7C);border-color:rgba(18,194,168,.6);
-  box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 -2px 0 rgba(0,0,0,.25) inset,0 8px 18px -10px rgba(18,194,168,.95)}
+  box-shadow:0 2px 6px rgba(0,0,0,.65) inset,0 -1px 0 var(--raised) inset}
+.inp:focus{background:linear-gradient(180deg,var(--raised),var(--raised));border-color:rgba(92,139,255,.65);
+  box-shadow:0 2px 6px rgba(0,0,0,.65) inset,0 0 0 3px rgba(255,106,61,.20)}
+.check{background:linear-gradient(180deg,#232B3E,var(--raised));
+  box-shadow:0 1px 0 var(--pressed) inset,0 -1px 0 rgba(0,0,0,.5) inset,0 4px 10px -8px #000}
+.check.on{background:linear-gradient(180deg,var(--sage),var(--coral-deep));border-color:rgba(255,106,61,.6);
+  box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 -2px 0 rgba(0,0,0,.25) inset,0 8px 18px -10px rgba(255,106,61,.95)}
 .check.on svg{stroke:#062B17;stroke-width:3}
 .check:active{transform:translateY(2px) scale(.96)}
-.setrow.done .inp{background:linear-gradient(180deg,rgba(18,194,168,.10),rgba(18,194,168,.05))}
+.setrow.done .inp{background:linear-gradient(180deg,rgba(255,106,61,.10),rgba(255,106,61,.05))}
 
 /* floating tab bar */
 #tabbar{background:linear-gradient(180deg,rgba(14,19,32,.94),rgba(8,11,19,.97));
   border-top:0;box-shadow:0 -1px 0 rgba(255,255,255,.07),0 -18px 34px -22px #000}
-.tab.on .ic{background:linear-gradient(180deg,rgba(18,194,168,.30),rgba(18,194,168,.08));
-  box-shadow:0 1px 0 rgba(255,255,255,.14) inset,0 -1px 0 rgba(0,0,0,.4) inset,0 8px 16px -10px rgba(18,194,168,.95)}
-.tab.on{color:#7FE6D8}
+.tab.on .ic{background:linear-gradient(180deg,rgba(255,106,61,.30),rgba(255,106,61,.08));
+  box-shadow:0 1px 0 var(--line-strong) inset,0 -1px 0 rgba(0,0,0,.4) inset,0 8px 16px -10px rgba(255,106,61,.95)}
+.tab.on{color:var(--coral)}
 .tab:active .ic{transform:translateY(1px) scale(.93)}
 
 /* small parts */
 .pill{background:linear-gradient(180deg,#252E44,#1A2130);
   box-shadow:0 1px 0 rgba(255,255,255,.07) inset,0 -1px 0 rgba(0,0,0,.4) inset}
-.tile,.thumbs .t{box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 6px 14px -10px #000;border:1px solid rgba(255,255,255,.07)}
+.tile,.thumbs .t{box-shadow:0 1px 0 var(--pressed) inset,0 6px 14px -10px #000;border:1px solid rgba(255,255,255,.07)}
 .tile img,.thumbs .t img{transform:translateZ(0)}
-.chip{box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 4px 10px -9px #000}
-.chip.on{background:linear-gradient(180deg,#2ED3B8,#0B8E7C);border-color:rgba(18,194,168,.7);
-  box-shadow:0 1px 0 rgba(255,255,255,.28) inset,0 8px 18px -10px rgba(18,194,168,.9)}
+.chip{box-shadow:0 1px 0 var(--raised) inset,0 4px 10px -9px #000}
+.chip.on{background:linear-gradient(180deg,var(--coral),var(--coral-deep));border-color:rgba(255,106,61,.7);
+  box-shadow:0 1px 0 rgba(255,255,255,.28) inset,0 8px 18px -10px rgba(255,106,61,.9)}
 .envchip{background:linear-gradient(180deg,#232B3E,#181E2D);
-  box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 -1px 0 rgba(0,0,0,.45) inset}
-.envchip.on{background:linear-gradient(180deg,#2ED3B8,#0B8E7C);border-color:rgba(18,194,168,.6);
-  box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 8px 18px -12px rgba(18,194,168,.95)}
+  box-shadow:0 1px 0 var(--raised) inset,0 -1px 0 rgba(0,0,0,.45) inset}
+.envchip.on{background:linear-gradient(180deg,var(--coral),var(--coral-deep));border-color:rgba(255,106,61,.6);
+  box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 8px 18px -12px rgba(255,106,61,.95)}
 .envchip:active{transform:translateY(1px)}
 .stat{box-shadow:var(--lift1)}
 .stat .v{text-shadow:0 1px 0 rgba(0,0,0,.5)}
 .exrow{border-radius:12px}
-.exrow:active{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));
+.exrow:active{background:linear-gradient(180deg,var(--raised),rgba(255,255,255,.02));
   box-shadow:0 1px 4px rgba(0,0,0,.4) inset}
-#sheet{background:linear-gradient(180deg,#141A29,#0C101B);border-top:1px solid rgba(255,255,255,.14);
-  box-shadow:0 -24px 60px -24px #000,0 1px 0 rgba(255,255,255,.10) inset}
-#sheet .head{background:linear-gradient(180deg,rgba(255,255,255,.04),transparent)}
+#sheet{background:linear-gradient(180deg,var(--card),var(--card));border-top:1px solid var(--line-strong);
+  box-shadow:0 -24px 60px -24px #000,0 1px 0 var(--pressed) inset}
+#sheet .head{background:linear-gradient(180deg,var(--raised),transparent)}
 .iconbtn{box-shadow:0 1px 0 rgba(255,255,255,.07) inset,0 -1px 0 rgba(0,0,0,.45) inset,0 6px 14px -12px #000}
 .iconbtn:active{transform:translateY(1px) scale(.95)}
 .pbar{box-shadow:0 1px 3px rgba(0,0,0,.6) inset}
-.pbar i{box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 4px 10px -6px rgba(18,194,168,.9)}
+.pbar i{box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 4px 10px -6px rgba(255,106,61,.9)}
 .avatar{box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 -3px 10px rgba(0,0,0,.35) inset,0 10px 22px -12px rgba(123,77,255,.9)}
 .demowrap{box-shadow:0 2px 8px rgba(0,0,0,.45) inset,0 10px 24px -16px #000}
 .demowrap.rhero{height:158px;margin:0;border-radius:16px;background:#0B0F1A}
 .demowrap.rhero video,.demowrap.rhero img{height:158px}
 .demowrap.rhero .expand{width:30px;height:30px;border-radius:10px;background:rgba(10,14,22,.66);
-  box-shadow:0 1px 0 rgba(255,255,255,.14) inset,0 6px 14px -8px #000}
-#rHero .demowrap{box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 -2px 10px rgba(0,0,0,.5) inset,0 14px 28px -18px #000}
+  box-shadow:0 1px 0 var(--line-strong) inset,0 6px 14px -8px #000}
+#rHero .demowrap{box-shadow:0 1px 0 var(--raised) inset,0 -2px 10px rgba(0,0,0,.5) inset,0 14px 28px -18px #000}
 </style>
 <style id="fx3d2">
 /* ===== depth pass 2: physical keys, floating cards, crisp top light ===== */
 .card,.rcard,.stat,.altcard{
-  background:linear-gradient(180deg,#242C42 0%,#1A2033 38%,#141926 100%);
+  background:linear-gradient(180deg,var(--pressed) 0%,var(--raised) 38%,var(--raised) 100%);
   border:1px solid rgba(255,255,255,.075);
   border-top-color:rgba(255,255,255,.17);
-  box-shadow:0 1px 0 rgba(255,255,255,.05),0 2px 5px rgba(0,0,0,.45),0 18px 34px -22px #000;
+  box-shadow:0 1px 0 var(--raised),0 2px 5px rgba(0,0,0,.45),0 18px 34px -22px #000;
 }
 .wcard{
-  background:linear-gradient(180deg,#2A3450 0%,#1D2438 42%,#151A28 100%);
+  background:linear-gradient(180deg,#2A3450 0%,#1D2438 42%,var(--card) 100%);
   border-top-color:rgba(255,255,255,.22);
-  box-shadow:0 1px 0 rgba(255,255,255,.08),0 3px 8px rgba(0,0,0,.5),0 26px 46px -26px #000;
+  box-shadow:0 1px 0 var(--pressed),0 3px 8px rgba(0,0,0,.5),0 26px 46px -26px #000;
 }
 .rcard{overflow:hidden}
 .rcard:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  box-shadow:0 0 60px -30px rgba(18,194,168,.45) inset}
+  box-shadow:0 0 60px -30px rgba(255,106,61,.45) inset}
 
 /* raised keys: a real bottom edge that collapses when pressed */
-.btn{background:linear-gradient(180deg,#2ED3B8 0%,#12C2A8 55%,#0B8E7C 100%);
-  box-shadow:0 1px 0 rgba(255,255,255,.38) inset,0 4px 0 #0B6E60,0 14px 24px -12px rgba(18,194,168,.75);
+.btn{background:linear-gradient(180deg,var(--coral) 0%,var(--coral) 55%,var(--coral-deep) 100%);
+  box-shadow:0 1px 0 rgba(255,255,255,.38) inset,0 4px 0 var(--coral-deep),0 14px 24px -12px rgba(255,106,61,.75);
   transform:translateY(0);transition:transform .11s var(--ease),box-shadow .11s var(--ease),filter .18s}
 .btn:active{transform:translateY(4px);filter:brightness(1.05);
-  box-shadow:0 1px 0 rgba(255,255,255,.22) inset,0 0 0 #0B6E60,0 4px 10px -8px rgba(18,194,168,.7)}
-.btn.soft{background:linear-gradient(180deg,#333D56 0%,#242C42 55%,#1E2536 100%);
-  box-shadow:0 1px 0 rgba(255,255,255,.13) inset,0 3px 0 #0E1320,0 10px 18px -14px #000}
+  box-shadow:0 1px 0 rgba(255,255,255,.22) inset,0 0 0 var(--coral-deep),0 4px 10px -8px rgba(255,106,61,.7)}
+.btn.soft{background:linear-gradient(180deg,var(--pressed) 0%,var(--pressed) 55%,var(--raised) 100%);
+  box-shadow:0 1px 0 rgba(255,255,255,.13) inset,0 3px 0 var(--raised),0 10px 18px -14px #000}
 .btn.soft:active{background:linear-gradient(180deg,#2A3348,#1C2232);
-  box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 0 0 #0E1320,0 3px 8px -6px #000}
+  box-shadow:0 1px 0 var(--pressed) inset,0 0 0 var(--raised),0 3px 8px -6px #000}
 .btn.ghost{background:linear-gradient(180deg,rgba(92,139,255,.20),rgba(92,139,255,.05));
-  box-shadow:0 1px 0 rgba(255,255,255,.10) inset,0 3px 0 rgba(24,44,104,.9),0 12px 20px -16px rgba(18,194,168,.9)}
-.btn.ghost:active{box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 0 0 rgba(24,44,104,.9)}
-.btn.sm{box-shadow:0 1px 0 rgba(255,255,255,.34) inset,0 3px 0 #0B6E60,0 10px 18px -12px rgba(18,194,168,.7)}
-.btn.sm:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 0 0 #0B6E60}
-.btn.sm.soft{box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 2px 0 #0E1320,0 8px 14px -12px #000}
-.btn.sm.soft:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(255,255,255,.07) inset,0 0 0 #0E1320}
+  box-shadow:0 1px 0 var(--pressed) inset,0 3px 0 rgba(24,44,104,.9),0 12px 20px -16px rgba(255,106,61,.9)}
+.btn.ghost:active{box-shadow:0 1px 0 var(--raised) inset,0 0 0 rgba(24,44,104,.9)}
+.btn.sm{box-shadow:0 1px 0 rgba(255,255,255,.34) inset,0 3px 0 var(--coral-deep),0 10px 18px -12px rgba(255,106,61,.7)}
+.btn.sm:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 0 0 var(--coral-deep)}
+.btn.sm.soft{box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 2px 0 var(--raised),0 8px 14px -12px #000}
+.btn.sm.soft:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(255,255,255,.07) inset,0 0 0 var(--raised)}
 
 /* thumbs and tiles lift off the surface */
-.tile,.thumbs .t{background:#0B0F1A;border:1px solid rgba(255,255,255,.10);
+.tile,.thumbs .t{background:#0B0F1A;border:1px solid var(--pressed);
   box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 6px 14px -8px #000,0 1px 2px rgba(0,0,0,.6)}
 .exrow{background:linear-gradient(180deg,rgba(255,255,255,.022),rgba(255,255,255,0));
-  border-bottom:1px solid rgba(255,255,255,.06)}
-.exrow:active{transform:translateY(1px);background:rgba(255,255,255,.05)}
+  border-bottom:1px solid var(--raised)}
+.exrow:active{transform:translateY(1px);background:var(--raised)}
 .altcard{border-top-color:rgba(255,255,255,.16)}
 .altcard:active{transform:translateY(2px) scale(.99)}
 
 /* tab bar reads as a raised shelf */
 #tabbar{background:linear-gradient(180deg,rgba(20,26,42,.96),rgba(8,11,19,.99));
-  box-shadow:0 -1px 0 rgba(255,255,255,.10),0 -22px 40px -26px #000}
+  box-shadow:0 -1px 0 var(--pressed),0 -22px 40px -26px #000}
 .tab .ic{transition:transform .22s var(--easeOut),background .22s,box-shadow .22s}
-.tab.on .ic{background:linear-gradient(180deg,rgba(90,140,255,.42),rgba(18,194,168,.10));
-  box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 -1px 0 rgba(0,0,0,.5) inset,0 10px 18px -12px rgba(18,194,168,1);
+.tab.on .ic{background:linear-gradient(180deg,rgba(90,140,255,.42),rgba(255,106,61,.10));
+  box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 -1px 0 rgba(0,0,0,.5) inset,0 10px 18px -12px rgba(255,106,61,1);
   transform:translateY(-2px)}
 .tab:active .ic{transform:translateY(1px) scale(.94)}
 
 /* header chips */
-.streak{border-top-color:rgba(255,255,255,.14)}
-.brand .mark{box-shadow:0 1px 0 rgba(255,255,255,.45) inset,0 -3px 8px rgba(0,0,0,.45) inset,0 10px 22px -8px rgba(18,194,168,.7)}
+.streak{border-top-color:var(--line-strong)}
+.brand .mark{box-shadow:0 1px 0 rgba(255,255,255,.45) inset,0 -3px 8px rgba(0,0,0,.45) inset,0 10px 22px -8px rgba(255,106,61,.7)}
 
 /* sheet slides on a lit edge */
-#sheet{box-shadow:0 -1px 0 rgba(255,255,255,.18) inset,0 -30px 70px -30px #000}
+#sheet{box-shadow:0 -1px 0 var(--line-strong) inset,0 -30px 70px -30px #000}
 #scrim{background:radial-gradient(120% 80% at 50% 100%,rgba(0,0,0,.55),rgba(0,0,0,.75))}
 </style>
 <style id="fx6">
 .setrow{border-radius:14px;transition:background .18s var(--ease),box-shadow .18s var(--ease),transform .18s var(--ease)}
-.setrow.done{background:linear-gradient(90deg,rgba(18,194,168,.20),rgba(18,194,168,.05));
-  box-shadow:inset 0 0 0 1px rgba(18,194,168,.34),0 6px 14px -12px rgba(18,194,168,.9)}
+.setrow.done{background:linear-gradient(90deg,rgba(255,106,61,.20),rgba(255,106,61,.05));
+  box-shadow:inset 0 0 0 1px rgba(255,106,61,.34),0 6px 14px -12px rgba(255,106,61,.9)}
 .setrow.done .idx{color:#3FE391;font-weight:900}
-.setrow.done .inp{background:linear-gradient(180deg,rgba(18,194,168,.14),rgba(18,194,168,.06));
-  border-color:rgba(18,194,168,.45);color:#C7FBDF}
+.setrow.done .inp{background:linear-gradient(180deg,rgba(255,106,61,.14),rgba(255,106,61,.06));
+  border-color:rgba(255,106,61,.45);color:#C7FBDF}
 @keyframes popcheck{0%{transform:scale(.82)}55%{transform:scale(1.14)}100%{transform:scale(1)}}
 .check.on{animation:popcheck .26s var(--easeOut)}
 .check.on svg{stroke:#062B17;stroke-width:3.2}
-.iconbtn.grip{width:38px;height:38px;border-radius:12px;background:linear-gradient(180deg,#232B3E,#171D2C);
-  box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 2px 0 #0E1320;color:var(--mu);flex:0 0 auto}
+.iconbtn.grip{width:38px;height:38px;border-radius:12px;background:linear-gradient(180deg,#232B3E,var(--raised));
+  box-shadow:0 1px 0 var(--pressed) inset,0 2px 0 var(--raised);color:var(--mu);flex:0 0 auto}
 .iconbtn.grip svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-linecap:round}
-.iconbtn.grip:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 0 0 #0E1320}
+.iconbtn.grip:active{transform:translateY(2px);box-shadow:0 1px 0 var(--raised) inset,0 0 0 var(--raised)}
 </style>
 <style id="fx7">
-:root{--go:#12C2A8;--go2:#0B8E7C;--go3:#077F70}
+:root{--go:var(--coral);--go2:var(--coral-deep);--go3:#077F70}
 /* green = go: start a workout, start a set, finish */
-.btn.go{background:linear-gradient(180deg,#2ED3B8 0%,#12C2A8 48%,#0B8E7C 100%);color:#042213;
-  background-image:linear-gradient(180deg,#2ED3B8 0%,#12C2A8 48%,#0B8E7C 100%),radial-gradient(120% 60% at 50% 0%,rgba(255,255,255,.35),transparent 60%);
-  box-shadow:0 1px 0 rgba(255,255,255,.42) inset,0 4px 0 var(--go3),0 14px 24px -12px rgba(18,194,168,.8)}
-.btn.go:active{transform:translateY(4px);color:#042213;
-  box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 0 0 var(--go3),0 4px 10px -8px rgba(18,194,168,.7)}
-.btn.sm.go{box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 3px 0 var(--go3),0 10px 18px -12px rgba(18,194,168,.8)}
+.btn.go{background:linear-gradient(180deg,var(--coral) 0%,var(--coral) 48%,var(--coral-deep) 100%);color:var(--on-sage);
+  background-image:linear-gradient(180deg,var(--coral) 0%,var(--coral) 48%,var(--coral-deep) 100%),radial-gradient(120% 60% at 50% 0%,rgba(255,255,255,.35),transparent 60%);
+  box-shadow:0 1px 0 rgba(255,255,255,.42) inset,0 4px 0 var(--go3),0 14px 24px -12px rgba(255,106,61,.8)}
+.btn.go:active{transform:translateY(4px);color:var(--on-sage);
+  box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 0 0 var(--go3),0 4px 10px -8px rgba(255,106,61,.7)}
+.btn.sm.go{box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 3px 0 var(--go3),0 10px 18px -12px rgba(255,106,61,.8)}
 .btn.sm.go:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(255,255,255,.22) inset,0 0 0 var(--go3)}
-.btn.go svg{stroke:#042213}
+.btn.go svg{stroke:var(--on-sage)}
 /* session cards carry their muscle's colour */
 .rcard{background-image:radial-gradient(135% 95% at 100% 0,var(--acc,transparent),transparent 58%),
-  linear-gradient(180deg,#242C42 0%,#1A2033 38%,#141926 100%)}
-.wcard{background-image:radial-gradient(130% 100% at 100% 0,rgba(18,194,168,.20),rgba(18,194,168,0) 62%),
-  linear-gradient(180deg,#2A3450 0%,#1D2438 42%,#151A28 100%)}
+  linear-gradient(180deg,var(--pressed) 0%,var(--raised) 38%,var(--raised) 100%)}
+.wcard{background-image:radial-gradient(130% 100% at 100% 0,rgba(255,106,61,.20),rgba(255,106,61,0) 62%),
+  linear-gradient(180deg,#2A3450 0%,#1D2438 42%,var(--card) 100%)}
 /* stats read as three different things */
-.stat:nth-child(1){--sc:#45DFC7}
-.stat:nth-child(2){--sc:#12C2A8}
-.stat:nth-child(3){--sc:#F5A623}
-.stat{border-top:2px solid var(--sc,rgba(255,255,255,.10));padding-top:14px}
+.stat:nth-child(1){--sc:var(--coral)}
+.stat:nth-child(2){--sc:var(--coral)}
+.stat:nth-child(3){--sc:var(--butter)}
+.stat{border-top:2px solid var(--sc,var(--pressed));padding-top:14px}
 .stat .v{color:var(--sc,#fff)}
 /* sections stay distinguishable when active */
-.tab[data-tab="coach"].on{color:#45DFC7}
+.tab[data-tab="coach"].on{color:var(--coral)}
 .tab[data-tab="coach"].on .ic{background:linear-gradient(180deg,rgba(69,227,155,.30),rgba(69,227,155,.06));box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 10px 18px -12px rgba(69,227,155,.9)}
 /* the rest bar goes green when it is time to work */
-.restbar .ring circle:last-of-type{stroke:#12C2A8}
+.restbar .ring circle:last-of-type{stroke:var(--coral)}
 </style>
 <style id="fx8">
 .daypicklist{display:flex;flex-direction:column;gap:8px}
 .daypick{display:flex;align-items:center;gap:10px;width:100%;text-align:start;padding:12px 14px;border-radius:14px;
-  background:linear-gradient(180deg,#242C42,#171D2C);border:1px solid rgba(255,255,255,.08);
-  box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 2px 0 #0E1320;transition:transform .12s var(--ease),box-shadow .12s}
-.daypick:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 0 0 #0E1320}
-.daypick.on{background:linear-gradient(180deg,rgba(18,194,168,.20),rgba(18,194,168,.07));border-color:rgba(18,194,168,.5);
-  box-shadow:0 1px 0 rgba(255,255,255,.10) inset,0 2px 0 rgba(10,90,52,.9)}
-.daypick .tickmark{width:22px;height:22px;flex:0 0 auto;color:#12C2A8}
-.daypick .tickmark svg{width:22px;height:22px;stroke:#12C2A8;stroke-width:3}
+  background:linear-gradient(180deg,var(--pressed),var(--raised));border:1px solid var(--pressed);
+  box-shadow:0 1px 0 var(--raised) inset,0 2px 0 var(--raised);transition:transform .12s var(--ease),box-shadow .12s}
+.daypick:active{transform:translateY(2px);box-shadow:0 1px 0 var(--raised) inset,0 0 0 var(--raised)}
+.daypick.on{background:linear-gradient(180deg,rgba(255,106,61,.20),rgba(255,106,61,.07));border-color:rgba(255,106,61,.5);
+  box-shadow:0 1px 0 var(--pressed) inset,0 2px 0 rgba(10,90,52,.9)}
+.daypick .tickmark{width:22px;height:22px;flex:0 0 auto;color:var(--coral)}
+.daypick .tickmark svg{width:22px;height:22px;stroke:var(--coral);stroke-width:3}
 /* week rows: the day column can never overlap the name */
 .dayrow .dn{font-variant-numeric:tabular-nums}
-.dayrow.today{background:linear-gradient(90deg,rgba(18,194,168,.14),transparent 62%);border-radius:12px}
-.dayrow .dn{color:#C6CDDD}
-.dayrow.today .dn{color:#3FE391;text-shadow:0 0 18px rgba(18,194,168,.45)}
-.dayrow.tomorrow .dn{color:#7FE6D8}
+.dayrow.today{background:linear-gradient(90deg,rgba(255,106,61,.14),transparent 62%);border-radius:12px}
+.dayrow .dn{color:var(--ink-2)}
+.dayrow.today .dn{color:#3FE391;text-shadow:0 0 18px rgba(255,106,61,.45)}
+.dayrow.tomorrow .dn{color:var(--coral)}
 .dayrow.today .grow>div:first-child{color:#EAFBF2}
 </style>
 <style id="fx9">
 .reltag{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:11px;font-weight:900;
   letter-spacing:.02em;vertical-align:middle;margin-inline-start:6px;white-space:nowrap}
-.reltag.today{background:rgba(18,194,168,.20);color:#4BF0A0;box-shadow:0 1px 0 rgba(255,255,255,.10) inset,0 0 0 1px rgba(18,194,168,.45)}
-.reltag.tomorrow{background:rgba(18,194,168,.18);color:#7FE6D8;box-shadow:0 1px 0 rgba(255,255,255,.10) inset,0 0 0 1px rgba(18,194,168,.45)}
-.reltag.week{background:rgba(255,255,255,.07);color:#C6CDDD;box-shadow:0 0 0 1px rgba(255,255,255,.10)}
+.reltag.today{background:rgba(255,106,61,.20);color:#4BF0A0;box-shadow:0 1px 0 var(--pressed) inset,0 0 0 1px rgba(255,106,61,.45)}
+.reltag.tomorrow{background:rgba(255,106,61,.18);color:var(--coral);box-shadow:0 1px 0 var(--pressed) inset,0 0 0 1px rgba(255,106,61,.45)}
+.reltag.week{background:rgba(255,255,255,.07);color:var(--ink-2);box-shadow:0 0 0 1px var(--pressed)}
 </style>
 <style id="fx10">
 .aib{margin:10px 2px;padding:12px 14px;border-radius:16px;max-width:100%;font-size:14px}
-.aib.ub{margin-inline-start:auto;background:linear-gradient(180deg,rgba(92,139,255,.22),rgba(18,194,168,.12));
+.aib.ub{margin-inline-start:auto;background:linear-gradient(180deg,rgba(92,139,255,.22),rgba(255,106,61,.12));
   border:1px solid rgba(92,139,255,.35);width:fit-content;max-width:86%;color:#DCE8FF;line-height:1.5}
-.aib.ab{background:linear-gradient(180deg,#1F2637,#161C2B);border:1px solid rgba(255,255,255,.08);
-  box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 10px 22px -18px #000;color:var(--tx2)}
+.aib.ab{background:linear-gradient(180deg,#1F2637,#161C2B);border:1px solid var(--pressed);
+  box-shadow:0 1px 0 var(--raised) inset,0 10px 22px -18px #000;color:var(--tx2)}
 .aib.ab.err{border-color:rgba(255,59,92,.35);background:linear-gradient(180deg,rgba(255,59,92,.12),rgba(255,59,92,.05))}
-.aidot{width:8px;height:8px;border-radius:50%;background:#2ED3B8;display:inline-block;animation:aipulse 1s infinite ease-in-out}
+.aidot{width:8px;height:8px;border-radius:50%;background:var(--coral);display:inline-block;animation:aipulse 1s infinite ease-in-out}
 @keyframes aipulse{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
 #tab-coach{padding-bottom:calc(var(--tabH) + 24px);display:flex;flex-direction:column}
 #tab-coach>*:last-child{margin-top:auto}
@@ -811,50 +946,187 @@ html[dir="rtl"] #aiSend svg{transform:scaleX(-1)}
 
 /* ---------- splash + corner chip (v137) ---------- */
 #splash{position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;
-  background:radial-gradient(120% 90% at 50% 0%,#122033 0%,#0A0D16 58%,#070A11 100%);
+  background:radial-gradient(120% 90% at 50% 0%,#122033 0%,var(--page) 58%,var(--page) 100%);
   direction:ltr;opacity:1;transition:opacity .4s ease}
 #splash.off{opacity:0;pointer-events:none}
 #splash .sp{width:min(80vw,330px);text-align:center;padding:0 4px}
 #splash img{width:104px;height:104px;border-radius:26px;display:block;margin:0 auto 18px;
-  box-shadow:0 20px 46px -16px rgba(18,194,168,.6),0 0 0 1px rgba(255,255,255,.06)}
+  box-shadow:0 20px 46px -16px rgba(255,106,61,.6),0 0 0 1px var(--raised)}
 #splash .splname{font-size:19px;font-weight:800;color:#EAF0FA;letter-spacing:-.2px;margin-top:2px}
 /* while the app is only checking what is already on the phone, nothing about downloading is shown */
 #splash.checking #splDl{opacity:0;transition:opacity .2s}
 #splash:not(.checking) .splname{opacity:.9}
 #splash .sph{font-size:20px;font-weight:800;color:#EAF0FA;letter-spacing:-.2px}
-#splash .sps{font-size:12.5px;color:#8A93A6;margin-top:6px;min-height:18px}
+#splash .sps{font-size:12.5px;color:var(--ink-3);margin-top:6px;min-height:18px}
 .splbar{height:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:22px}
 .splbar>i{display:block;height:100%;width:0;border-radius:99px;
-  background:linear-gradient(90deg,#12C2A8,#45DFC7);transition:width .3s ease}
+  background:linear-gradient(90deg,var(--coral),var(--coral));transition:width .3s ease}
 #splash .splpct{font-size:30px;font-weight:800;color:#fff;margin-top:16px;letter-spacing:-.5px}
-#splash .splmb{font-size:12.5px;color:#8A93A6;margin-top:4px;font-variant-numeric:tabular-nums}
+#splash .splmb{font-size:12.5px;color:var(--ink-3);margin-top:4px;font-variant-numeric:tabular-nums}
 #dlChip{position:fixed;top:10px;inset-inline-end:12px;z-index:9998;display:none;align-items:center;gap:8px;
   padding:7px 12px;border-radius:999px;background:rgba(16,22,34,.92);border:1px solid rgba(92,139,255,.35);
-  box-shadow:0 10px 24px -14px #000;font-size:11.5px;color:#8A93A6;direction:ltr}
+  box-shadow:0 10px 24px -14px #000;font-size:11.5px;color:var(--ink-3);direction:ltr}
 #dlChip.on{display:inline-flex}
 /* while the questions are up the corner belongs to the language and close buttons: sit in the middle */
 #dlChip.mid{inset-inline-end:auto;left:50%;transform:translateX(-50%)}
 /* inside the app the top corner belongs to the streak, so the state floats above the tab bar */
 #dlChip.app{inset-inline-end:auto;top:auto;left:50%;transform:translateX(-50%);
   bottom:calc(74px + env(safe-area-inset-bottom,0px));box-shadow:0 14px 30px -16px #000}
-#dlChip .num{color:#45DFC7;font-weight:800;font-size:12.5px}
+#dlChip .num{color:var(--coral);font-weight:800;font-size:12.5px}
 
 /* v139: a 180 px GIF is shown at its own size, centred, instead of being stretched to the card width */
 .demo2gif{display:grid;place-items:center;background:transparent;border-radius:14px;padding:18px 0}
 /* v140: a GIF-only movement shows at its 180 px source, centred, never stretched to the card */
 .gifbox{display:flex;align-items:center;justify-content:center;background:transparent;border-radius:14px;padding:18px 0;width:100%}
-.gifbox .ovrimg,.gifbox .ovrvid{width:180px!important;height:180px!important;max-width:180px;object-fit:contain;display:block;border-radius:12px;background:#E9ECF2;box-shadow:0 8px 22px -12px rgba(0,0,0,.6)}
+.gifbox .ovrimg,.gifbox .ovrvid{width:180px!important;height:180px!important;max-width:180px;object-fit:contain;display:block;border-radius:12px;background:var(--raised);box-shadow:0 8px 22px -12px rgba(0,0,0,.6)}
 .demo2gif .ovrimg,.demo2gif .ovrvid{width:180px!important;height:180px!important;max-width:180px;object-fit:contain;display:block;
-  border-radius:12px;background:#E9ECF2;box-shadow:0 8px 22px -12px rgba(0,0,0,.6)}
+  border-radius:12px;background:var(--raised);box-shadow:0 8px 22px -12px rgba(0,0,0,.6)}
 @media (max-width:400px){.envrow{gap:6px}.envchip{padding:9px 4px;font-size:11.5px;letter-spacing:-0.1px}}
 @media (min-width:760px){
   body{background:#070A10}
-  #app{max-width:560px;margin:0 auto;box-shadow:0 0 0 1px rgba(255,255,255,.05),0 30px 80px -30px rgba(0,0,0,.8);min-height:100vh}
+  #app{max-width:560px;margin:0 auto;box-shadow:0 0 0 1px var(--raised),0 30px 80px -30px rgba(0,0,0,.8);min-height:100vh}
   #tabbar{max-width:560px;left:50%!important;right:auto!important;transform:translateX(-50%)}
 }
+
+/* the coach button is a floating circle in the corner, above the bar - never a flat tab */
+#tabbar{overflow:visible!important}
+.fabtab{position:relative}
+.fabtab .fab{position:absolute;left:50%;top:-26px;transform:translateX(-50%);z-index:3}
+.fabtab.on .fab{transform:translateX(-50%) translateY(-2px)}
+.fabtab .fablab{margin-top:26px}
+@media (max-width:340px){.fabtab .fab{width:48px;height:48px;top:-22px}.fabtab .fablab{margin-top:22px}}
+
+/* measured fixes: tints and tags were printing their own fill colour as ink */
+.pill{color:var(--ink-2)!important;background:var(--raised)!important;border:1px solid var(--line)}
+.pill[style*="rgba(255,106,61"]{color:var(--tint-coral-ink)!important;background:var(--tint-coral)!important}
+.pill[style*="#7C8798"],.pill[style*="#EAB308"]{color:var(--ink-2)!important;background:var(--raised)!important}
+.reltag,.reltag.today,.reltag.tomorrow,.reltag.week{color:var(--ink-3)!important}
+.pct{color:var(--ink-2)!important}
+.chip.on,.envchip.on{color:var(--on-active)!important}
+
+/* coral is a fill, not an ink: text that used it moves to the tint ink so it can be read */
+[style*="color:var(--coral)"],[style*="color: var(--coral)"],[style*="color:#FF6A3D"],[style*="color:#45DFC7"]{color:var(--tint-coral-ink)!important}
+html[data-theme="dark"] [style*="color:#2A1B16"],html[data-theme="dark"] [style*="color: #2A1B16"]{color:var(--ink)!important}
+html[data-theme="light"] [style*="color:#F8EFE6"],html[data-theme="light"] [style*="color:#FFF6EE"]{color:var(--ink)!important}
+
+/* the count next to a section heading is read at a glance too */
+.tiny.mut.num,.cardh .tiny,.sub{color:var(--ink-2)!important}
+
+/* section headings were rendering far lighter than their computed colour */
+.sec h2,.sec .h2,h2,h2.h2{-webkit-text-fill-color:var(--ink)!important;color:var(--ink)!important;opacity:1!important}
+.sec .tiny,.sec .mut{color:var(--ink-2)!important;-webkit-text-fill-color:var(--ink-2)!important}
 </style>
 <script defer src="images.bundle.js?v=e1f267a4aca3b98aca99620d51a45811-6"></script>
 <script defer src="media.bundle.js?v=154d897caa626e50d60ce2fcc75d5133"></script>
+
+<style id="sunrise-layer">
+/* ============ Sunrise layer: the authoritative skin, last in the cascade ============ */
+html,body{background:var(--page);color:var(--ink)}
+body{background-image:none}
+#app,#stack,.screen{background:transparent;color:var(--ink)}
+#topbar::before{background:none}
+#topbar{background:transparent}
+h1,h2,h3,.h2,.ttl,.brand b{color:var(--ink)}
+.mut,.tiny.mut,.sub,.k{color:var(--ink-3)}
+.tiny{color:var(--ink-2)}
+
+/* surfaces */
+.card,.rcard,.altcard,.stat,.wcard,.exhero,.sheet-card{
+  background:var(--card)!important;border:1px solid var(--line);box-shadow:var(--card-shadow);border-radius:20px;color:var(--ink)}
+#sheet{background:var(--card)!important;border-top:1px solid var(--line-strong)}
+#tabbar{background:var(--bar-bg)!important;border-top:1px solid var(--bar-line)}
+.inp,.sel,textarea.inp{background:var(--raised)!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+.inp::placeholder,textarea::placeholder{color:var(--field-ink)!important}
+.pill{background:var(--raised);color:var(--ink-2);border:1px solid var(--line)}
+.exrow,.hrow,.hrow2,.dayrow{border-color:var(--line)}
+.lab,.cardh{color:var(--ink-2)!important;opacity:1!important}
+/* nothing scrollable may end under the floating coach circle */
+.tabpage{padding-bottom:calc(var(--tabH) + 86px)!important}
+.screen .sbody{padding-bottom:calc(var(--tabH) + 86px)}
+.tiny.mut,.sub,.k,.mut{color:var(--ink-3)!important;opacity:1!important}
+.cardh,.lab{letter-spacing:.12em}
+
+/* primary buttons: sage face, solid lip, bevel, ambient */
+.btn{
+  --depth:var(--depth-3); --shift:var(--shift-2); --edge:var(--edge-sage);
+  --face:var(--sage); --on-face:var(--on-sage); --amb:var(--ambient);
+  background:var(--face)!important;color:var(--on-face)!important;border:0!important;border-radius:999px;
+  box-shadow:inset 0 1px 0 var(--bevel),0 var(--depth) 0 var(--edge),
+             0 calc(var(--depth) + 6px) 16px -8px var(--amb),var(--seam)!important;
+  transform:translateY(0);
+  transition:transform var(--dur-release) var(--ease-release),box-shadow var(--dur-release) var(--ease-release),background-color 120ms ease;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.btn:active,.btn.is-pressed{
+  --depth:var(--depth-1);transform:translateY(var(--shift));
+  box-shadow:inset 0 1px 0 var(--bevel-press),0 var(--depth) 0 var(--edge),
+             0 calc(var(--depth) + 3px) 10px -8px var(--ambient-press),var(--seam)!important;
+  transition-duration:var(--dur-press)}
+/* secondary: no lip, hairline, card face */
+.btn.soft,.btn.ghost,.btn--secondary{
+  --depth:0px;--shift:var(--shift-1);--amb:transparent;--face:var(--card);--on-face:var(--ink);--edge:transparent;
+  border:1px solid var(--line-strong)!important;box-shadow:inset 0 1px 0 var(--bevel),var(--seam)!important}
+.btn.soft:active,.btn.ghost:active,.btn.soft.is-pressed,.btn.ghost.is-pressed{
+  --face:var(--pressed);transform:translateY(var(--shift-1));
+  box-shadow:inset 0 1px 0 var(--bevel-press),var(--seam)!important}
+/* coral primary */
+.btn.danger,.btn--coral{--face:var(--coral);--on-face:var(--on-coral);--edge:var(--edge-coral)}
+/* inverted pill */
+.btn--active,.chip.on,.envchip.on{--face:var(--active-fill);--on-face:var(--on-active);--edge:var(--edge-active);--depth:var(--depth-active);--shift:var(--shift-active)}
+.chip.on,.envchip.on{background:var(--active-fill)!important;color:var(--on-active)!important;border-color:var(--active-fill)!important;box-shadow:inset 0 1px 0 var(--bevel),0 var(--depth-active) 0 var(--edge-active),var(--seam)!important}
+/* chips */
+.chip,.envchip,.seg2 button{background:var(--raised);color:var(--chip-ink);border:1px solid var(--line);
+  transition:transform 80ms var(--ease-press),background-color 80ms}
+.chip:active,.chip.is-pressed,.envchip:active,.envchip.is-pressed{transform:scale(.97);background:var(--pressed)}
+/* segmented control */
+.seg2{background:var(--raised)!important;border:1px solid var(--line)!important}
+.seg2 button.on{background:var(--active-fill)!important;color:var(--on-active)!important;
+  box-shadow:inset 0 1px 0 var(--bevel),0 var(--depth-active) 0 var(--edge-active),var(--seam)!important}
+/* FAB stays a floating circle above the bar */
+#fab,.fab{box-shadow:inset 0 1px 0 var(--bevel),0 var(--depth-4) 0 var(--edge-coral),
+  0 calc(var(--depth-4) + 8px) 18px -8px var(--ambient)!important;background:var(--coral)!important;color:var(--on-coral)!important}
+#fab:active,.fab:active,.fab.is-pressed{transform:translateY(var(--shift-3)) scale(.96);
+  box-shadow:inset 0 1px 0 var(--bevel-press),0 var(--depth-1) 0 var(--edge-coral),var(--seam)!important}
+/* artwork: white-background illustrations must not arrive as a white slab in dark */
+img,video{filter:var(--img-filter);background:var(--art-pad)!important}
+/* the runner footer faded to a hard-coded near-black: a dark band under a cream page */
+.screen .sfoot{background:var(--foot-fade)!important}
+/* sheet backdrop: the base rule is a hard-coded black radial, muddy grey over a cream page */
+#scrim{background:var(--sheet-scrim)!important}
+/* the runner and every stacked screen sit ON TOP of the tab page: they must be opaque,
+   or the tab underneath paints through them (env chips over cards, set rows over the tab) */
+.screen{background:var(--page)!important}
+.tile{border-color:var(--line)!important;background:var(--card2)}
+.demowrap,.demo2,.exhero .mmwrap{background:var(--card2)}
+/* the card sheen pseudo painted ABOVE in-flow text (absolute inset:0 beats static content),
+   washing every card heading in light. Fold it into the background, which paints under content. */
+.card:before,.rcard:before,.wcard:before{display:none!important}
+.card,.rcard,.altcard,.stat,.wcard,.exhero,.sheet-card{background-image:linear-gradient(180deg,var(--sheen),transparent 38%)!important}
+/* focus */
+.btn:focus-visible,.chip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.btn[disabled]{box-shadow:none!important;opacity:.4;pointer-events:none}
+/* set tick: unchecked reads as a control, logged reads as sage fill with dark ink */
+.check{background:var(--raised)!important;border:1px solid var(--line-strong)!important;
+  box-shadow:inset 0 1px 0 var(--bevel),var(--seam)!important}
+.check svg{stroke:var(--ink-3)!important;fill:none!important}
+.check.on{background:var(--sage)!important;border-color:var(--edge-sage)!important;
+  box-shadow:inset 0 1px 0 var(--bevel),0 var(--depth-1) 0 var(--edge-sage),var(--seam)!important}
+.check.on svg{stroke:var(--on-sage)!important;stroke-width:3.2!important}
+/* coral used as ink: 2.85:1 in light is not decoration when it marks the selected exercise.
+   Every accent-as-text place takes --tint-coral-ink (5.58 light / 9.57 dark on cards). */
+.tab.on,.fabtab.on .fablab,.sec .link,.btn.ghost,.step:active,.dayrow.today .dn,.dayrow.tomorrow .dn,
+.reltag.tomorrow,.daypick .tickmark,#dlChip .num,.mtab.on,.tab[data-tab="coach"].on,
+.tab[data-tab="coach"].on .fablab{color:var(--tint-coral-ink)!important}
+.daypick .tickmark svg{stroke:var(--tint-coral-ink)!important}
+[style^="color:var(--blue2)"],[style*=";color:var(--blue2)"],
+[style^="color: var(--blue2)"],[style*="; color:var(--blue2)"]{color:var(--tint-coral-ink)!important}
+/* warm-up stage: the hero artwork must not push the Start/Reset row under the scroll edge */
+#rBody .card>img{max-height:150px!important}
+@media (max-width:359px){#rBody .card>img{max-height:112px!important}}
+@media (prefers-reduced-motion: reduce){
+  .btn,.chip,.seg2 button,.card{transition-duration:1ms!important}
+  .btn:active,.btn.is-pressed,.fab:active,.fab.is-pressed{transform:none}
+}
+</style>
 </head>
 <body>
 <div id="app">
@@ -1349,7 +1621,7 @@ function sparkline(vals){
   const span=(mx-mn)||1;
   const pts=vals.map((v,i)=>[i*(w/(vals.length-1)),h-4-((v-mn)/span)*(h-10)]);
   const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
-  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none"><path d="${d}" stroke="#12C2A8" stroke-width="2" fill="none"/></svg>`;
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none"><path d="${d}" stroke="var(--coral)" stroke-width="2" fill="none"/></svg>`;
 }
 
 </script>
@@ -1364,7 +1636,7 @@ DB.exercises.forEach(e=>{if(AR_FIX[e.id])e.ar=AR_FIX[e.id]});
 (function(){
   const ADD={frontdelt:{ar:'كتف أمامي',en:'Front delt',c:'#FFB020'},
     sidedelt:{ar:'كتف جانبي',en:'Side delt',c:'#FF9E3D'},
-    reardelt:{ar:'كتف خلفي',en:'Rear delt',c:'#FFC24D'},
+    reardelt:{ar:'كتف خلفي',en:'Rear delt',c:'var(--butter)'},
     traps:{ar:'ترابيس',en:'Traps',c:'#7C9BFF'},
     lats:{ar:'لاتس',en:'Lats',c:'#4C8DFF'},
     lowerback:{ar:'أسفل الظهر',en:'Lower back',c:'#3E6FE0'},
@@ -1395,7 +1667,7 @@ DB.exercises.forEach(e=>{if(AR_FIX[e.id])e.ar=AR_FIX[e.id]});
 /* adductors: every movement in the library whose main target is the inner thigh.
    No pictures for these either - nothing in the bundle shows them. */
 (function(){
-  const PH='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 100" width="60" height="100"><rect width="60" height="100" fill="#0b0f18"/><g fill="#3E4759" stroke="#3E4759" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="30" cy="11" r="7" stroke="none"/><path d="M30 18v4"/><path d="M20 23h20l2 20H18z" stroke-width="2"/><path d="M19 26l-5.5 14 1 11" fill="none"/><path d="M41 26l5.5 14-1 11" fill="none"/><path d="M25 45l-2 25 1 22" fill="none" stroke-width="8"/><path d="M35 45l2 25-1 22" fill="none" stroke-width="8"/></g><g fill="#2DD4BF" stroke="none"><ellipse cx="27" cy="57" rx="3" ry="7"/><ellipse cx="33" cy="57" rx="3" ry="7"/></g></svg>');
+  const PH='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 100" width="60" height="100"><rect width="60" height="100" fill="#0b0f18"/><g fill="var(--ink-3)" stroke="var(--ink-3)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="30" cy="11" r="7" stroke="none"/><path d="M30 18v4"/><path d="M20 23h20l2 20H18z" stroke-width="2"/><path d="M19 26l-5.5 14 1 11" fill="none"/><path d="M41 26l5.5 14-1 11" fill="none"/><path d="M25 45l-2 25 1 22" fill="none" stroke-width="8"/><path d="M35 45l2 25-1 22" fill="none" stroke-width="8"/></g><g fill="#2DD4BF" stroke="none"><ellipse cx="27" cy="57" rx="3" ry="7"/><ellipse cx="33" cy="57" rx="3" ry="7"/></g></svg>');
   const L=[
     ['machine-adduction','ضم الفخذ على الجهاز','Adductor Machine','machine',
       ['اقعد واضهرك على الظهرة','Sit tall with your back on the pad'],
@@ -2079,6 +2351,35 @@ const DAYS_SHORT_EN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const monName=d=>LANG==='en'?MON_EN[d.getMonth()]:MON[d.getMonth()];
 const dayLong=d=>LANG==='en'?DAYS_EN[d.getDay()]:DAYS[d.getDay()];
 const dayShort=d=>LANG==='en'?DAYS_SHORT_EN[d.getDay()]:DAYS_SHORT[d.getDay()];
+/* v163: System / Light / Dark. Key fh-theme, per device, never synced, never cleared by a data reset. */
+function fhThemePref(){ try{ return localStorage.getItem('fh-theme')||'system' }catch(e){ return 'system' } }
+function fhApplyTheme(){
+  const pref=fhThemePref();
+  let sysDark=false; try{ sysDark=window.matchMedia('(prefers-color-scheme: dark)').matches }catch(e){}
+  const theme=(pref==='dark'||(pref==='system'&&sysDark))?'dark':'light';
+  const root=document.documentElement;
+  const changed=root.getAttribute('data-theme')!==theme;
+  root.setAttribute('data-theme',theme);
+  try{ root.style.colorScheme=theme }catch(e){}
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.setAttribute('content',theme==='dark'?'#16110E':'#FFF6EE');
+  if(changed){ try{ document.dispatchEvent(new CustomEvent('themechange',{detail:{theme}})) }catch(e){} }
+  return theme;
+}
+function fhSyncAppearanceControl(){
+  const box=document.getElementById('themeSeg'); if(!box)return;
+  const pref=fhThemePref();
+  box.querySelectorAll('[data-theme-opt]').forEach(b=>b.classList.toggle('on',b.dataset.themeOpt===pref));
+}
+function fhSetThemePref(pref){
+  try{ localStorage.setItem('fh-theme',pref) }catch(e){}
+  S.theme=pref; try{save()}catch(e){}
+  fhApplyTheme(); fhSyncAppearanceControl();
+}
+try{ if(window.matchMedia){ const mq=window.matchMedia('(prefers-color-scheme: dark)');
+  const onSys=()=>{ if(fhThemePref()==='system') fhApplyTheme() };
+  if(mq.addEventListener)mq.addEventListener('change',onSys); else if(mq.addListener)mq.addListener(onSys); } }catch(e){}
+function fhTok(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim() }
 function clockTxt(d){
   const hh=d.getHours(), mm=String(d.getMinutes()).padStart(2,'0');
   if(LANG!=='en') return String(hh).padStart(2,'0')+':'+mm;
@@ -2120,15 +2421,15 @@ function wSpark(wl){
   const W=320,H=120,P=34,vs=a.map(x=>+x.kg),mn=Math.min.apply(null,vs),mx=Math.max.apply(null,vs),sp=(mx-mn)||1;
   const px=i=>P+(W-2*P)*(i/(a.length-1)), py=v=>H-P-((v-mn)/sp)*(H-2*P);
   const pts=a.map((x,i)=>px(i).toFixed(1)+','+py(+x.kg).toFixed(1)).join(' ');
-  const dots=a.map((x,i)=>'<circle cx="'+px(i).toFixed(1)+'" cy="'+py(+x.kg).toFixed(1)+'" r="3.2" fill="#12C2A8"/>').join('');
+  const dots=a.map((x,i)=>'<circle cx="'+px(i).toFixed(1)+'" cy="'+py(+x.kg).toFixed(1)+'" r="3.2" fill="var(--coral)"/>').join('');
   return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:96px;display:block;margin-top:10px">'
-    +'<polygon points="'+P+','+(H-P)+' '+pts+' '+(W-P)+','+(H-P)+'" fill="rgba(18,194,168,.12)"/>'
-    +'<polyline points="'+pts+'" fill="none" stroke="#12C2A8" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>'
+    +'<polygon points="'+P+','+(H-P)+' '+pts+' '+(W-P)+','+(H-P)+'" fill="rgba(255,106,61,.12)"/>'
+    +'<polyline points="'+pts+'" fill="none" stroke="var(--coral)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>'
     +dots
-    +'<text x="2" y="'+(py(mx)+4)+'" font-size="10" fill="#8A93A6">'+kg(mx)+'</text>'
-    +'<text x="2" y="'+(py(mn)+4)+'" font-size="10" fill="#8A93A6">'+kg(mn)+'</text>'
-    +'<text x="'+P+'" y="'+(H-4)+'" font-size="9.5" fill="#8A93A6">'+fmtDay(a[0].d)+'</text>'
-    +'<text x="'+(W-P)+'" y="'+(H-4)+'" text-anchor="end" font-size="9.5" fill="#8A93A6">'+fmtDay(a[a.length-1].d)+'</text></svg>';
+    +'<text x="2" y="'+(py(mx)+4)+'" font-size="10" fill="var(--ink-3)">'+kg(mx)+'</text>'
+    +'<text x="2" y="'+(py(mn)+4)+'" font-size="10" fill="var(--ink-3)">'+kg(mn)+'</text>'
+    +'<text x="'+P+'" y="'+(H-4)+'" font-size="9.5" fill="var(--ink-3)">'+fmtDay(a[0].d)+'</text>'
+    +'<text x="'+(W-P)+'" y="'+(H-4)+'" text-anchor="end" font-size="9.5" fill="var(--ink-3)">'+fmtDay(a[a.length-1].d)+'</text></svg>';
 }
 function timeOpts(cur){let o='';for(let h=0;h<24;h++)for(const m of['00','30']){const v=String(h).padStart(2,'0')+':'+m;o+=`<option value="${v}"${cur===v?' selected':''}>${v}</option>`}return o}
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2100)}
@@ -2180,13 +2481,13 @@ const IC={
 function EXIMG(e){
   if(!e)return '';
   const _p=picUrl(e);
-  if(_p)return '<img src="'+_p+'" alt="" onerror="this.style.display=\'none\';if(this.parentNode&&!this.parentNode.querySelector(\'.fallback\')){var d=document.createElement(\'div\');d.className=\'fallback\';d.style.cssText=\'width:100%;height:100%;display:grid;place-items:center\';d.innerHTML=mmThumb('+(JSON.stringify(e.m||'')||"''")+',\'100%\',\'#C3D3EF\');this.parentNode.appendChild(d)}">';
-  if(!e.m)return '<div style="width:100%;height:100%;display:grid;place-items:center;background:var(--card2);color:#8A93A6;font-size:22px;line-height:1">+</div>';
-  return '<div style="width:100%;height:100%;display:grid;place-items:center;background:#0b0f18">'+mmThumb(e.m,'100%','#C3D3EF')+'</div>';
+  if(_p)return '<img src="'+_p+'" alt="" onerror="this.style.display=\'none\';if(this.parentNode&&!this.parentNode.querySelector(\'.fallback\')){var d=document.createElement(\'div\');d.className=\'fallback\';d.style.cssText=\'width:100%;height:100%;display:grid;place-items:center\';d.innerHTML=mmThumb('+(JSON.stringify(e.m||'')||"''")+',\'100%\',\'var(--raised)\');this.parentNode.appendChild(d)}">';
+  if(!e.m)return '<div style="width:100%;height:100%;display:grid;place-items:center;background:var(--card2);color:var(--ink-3);font-size:22px;line-height:1">+</div>';
+  return '<div style="width:100%;height:100%;display:grid;place-items:center;background:#0b0f18">'+mmThumb(e.m,'100%','var(--raised)')+'</div>';
 }
 function bodyIcon(m,size,color){
   const c=color||mColor(m);
-  const F='#3E4759';
+  const F='var(--ink-3)';
   const H={
     chest:'<ellipse cx="24" cy="28" rx="6.2" ry="4.6"/><ellipse cx="36" cy="28" rx="6.2" ry="4.6"/>',
     abs:'<rect x="25" y="33" width="10" height="12" rx="3.4"/>',
@@ -2520,7 +2821,7 @@ function bmi(){const p=S.profile;const h=p.height/100;if(!h)return null;const v=
 function bmiCat(v){
   if(v==null) return {ar:(S.profile&&!S.profile.height)?(LANG==='en'?'Add your height':'ضيف طولك'):(LANG==='en'?'No weight yet':'مفيش وزن'),c:'#7C8798'};
   if(v<18.5) return {ar:'نقص وزن',c:'#3B82F6'};
-  if(v<25) return {ar:'وزن طبيعي',c:'#12C2A8'};
+  if(v<25) return {ar:'وزن طبيعي',c:'var(--coral)'};
   if(v<26) return {ar:'أعلى قليلاً من وزنك الصحي',c:'#EAB308'};
   if(v<30) return {ar:'وزن زائد',c:'#EAB308'};
   if(v<35) return {ar:'سمنة درجة أولى',c:'#F97316'};
@@ -2774,7 +3075,7 @@ function openBuilder(editId){
               <div class="sub ell">${EX[id]?(en?mus(EX[id].m):mAr(EX[id].m)):''}</div></div>
             <button class="iconbtn" data-up="${i}" style="width:30px;height:30px;opacity:${i?'1':'.3'}" ${i?'':'disabled'}>↑</button>
             <button class="iconbtn" data-dn="${i}" style="width:30px;height:30px;opacity:${i<st.ex.length-1?'1':'.3'}" ${i<st.ex.length-1?'':'disabled'}>↓</button>
-            <button class="iconbtn" data-rm="${i}" style="width:30px;height:30px;color:#FF8AA6">✕</button>
+            <button class="iconbtn" data-rm="${i}" style="width:30px;height:30px;color:var(--danger-ink)">✕</button>
           </div>`).join(''):`<div class="empty" style="padding:18px 0">${en?'No exercises yet - add some from the library.':'لسه مفيش تمارين - ضيف من المكتبة.'}</div>`}
       </div>
       <button class="btn wide soft" id="bldAdd" style="margin-top:12px">＋ ${en?'Add exercises':'ضيف تمارين'}</button>
@@ -2814,7 +3115,7 @@ function openBuilder(editId){
           <div class="tile sm">${x.img?`<img src="${x.img}" alt="">`:''}</div>
           <div class="grow" style="min-width:0"><div class="nm ell" style="font-size:14px">${en?(x.en||x.ar):(x.ar||x.en)}</div>
             <div class="sub ell">${x.mus.length?(en?mus(x.mus[0]):mAr(x.mus[0])):''}</div></div>
-          <span style="width:22px;height:22px;flex:0 0 auto;color:${on?'#45DFC7':'var(--mu2)'}">${on?IC.check:IC.plus}</span>
+          <span style="width:22px;height:22px;flex:0 0 auto;color:${on?'var(--coral)':'var(--mu2)'}">${on?IC.check:IC.plus}</span>
         </div>`}).join('');
       listEl.querySelectorAll('[data-add]').forEach(r=>r.onclick=()=>{
         const id=r.dataset.add; const i=st.ex.indexOf(id);
@@ -2846,7 +3147,7 @@ function routinesMine(sp){
         ${String(sid).indexOf('u:')===0?`<button class="iconbtn" data-edit="${sid}" style="width:30px;height:30px" aria-label="edit">${IC.doc}</button>`:''}
         <button class="btn sm go" data-start="${sid}" style="height:34px">${IC.play}<span>ابدأ</span></button>
       </div>
-      <div class="mrow">${showMus.map(m=>`<div class="mcell"><div class="lb">${mAr(m)}</div>${mmThumb(m,46,'#C3D3EF')}</div>`).join('')}</div>
+      <div class="mrow">${showMus.map(m=>`<div class="mcell"><div class="lb">${mAr(m)}</div>${mmThumb(m,46,'var(--raised)')}</div>`).join('')}</div>
       <div class="thumbs">${ord.slice(0,7).map(id=>`<div class="t" data-open="${sid}">${EX[id]?`<img src="${EX[id].img}" alt="">`:''}</div>`).join('')}
         ${ord.length>7?`<div class="more">+${ord.length-7}</div>`:''}</div>
       <div class="row" style="margin-top:12px;gap:8px">
@@ -2921,16 +3222,16 @@ function offerEarlyStart(sid,day){
     const to=changed?ch.to:cur;
     const isTap=(d===tapDay);
     const isRest=(to==='rest');
-    const accent='#12C2A8';
+    const accent='var(--coral)';
     const sessionHTML = changed
       ? `<span class="mut" style="text-decoration:line-through;font-weight:600">${nameOf(ch.from)}</span>
-         <span style="color:#7FE6D8;font-weight:800">${nameOf(ch.to)}</span>`
+         <span style="color:var(--coral);font-weight:800">${nameOf(ch.to)}</span>`
       : `<span style="font-weight:${isTap?800:600};color:${isRest?'var(--mu)':'var(--fg)'};opacity:${isTap?1:.62}">${nameOf(cur)}</span>`;
-    return `<div class="row" style="gap:10px;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line);${isTap?'background:rgba(18,194,168,.10);border-radius:10px;padding-inline:8px;margin-inline:-8px;':''}">
+    return `<div class="row" style="gap:10px;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line);${isTap?'background:rgba(255,106,61,.10);border-radius:10px;padding-inline:8px;margin-inline:-8px;':''}">
       <span class="grow" style="min-width:0;display:flex;align-items:baseline;gap:8px">
-        <span style="font-size:13.5px;font-weight:${isTap||changed?800:600};${changed&&!isTap?'color:#7FE6D8;':''}${isTap?'':';opacity:'+(changed?1:.7)}">${wd}</span>
+        <span style="font-size:13.5px;font-weight:${isTap||changed?800:600};${changed&&!isTap?'color:var(--coral);':''}${isTap?'':';opacity:'+(changed?1:.7)}">${wd}</span>
         <span class="tiny mut" style="font-size:11.5px">${ds}</span>
-        ${isTap?`<span class="tiny" style="font-size:10.5px;font-weight:800;color:${accent};border:1px solid rgba(18,194,168,.45);border-radius:999px;padding:1px 7px">${LANG==='en'?'this one':'ده'}</span>`:''}
+        ${isTap?`<span class="tiny" style="font-size:10.5px;font-weight:800;color:${accent};border:1px solid rgba(255,106,61,.45);border-radius:999px;padding:1px 7px">${LANG==='en'?'this one':'ده'}</span>`:''}
       </span>
       <span class="tiny" style="text-align:end;display:flex;gap:6px;align-items:center;justify-content:flex-end">${sessionHTML}</span>
     </div>`;
@@ -3351,7 +3652,7 @@ function openStretch(id){
   let left=(x.hold||30), timer=null, running=false;
   const el=mkScreen({title:stName(x),body:`
     <div class="stmedia" id="stMedia">
-      ${hasClip(id)?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||x.img}" muted loop playsinline webkit-playsinline autoplay preload="none" style="width:100%;height:auto;display:block;aspect-ratio:${LOOPS[id]?'600/338':demoAspect(id)};object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`
+      ${hasClip(id)?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||x.img}" muted loop playsinline webkit-playsinline autoplay preload="none" style="width:100%;height:auto;display:block;aspect-ratio:${LOOPS[id]?'600/338':demoAspect(id)};object-fit:contain;background:var(--raised);border-radius:14px"></video>`
       :ovrStill(id)?`<div class="gifbox" style="width:fit-content;margin:0 auto;padding:0"><img class="ovrstill" src="${OVR_STILL[id]}" alt=""></div>`
       :ovrUse(id)?`<div class="gifbox" style="width:fit-content;margin:0 auto;padding:0">${ovrTag(id)}</div>`
       :ST_FIG[id]?`<div class="stfigwrap"><img class="stfig" src="${ST_FIG[id]}" alt=""></div>`
@@ -3363,7 +3664,7 @@ function openStretch(id){
     <div class="row" style="justify-content:center;gap:8px;margin:14px 0 4px">
       <div class="num" id="stClock" style="font-size:44px;font-weight:800">00:${String(x.hold||30).padStart(2,'0')}</div>
     </div>
-    <div class="row" style="justify-content:center;gap:8px">
+    <div class="row stageacts" style="justify-content:center;gap:8px">
       <button class="btn go" id="stGo" style="min-width:130px">${IC.play}<span>${LANG==='en'?'Start hold':'ابدأ العد'}</span></button>
       <button class="btn soft" id="stReset">${LANG==='en'?'Reset':'من الأول'}</button>
     </div>
@@ -3383,7 +3684,7 @@ function openStretch(id){
   const fimg=$('.stfig',el);
   if(fimg){
     const swap=()=>{const w=fimg.parentNode; if(!w)return;
-      w.innerHTML=`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||x.img}" muted loop playsinline autoplay preload="none" style="width:100%;display:block;aspect-ratio:${LOOPS[id]?'600/338':demoAspect(id)};object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`;
+      w.innerHTML=`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||x.img}" muted loop playsinline autoplay preload="none" style="width:100%;display:block;aspect-ratio:${LOOPS[id]?'600/338':demoAspect(id)};object-fit:contain;background:var(--raised);border-radius:14px"></video>`;
       if(typeof hydrateVideos==='function')hydrateVideos();};
     if(fimg.complete&&fimg.naturalWidth===0)swap(); else fimg.onerror=swap;
   }
@@ -3475,11 +3776,11 @@ function exPickSheet(kind){
   const row=(v,en,ar)=>{
     const on=cur===v;
     const icon=(kind==='mus'&&v!=='all')?`<span style="width:26px;height:26px;display:block">${mmThumb(v,26,'#FF5A5A')}</span>`
-      :`<span style="width:24px;height:24px;display:block;color:${on?'#7FE6D8':'var(--mu)'}">${v==='all'?(kind==='type'?IC.list:(kind==='eq'?IC.dumbbell:IC.user)):(kind==='type'?typeIcon(v):EQICON[v]||IC.list)}</span>`;
+      :`<span style="width:24px;height:24px;display:block;color:${on?'var(--coral)':'var(--mu)'}">${v==='all'?(kind==='type'?IC.list:(kind==='eq'?IC.dumbbell:IC.user)):(kind==='type'?typeIcon(v):EQICON[v]||IC.list)}</span>`;
     return `<button class="row" data-v="${v}" style="width:100%;gap:12px;padding:12px 4px;background:none;border:0;border-top:1px solid var(--line);align-items:center;text-align:start">
       ${icon}
       <span class="grow" style="font-size:15px;font-weight:${on?800:600};color:${on?'#fff':'var(--fg)'}">${LANG==='en'?en:ar}</span>
-      ${on?`<span style="width:20px;height:20px;color:#12C2A8;display:block">${IC.check}</span>`:''}
+      ${on?`<span style="width:20px;height:20px;color:var(--coral);display:block">${IC.check}</span>`:''}
     </button>`;
   };
   const title=kind==='type'?(LANG==='en'?'Type':'النوع'):(kind==='eq'?(LANG==='en'?'Equipment':'الأدوات'):(LANG==='en'?'Muscles':'العضلات'));
@@ -3578,7 +3879,7 @@ function openCardioDetail(id){
   if(c.id==='treadmill')fields.push(en?'Incline':'الميل');
   const el=mkScreen({title:en?c.en:c.ar,body:`
     <div class="card" style="padding:0;overflow:hidden;margin-bottom:12px">
-      ${(loop||hasClip(id))?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||c.img}" muted loop playsinline autoplay preload="none" style="width:100%;display:block;aspect-ratio:${LOOPS[id]?'600/338':demoAspect(id)};object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`:ovrUse(id)?`<div class="gifbox" style="height:210px">${ovrTag(id)}</div>`
+      ${(loop||hasClip(id))?`<video class="demo" data-loop="${id}" poster="${loopUrl(id,'p')||c.img}" muted loop playsinline autoplay preload="none" style="width:100%;display:block;aspect-ratio:${LOOPS[id]?'600/338':demoAspect(id)};object-fit:contain;background:var(--raised);border-radius:14px"></video>`:ovrUse(id)?`<div class="gifbox" style="height:210px">${ovrTag(id)}</div>`
         :ovrUse(id)?`<div class="gifbox" style="width:fit-content;margin:0 auto;padding:0">${ovrTag(id)}</div>`
         :(!hasPic(c)&&!hasClip(id))?`<div class="demowrap" style="display:flex;align-items:center;justify-content:center;padding:22px 16px;background:var(--card2)"><div class="tiny mut" style="text-align:center;line-height:1.5">${LANG==='en'?'No picture for this one yet. The steps below are the movement.':'مفيش صورة للتمرين ده لسه. الخطوات اللي تحت هي الحركة نفسها.'}</div></div>`:`<div class="demo2" style="height:210px"><img class="f1 stillmv" src="${c.img}" alt="">${has2(c)?`<img class="f2" src="${img2(c)}" alt="">`:''}</div>`}
     </div>
@@ -3647,7 +3948,7 @@ function exRow(e){
       ${LANG==='en'?'':`<div class="sub ell" data-nol10n>${e.en}</div>`}
       ${last?`<div class="bars">${[0,1,2,3].map(i=>`<i class="${i<Math.min(4,last.sets.length)?'on':''}"></i>`).join('')}</div>`:''}
     </div>
-    <div class="right">${mmThumb(e.m,34,'#C3D3EF')}<div class="pct" style="color:var(--mu)">${LANG==='en'?mus(e.m):mS(e.m)}</div></div>
+    <div class="right">${mmThumb(e.m,34,'var(--raised)')}<div class="pct" style="color:var(--mu)">${LANG==='en'?mus(e.m):mS(e.m)}</div></div>
   </div>`;
 }
 
@@ -3659,7 +3960,7 @@ function renderWorkoutProg(){
   const ord=orderOf(sid);
   const week=S.prog.week||1;
   t.innerHTML=`
-   <div class="card anim" style="background:linear-gradient(160deg,rgba(18,194,168,.18),rgba(21,26,40,.9));border-color:rgba(18,194,168,.3)">
+   <div class="card anim" style="background:linear-gradient(160deg,rgba(255,106,61,.18),rgba(21,26,40,.9));border-color:rgba(255,106,61,.3)">
      <div class="row" style="justify-content:space-between">
        <div class="tiny" style="color:var(--blue2);font-weight:800;letter-spacing:.4px">${LANG==='en'?'PROGRAM':'برنامج'} · ${LANG==='en'?pr.en:pr.ar}</div>
        <button class="link tiny" id="progSwitch" style="color:var(--mu)">${LANG==='en'?'Change':'تغيير'}</button>
@@ -3688,7 +3989,7 @@ function renderWorkoutProg(){
          <div class="tile sm">${EXIMG(e)}</div>
          <div class="grow"><div class="nm ell" style="font-size:15px">${nm(e)}</div>
          <div class="sub">${L(tg.sets+' × '+tg.reps)} ${LANG==='en'?'reps':'عدات'}</div></div>
-         <div class="right">${mmThumb(e.m,30,'#C3D3EF')}</div>
+         <div class="right">${mmThumb(e.m,30,'var(--raised)')}</div>
        </div>`}).join('')}
    </div>
    <div class="stats" style="margin-bottom:14px">
@@ -3729,14 +4030,14 @@ function renderWorkout(){
   const showSid=sid||ns.sid;
   t.innerHTML=`
    ${!done&&S.notif.on?`<div class="banner anim"><div class="ic">${IC.bell}</div><div class="grow"><div style="font-size:14.5px;font-weight:800">${LANG==='en'?'Today: '+(s.en||s.ar):'النهاردة: '+s.ar}</div><div class="tiny mut">${LANG==='en'?'Not logged yet':'لسه مسجلتهاش'}</div></div><button class="btn sm go" data-start="${showSid}">${LANG==='en'?'Start':'ابدأ'}</button></div>`:''}
-   ${done?`<div class="banner anim" style="border-color:rgba(18,194,168,.34);background:linear-gradient(100deg,rgba(18,194,168,.16),rgba(18,194,168,.05))"><div class="ic" style="background:rgba(18,194,168,.18)">${IC.check.replace('<svg','<svg style="stroke:#12C2A8"')}</div><div class="grow"><div style="font-size:14.5px;font-weight:800">${LANG==='en'?"Today's session is done":'تمرين النهاردة خلص'}</div><div class="tiny mut">${LANG==='en'?'Nice. Pick it up tomorrow.':'تمام كده، كمّل بكرة'}</div></div></div>`:''}
+   ${done?`<div class="banner anim" style="border-color:rgba(255,106,61,.34);background:linear-gradient(100deg,rgba(255,106,61,.16),rgba(255,106,61,.05))"><div class="ic" style="background:rgba(255,106,61,.18)">${IC.check.replace('<svg','<svg style="stroke:var(--coral)"')}</div><div class="grow"><div style="font-size:14.5px;font-weight:800">${LANG==='en'?"Today's session is done":'تمرين النهاردة خلص'}</div><div class="tiny mut">${LANG==='en'?'Nice. Pick it up tomorrow.':'تمام كده، كمّل بكرة'}</div></div></div>`:''}
    <div class="wcard anim stickytoday" style="margin-bottom:12px;--acc:${mColor(s.mus[0]||'chest')}33">
      <div class="row" style="justify-content:space-between;align-items:flex-start">
        <div class="grow">
          <div class="lab">${sid?(LANG==='en'?"Today's workout":'تمرين النهاردة'):(LANG==='en'?'Next workout':'التمرين الجاي')}${!sid&&ns.days?(ns.days===1?(LANG==='en'?' · tomorrow':' · بكرة'):(LANG==='en'?' · in '+L(ns.days)+' days':' · بعد '+L(ns.days)+' أيام')):''}</div>
          <div class="ttl">${nm(s)}</div>
          <div class="mut tiny">${(()=>{const ttl=String(nm(s));const names=s.mus.map(m=>LANG==="en"?mus(m):mAr(m));const rest=names.filter(n=>ttl.indexOf(n)<0);const lab=LANG==="en"?SPLIT(S.sched.split).en:SPLIT(S.sched.split).ar;return rest.length?lab+" · "+rest.join(" · "):lab})()}</div>
-         <div style="margin-top:8px"><span class="pill" style="background:rgba(18,194,168,.14);color:#45DFC7">${envName(envOf(new Date().getDay()))}</span></div>
+         <div style="margin-top:8px"><span class="pill" style="background:rgba(255,106,61,.14);color:var(--coral)">${envName(envOf(new Date().getDay()))}</span></div>
        </div>
        <button class="iconbtn" id="planBtn">${IC.list}</button>
      </div>
@@ -3824,7 +4125,7 @@ function renderBody(){
     if(a==null||b==null)return '';
     const d=Math.round((a-b)*10)/10;
     if(!d)return `<span class="tiny mut" data-nol10n>0 ${unit}</span>`;
-    const col=d>0?'#F5A623':'#12C2A8';
+    const col=d>0?'var(--butter)':'var(--coral)';
     return `<span class="tiny num" data-nol10n style="color:${col};font-weight:800">${d>0?'+':''}${kg(d)} ${unit}</span>`;
   };
   const goalWord = c.goal==='lose'?(en?'lose weight':'تخسيس'):c.goal==='gain'?(en?'gain':'تضخيم'):c.goal==='keep'?(en?'maintain':'تثبيت'):(en?'no goal set yet':'مفيش هدف متحدد');
@@ -3896,7 +4197,7 @@ function renderBody(){
     <div class="tiny mut" style="margin-top:8px;line-height:1.5">${en
       ?'They disagree with each other and none of them is a target. The range above is the one with a published basis for a whole population; the formulas came from insurance data on mostly non-athletic people.'
       :'المعادلات دي مش متفقين مع بعض، ومفيش واحدة فيهم هدف. النطاق اللي فوق هو اللي له أساس منشور على مستوى السكان، والمعادلات اتبنت على بيانات تأمين لناس مش رياضيين في الأغلب.'}</div>
-    </details><div class="tiny" style="margin-top:10px;line-height:1.55;color:#F5A623">${en
+    </details><div class="tiny" style="margin-top:10px;line-height:1.55;color:var(--butter)">${en
       ?'This range is a population measure, not a verdict on you. BMI cannot tell muscle from fat, and someone who lifts can sit above the top of it while lean. Your InBody reading is the better measure of your own body.'
       :'النطاق ده مقياس على مستوى السكان، مش حكم عليك. الـBMI مش بيفرّق بين العضل والدهون، واللي بيرفع أوزان ممكن يكون فوق آخر النطاق وهو رفيع. قراءة InBody بتاعتك مقياس أدق لجسمك.'}</div>
     `:`<div class="tiny mut" style="margin-top:8px;line-height:1.5">${en?'Add your height and this shows your healthy weight range for it.':'ضيف طولك وهتلاقي هنا نطاق الوزن الصحي لطولك.'}</div>
@@ -3998,7 +4299,7 @@ function openReading(id){
     ${fld('vfl',en?'Visceral fat level':'دهون حشوية','',null,false)}
     ${fld('waist',en?'Waist':'محيط الوسط',en?'cm':'سم')}
     ${fld('bmr',en?'Resting burn printed by the device':'حرق الراحة المطبوع في الجهاز',en?'kcal':'سعرة')}
-    <div class="tiny mut" id="rdErr" style="margin-top:10px;color:#FF8AA6"></div>
+    <div class="tiny mut" id="rdErr" style="margin-top:10px;color:var(--danger-ink)"></div>
     <button class="btn wide" id="rdSave" style="margin-top:14px">${en?'Save':'احفظ'}</button>`;
   const el=openSheet(rd?(en?'Edit reading':'تعديل القراءة'):(en?'New reading':'قراءة جديدة'),body);
   const val=k=>{const i=$('#rd_'+k,el);const n=numOrNull(i?i.value:'');return n};
@@ -4033,7 +4334,7 @@ const MM_VIEW={chest:'front',frontdelt:'front',sidedelt:'front',abs:'front',quad
   reardelt:'rear',traps:'rear',lats:'rear',lowerback:'rear',triceps:'rear',glutes:'rear',hams:'rear',calves:'rear'};
 const MM_MINI={"frontdelt":[42,46,547,513.8],"forearms":[42,251.6,547,513.8],"calves":[653,649.2,555,513.8],"biceps":[42,125.6,547,513.8],"adductors":[42,442.6,547,513.8],"glutes":[653,320.6,555,513.8],"lowerback":[653,215.6,555,513.8],"hams":[653,492.1,555,513.8],"lats":[653,115.1,555,513.8],"abs":[42,206.1,547,513.8],"triceps":[653,135.1,555,513.8],"traps":[653,46,555,513.8],"chest":[42,46.1,547,513.8],"sidedelt":[42,46,547,513.8],"reardelt":[653,46,555,513.8],"quads":[42,408.6,547,513.8]};MM_MINI.shoulders=MM_MINI.sidedelt;MM_MINI.neck=MM_MINI.traps;MM_MINI.obliques=MM_MINI.abs;
 const MM_PAINT={fresh:'url(#mmFresh)',recover:'url(#mmWarm)',tired:'url(#mmTired)'};
-const MM_FLAT={fresh:'#DCE3F0',recover:'#FFB347',tired:'#FF3B5C'};
+const MM_FLAT={fresh:'var(--raised)',recover:'#FFB347',tired:'var(--danger-ink)'};
 function mmSprite(){
   if(document.getElementById('mmSprite'))return;
   const d=document.createElement('div');
@@ -4042,7 +4343,7 @@ function mmSprite(){
   d.innerHTML='<svg width="0" height="0"><defs>'
    +'<linearGradient id="mmFresh" gradientUnits="userSpaceOnUse" x1="42" y1="46" x2="42" y2="1163"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#D8E0EE"/><stop offset="1" stop-color="#AEB9CE"/></linearGradient>'
    +'<linearGradient id="mmWarm" gradientUnits="userSpaceOnUse" x1="42" y1="46" x2="42" y2="1163"><stop offset="0" stop-color="#FFCB7C"/><stop offset=".5" stop-color="#FFB347"/><stop offset="1" stop-color="#D9862A"/></linearGradient>'
-   +'<linearGradient id="mmTired" gradientUnits="userSpaceOnUse" x1="42" y1="46" x2="42" y2="1163"><stop offset="0" stop-color="#FF7488"/><stop offset=".5" stop-color="#FF3B5C"/><stop offset="1" stop-color="#C4163A"/></linearGradient>'
+   +'<linearGradient id="mmTired" gradientUnits="userSpaceOnUse" x1="42" y1="46" x2="42" y2="1163"><stop offset="0" stop-color="#FF7488"/><stop offset=".5" stop-color="var(--danger-ink)"/><stop offset="1" stop-color="#C4163A"/></linearGradient>'
    +'<g id="mmF">'+MM_F+'</g><g id="mmR">'+MM_R+'</g></defs></svg>';
   document.body.appendChild(d);
   let css='#mmF [data-m],#mmR [data-m],.mm [data-m]{fill:var(--g-base)}'
@@ -4103,9 +4404,9 @@ function recRows(){
   }).sort((a,b)=>a.pct-b.pct);
 }
 function recState(r){
-  if(r.pct>=90) return {k:'fresh',en:'Fresh',ar:'جاهزة',c:'#DCE3F0'};
+  if(r.pct>=90) return {k:'fresh',en:'Fresh',ar:'جاهزة',c:'var(--raised)'};
   if(r.pct>=50) return {k:'recover',en:'Recovering',ar:'بترجع',c:'#FFB347'};
-  return {k:'tired',en:'Tired',ar:'مجهدة',c:'#FF3B5C'};
+  return {k:'tired',en:'Tired',ar:'مجهدة',c:'var(--danger-ink)'};
 }
 function recLeftTxt(r){
   const h=Math.max(1,Math.ceil(r.left));
@@ -4148,9 +4449,9 @@ function renderRecover(){
        <div class="recbody" id="recBody">${mmBig(view)}</div>
        <div class="recinfo" id="recInfo">${recInfoHTML(rows)}</div>
        <div class="legend">
-         <span><i style="background:#FF3B5C"></i>${en?'Tired':'مجهدة'}</span>
+         <span><i style="background:var(--danger-ink)"></i>${en?'Tired':'مجهدة'}</span>
          <span><i style="background:#FFB347"></i>${en?'Recovering':'بترجع'}</span>
-         <span><i style="background:#DCE3F0"></i>${en?'Fresh':'جاهزة'}</span>
+         <span><i style="background:var(--raised)"></i>${en?'Fresh':'جاهزة'}</span>
        </div>
      </div>
      <div class="reccol">
@@ -4229,7 +4530,7 @@ function openMuscle(m){
     :(r.left>0?recLeftTxt(r):(en?'Fully recovered - ready to train again.':'رجعت 100% - جاهزة للتمرين تاني.'));
   const body=openSheet(en?'Muscle':'العضلة',`
     <div class="row" style="gap:12px;align-items:center;margin-bottom:4px">
-      <div style="width:46px;height:60px;border-radius:12px;background:#0E1320;display:grid;place-items:center;overflow:hidden;flex:0 0 46px">${mmMini(m,MM_FLAT[s.k])}</div>
+      <div style="width:46px;height:60px;border-radius:12px;background:var(--raised);display:grid;place-items:center;overflow:hidden;flex:0 0 46px">${mmMini(m,MM_FLAT[s.k])}</div>
       <div class="grow" style="min-width:0">
         <div style="font-size:17px;font-weight:800;line-height:1.2">${en?mus(m):mAr(m)}</div>
         <div class="row" style="gap:8px;margin-top:6px;align-items:center">
@@ -4301,7 +4602,7 @@ function renderAccount(){
        <div style="text-align:center;flex:1"><div style="font-size:15px;font-weight:800" class="num">${p.perWeek} / أسبوع</div><div class="tiny mut">عدد الحصص</div></div>
      </div>
      <button id="weightCell" aria-label="${LANG==='en'?'Weight':'الوزن'}" style="width:100%;display:flex;align-items:center;gap:12px;margin-top:14px;padding:13px 0 3px;border:0;border-top:1px solid var(--line);background:none;text-align:start;cursor:pointer">
-       <span style="width:20px;height:20px;flex:0 0 auto;color:#45DFC7;display:block">${IC.plus}</span>
+       <span style="width:20px;height:20px;flex:0 0 auto;color:var(--coral);display:block">${IC.plus}</span>
        <span class="grow" style="min-width:0">
          <span style="display:block;font-size:15px;font-weight:800">${LANG==='en'?'Weight':'الوزن'}</span>
          <span class="tiny mut num" style="display:block;line-height:1.4">${curWeightKg()?((LANG==='en'?'Current: ':'الحالي: ')+kg(curWeightKg())+' '+(LANG==='en'?'kg':'كجم')):(LANG==='en'?'Not saved yet':'لسه متسجلش')}</span>
@@ -4314,7 +4615,7 @@ function renderAccount(){
        const onPlan=sameDays(S.sched.days,goalDays(goalKey(p.goal)));
        return `<div class="divider" style="margin:14px 0 10px"></div>
        <div class="row" style="gap:8px;align-items:flex-start">
-         <span style="width:16px;height:16px;color:${onPlan?'#45DFC7':'#FFC24D'};flex:0 0 auto;margin-top:2px">${onPlan?IC.check:IC.clock}</span>
+         <span style="width:16px;height:16px;color:${onPlan?'var(--coral)':'var(--butter)'};flex:0 0 auto;margin-top:2px">${onPlan?IC.check:IC.clock}</span>
          <div class="grow">
            <div style="font-size:13.5px;font-weight:800">${onPlan
              ?((LANG==='en'?'Routine set: ':'التقسيم: ')+(LANG==='en'?sp.en:sp.ar)+' · '+pl.per+' '+(LANG==='en'?'days':'أيام'))
@@ -4329,7 +4630,7 @@ function renderAccount(){
    <div class="card anim" style="padding:12px 14px">
      <div class="row" style="justify-content:space-between">
        <div class="row" style="gap:10px">
-         <span style="width:20px;height:20px;color:#45DFC7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3l2.2 5.3L20 10l-5.8 1.7L12 17l-2.2-5.3L4 10l5.8-1.7L12 3z"/></svg></span>
+         <span style="width:20px;height:20px;color:var(--coral)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3l2.2 5.3L20 10l-5.8 1.7L12 17l-2.2-5.3L4 10l5.8-1.7L12 3z"/></svg></span>
          <div>
            <div style="font-size:15px;font-weight:800">${LANG==='en'?'AI coach':'المدرب'}</div>
            <div class="tiny mut">${LANG==='en'?'Ready - it answers from your own setup':'جاهز - بيرد من إعدادك انت'}</div>
@@ -4346,7 +4647,7 @@ function renderAccount(){
      return `<div class="card anim" style="padding:12px 14px" id="acctCard">
      <div class="row" style="justify-content:space-between;gap:10px">
        <div class="row" style="gap:10px;min-width:0">
-         <span style="width:20px;height:20px;flex:0 0 20px;color:${u?'#45DFC7':'var(--mu)'}">${IC.user}</span>
+         <span style="width:20px;height:20px;flex:0 0 20px;color:${u?'var(--coral)':'var(--mu)'}">${IC.user}</span>
          <div style="min-width:0">
            <div style="font-size:15px;font-weight:800">${LANG==='en'?'Account':'الحساب'}</div>
            <div class="tiny mut" style="overflow-wrap:anywhere;line-height:1.4"${em?' data-nol10n':''}>${esc(state)}</div>
@@ -4361,7 +4662,7 @@ function renderAccount(){
    <div class="card anim" style="padding:12px 14px" id="syncRow">
      <div class="row" style="justify-content:space-between">
        <div class="row" style="gap:10px">
-         <span style="width:20px;height:20px;color:${SYNC.status().k==='ok'?'#45DFC7':(SYNC.status().k==='signedout'?'#FFC24D':'var(--mu)')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M7 18a4 4 0 0 1 .6-8 5.5 5.5 0 0 1 10.6 1.4A3.5 3.5 0 0 1 18 18H7z"/></svg></span>
+         <span style="width:20px;height:20px;color:${SYNC.status().k==='ok'?'var(--coral)':(SYNC.status().k==='signedout'?'var(--butter)':'var(--mu)')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M7 18a4 4 0 0 1 .6-8 5.5 5.5 0 0 1 10.6 1.4A3.5 3.5 0 0 1 18 18H7z"/></svg></span>
          <div>
            <div style="font-size:15px;font-weight:800">${LANG==='en'?'Backup':'النسخ الاحتياطي'}</div>
            <div class="tiny mut">${(()=>{const L=(typeof recList==='function')?recList():[];
@@ -4412,7 +4713,22 @@ function renderAccount(){
      ${menuRow('chart','البيانات','تصدير واسترجاع','data',true)}
      ${menuRow('doc',LANG==='en'?'Licences':'التراخيص',LANG==='en'?'Libraries and credits':'المكتبات والاعتمادات','licences')}
    </div>
+
+   <div class="card tight anim d3" style="margin-top:12px">
+     <div class="row" style="justify-content:space-between;gap:10px;align-items:center">
+       <div style="font-size:15px;font-weight:800">${LANG==='en'?'Appearance':'المظهر'}</div>
+       <div class="seg2" id="themeSeg">
+         ${[['system',LANG==='en'?'System':'زي الموبايل'],['light',LANG==='en'?'Light':'فاتح'],['dark',LANG==='en'?'Dark':'غامق']].map(([k,lab])=>
+           `<button class="${fhThemePref()===k?'on':''}" data-theme-opt="${k}">${lab}</button>`).join('')}
+       </div>
+     </div>
+     <div class="tiny mut" style="margin-top:6px">${LANG==='en'?'Follow the phone, or pin it light or dark.':'امشي على إعداد الموبايل، أو ثبّته فاتح أو غامق.'}</div>
+   </div>
 `;
+  try{
+    const seg=$('#themeSeg',t);
+    if(seg){ seg.querySelectorAll('[data-theme-opt]').forEach(b=>b.onclick=()=>fhSetThemePref(b.dataset.themeOpt)); fhSyncAppearanceControl(); }
+  }catch(e){}
   $$('[data-menu]',t).forEach(b=>b.onclick=()=>{
     const k=b.dataset.menu;
     if(k==='history')openHistory();
@@ -4562,7 +4878,7 @@ function stopProg(){
 function progBanner(){
   const p=activeProg(); if(!p||!S.prog||!S.prog.id)return '';
   const en=LANG==='en';
-  return `<div class="card" style="margin-bottom:12px;border-color:rgba(18,194,168,.35);background:linear-gradient(160deg,rgba(18,194,168,.14),rgba(21,26,40,.9))">
+  return `<div class="card" style="margin-bottom:12px;border-color:rgba(255,106,61,.35);background:linear-gradient(160deg,rgba(255,106,61,.14),rgba(21,26,40,.9))">
     <div class="row" style="justify-content:space-between;gap:10px;align-items:flex-start">
       <div style="min-width:0">
         <div class="tiny" style="color:var(--blue2);font-weight:800;letter-spacing:.4px">${en?'PROGRAM RUNNING':'برنامج شغال'}</div>
@@ -4937,7 +5253,7 @@ function openExercise(id){
       <div class="cardh">${IC.warn||''}<span>${LANG==='en'?'Common mistakes':'أخطاء شائعة'}</span></div>
       ${e.mis.map(m=>`<div style="padding:9px 0;border-top:1px solid var(--line)">
         <div class="row" style="gap:8px;align-items:flex-start">
-          <span style="width:16px;height:16px;flex:0 0 16px;color:#FF6C86;display:block;margin-top:2px">${IC.close}</span>
+          <span style="width:16px;height:16px;flex:0 0 16px;color:var(--danger-ink);display:block;margin-top:2px">${IC.close}</span>
           <div style="font-size:14.5px;font-weight:700;line-height:1.35">${LANG==='en'?(m[1]||m[0]):m[0]}</div>
         </div>
         <div class="row" style="gap:8px;align-items:flex-start;margin-top:4px">
@@ -4967,7 +5283,7 @@ function openExercise(id){
       </div>
       <div class="kv"><span>${LANG==='en'?'Equipment':'الأداة'}</span><b>${eqName(e.eq)}</b></div>
       <div class="kv"><span>${LANG==='en'?'Exercise Type':'نوع التمرين'}</span><b>${LANG==='en'?'Strength':'قوة'}</b></div>
-      ${envNoEq(id)?`<div class="tiny" style="color:#F5A623;margin-top:8px;line-height:1.5">${LANG==='en'
+      ${envNoEq(id)?`<div class="tiny" style="color:var(--butter);margin-top:8px;line-height:1.5">${LANG==='en'
         ?'No honest equivalent for this in '+envName(curEnv())+'. It needs equipment, so it stays as it is.'
         :'مفيش بديل أمين في '+envName(curEnv())+'. محتاج أجهزة فبيفضل زي ما هو.'}</div>`:''}
     </div>
@@ -5184,7 +5500,7 @@ function drawWarm(){
     <div class="card" style="margin-top:6px">
       <div class="row" style="justify-content:space-between;align-items:flex-start">
         <div class="grow">
-          <div class="tiny" style="color:#45DFC7;font-weight:800;letter-spacing:.04em">${LANG==='en'?'WARM-UP':'تسخين'}</div>
+          <div class="tiny" style="color:var(--coral);font-weight:800;letter-spacing:.04em">${LANG==='en'?'WARM-UP':'تسخين'}</div>
           <div style="font-size:19px;font-weight:800;margin-top:3px">${LANG==='en'?'Built from what this session trains':'متظبط على اللي هتتمرن عليه'}</div>
           <div class="tiny mut" style="margin-top:4px">${LANG==='en'?'Short sets to wake the joints you are about to load. Not counted in your sets.':'حركات قصيرة تجهّز المفاصل اللي هتشتغل عليها. مش بتتحسب في مجموعاتك.'}</div>
         </div>
@@ -5198,7 +5514,7 @@ function drawWarm(){
         <span class="num tiny mut" style="flex:0 0 auto">${k+1}/${plan.length}</span></div>`).join('')
       :`<div class="tiny mut" style="padding:10px 0">${LANG==='en'?'No warm-up movements for this session. Start when you are ready.':'مفيش حركات تسخين للجلسة دي. ابدأ لما تكون جاهز.'}</div>`}
     </div>
-    <div class="row" style="justify-content:center;gap:8px">
+    <div class="row stageacts" style="justify-content:center;gap:8px">
       <button class="btn ${R.warm.run?'soft':'go'}" id="wGo" style="min-width:130px">${R.warm.run?IC.pause||IC.close:IC.play}<span>${R.warm.run?(LANG==='en'?'Pause':'وقف'):(LANG==='en'?'Start':'ابدأ')}</span></button>
       <button class="btn soft" id="wReset">${LANG==='en'?'Reset':'من الأول'}</button>
     </div></div>`;
@@ -5221,7 +5537,7 @@ function openMove(id){
   const el=mkScreen({title:nmv,body:`
     ${WU_FIG[id]?`<div class="stfigwrap"><img class="stfig" src="${WU_FIG[id]}" alt=""></div>`
     :`<div class="card" style="padding:0;overflow:hidden">
-      ${hasClip(id)?`<video class="demo" data-loop="${id}" muted loop playsinline autoplay preload="none" style="width:100%;aspect-ratio:600/338;object-fit:contain;background:#E9ECF2;border-radius:14px"></video>`
+      ${hasClip(id)?`<video class="demo" data-loop="${id}" muted loop playsinline autoplay preload="none" style="width:100%;aspect-ratio:600/338;object-fit:contain;background:var(--raised);border-radius:14px"></video>`
         :ovrUse(id)?`<div class="demo2 demo2gif" style="display:grid;place-items:center;width:100%;padding:18px 0;background:transparent">${ovrTag(id)}</div>`
         :`<img src="${cardImg(id)}" alt="" style="width:100%;display:block">`}
     </div>`}
@@ -5286,7 +5602,7 @@ function drawCool(){
     <div class="card" style="margin-top:6px">
       <div class="row" style="justify-content:space-between;align-items:flex-start">
         <div class="grow">
-          <div class="tiny" style="color:#45DFC7;font-weight:800;letter-spacing:.04em">${LANG==='en'?'COOL-DOWN':'تهدئة'}</div>
+          <div class="tiny" style="color:var(--coral);font-weight:800;letter-spacing:.04em">${LANG==='en'?'COOL-DOWN':'تهدئة'}</div>
           <div style="font-size:19px;font-weight:800;margin-top:3px">${LANG==='en'?'Stretches for what you just trained':'استرتش لللي لسه خلصته'}</div>
           <div class="tiny mut" style="margin-top:4px">${LANG==='en'?'Part of the session, not counted in your sets.':'جزء من التمرين، ومش بيتحسب في مجموعاتك.'}</div>
         </div>
@@ -5568,7 +5884,7 @@ function mountRunner(sid){
     </div>
     <div style="padding:0 16px 8px"><div class="pbar"><i id="rProg" style="width:0%"></i></div></div>
     <div style="padding:8px 16px 2px"><div class="envrow">${ENVS.map(([id,en,ar])=>`<button class="envchip ${curEnv()===id?'on':''}" data-env="${id}">${LANG==='en'?en:ar}</button>`).join('')}</div>
-      <div class="tiny" id="rDrop" style="display:none;color:#F5A623;line-height:1.45;margin:0 0 10px"></div></div>
+      <div class="tiny" id="rDrop" style="display:none;color:var(--butter);line-height:1.45;margin:0 0 10px"></div></div>
     <div id="rHero" style="padding:8px 16px 0"></div>
     <div class="sbody" id="rBody"></div>
     <div class="sfoot" id="rFoot"></div>`;
@@ -5635,7 +5951,7 @@ function drawRunner(){
   const exw=$('#rExWrap'); if(exw)exw.style.display='';
   body.innerHTML=`
     ${(cur.skipped&&!cur.skipOk)?`<div class="card anim" style="margin-top:4px;border-color:rgba(245,166,35,.45)">
-      <div style="font-size:14.5px;font-weight:800;color:#F5A623">${LANG==='en'?'You skipped this one':'سيبت ده من غير ما تخلصه'}</div>
+      <div style="font-size:14.5px;font-weight:800;color:var(--butter)">${LANG==='en'?'You skipped this one':'سيبت ده من غير ما تخلصه'}</div>
       <div class="tiny mut" style="margin-top:5px;line-height:1.5">${LANG==='en'?'Do you want to skip it on purpose, or do it now?':'عايز تسيبه على طول، ولا تعمله دلوقتي؟'}</div>
       <div class="row" style="gap:8px;margin-top:10px">
         <button class="btn sm soft grow" id="rSkipYes">${LANG==='en'?'Skip it':'سيبه'}</button>
@@ -5651,9 +5967,9 @@ function drawRunner(){
             <span class="pill">${L(cur.sets.length+' × '+tg.reps)}</span>
           </div>
           ${e.how?`<div class="tiny mut" style="margin-top:8px;line-height:1.45">${LANG==='en'?e.how.en:e.how.ar}</div>`:''}
-          ${envNoEq(cur.id)?`<div class="tiny" style="margin-top:8px;color:#F5A623;line-height:1.4">${LANG==='en'?'No honest equivalent in this setting. It needs a gym, so it stays as it is.':'مفيش بديل حقيقي في المكان ده. التمرين محتاج جيم فبيفضل زي ما هو.'}</div>`:''}
+          ${envNoEq(cur.id)?`<div class="tiny" style="margin-top:8px;color:var(--butter);line-height:1.4">${LANG==='en'?'No honest equivalent in this setting. It needs a gym, so it stays as it is.':'مفيش بديل حقيقي في المكان ده. التمرين محتاج جيم فبيفضل زي ما هو.'}</div>`:''}
         </div>
-        <div style="width:44px">${mmThumb(e.m,44,'#C3D3EF')}</div>
+        <div style="width:44px">${mmThumb(e.m,44,'var(--raised)')}</div>
       </div>
       <div class="row" style="gap:8px;margin-top:12px">
         <button class="btn sm soft grow" id="rSwap">${IC.swap}<span>بدّل التمرين</span></button>
@@ -5687,7 +6003,7 @@ function drawRunner(){
   foot.innerHTML=`
     <div class="restbar hide" id="rRest">
       <div class="ring"><svg width="46" height="46"><circle cx="23" cy="23" r="19" stroke="rgba(255,255,255,.12)" stroke-width="4" fill="none"/>
-        <circle id="rRing" cx="23" cy="23" r="19" stroke="#12C2A8" stroke-width="4" fill="none" stroke-linecap="round"
+        <circle id="rRing" cx="23" cy="23" r="19" stroke="var(--coral)" stroke-width="4" fill="none" stroke-linecap="round"
           stroke-dasharray="119.4" stroke-dashoffset="0"/></svg><div class="t num" id="rRestNum">0</div></div>
       <div class="grow"><div style="font-size:14px;font-weight:800">راحة</div><div class="tiny mut">خذ نفسك وابدأ اللي بعده</div></div>
       <button class="btn sm soft" id="rAdd15">+10</button>
@@ -5834,7 +6150,7 @@ function openSwap(curId){
   const rest=DB.exercises.filter(x=>free(x)&&x.m!==e.m).sort((a,b)=>rot(a.m)-rot(b.m)||gi(a.m)-gi(b.m));
   const loggedN=(R&&R.ex&&R.ex[R.i])?R.ex[R.i].sets.filter(x=>x.done).length:0;
   const body=openSheet('بدّل التمرين',`
-    ${loggedN?`<div class="tiny" style="margin-bottom:10px;color:#12C2A8;font-weight:700;line-height:1.5">${LANG==='en'?('You already logged '+loggedN+' '+(loggedN===1?'set':'sets')+' on this one - it comes across the swap.'):('انت سجلت '+loggedN+' مجموعة على التمرين ده - هتتنقل معاك بعد التبديل.')}</div>`:''}
+    ${loggedN?`<div class="tiny" style="margin-bottom:10px;color:var(--coral);font-weight:700;line-height:1.5">${LANG==='en'?('You already logged '+loggedN+' '+(loggedN===1?'set':'sets')+' on this one - it comes across the swap.'):('انت سجلت '+loggedN+' مجموعة على التمرين ده - هتتنقل معاك بعد التبديل.')}</div>`:''}
     <div class="tiny mut" style="margin-bottom:10px">${LANG==='en'?(mus(e.m)+' alternatives first'):('بدائل '+mAr(e.m)+' الأول')}</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       ${same.map(x=>`<button class="card tight" data-sw="${x.id}" style="text-align:center;margin:0;padding:12px 8px">
@@ -6036,7 +6352,7 @@ function kcalBlock(rec){
   /* v136: 0.0175 is 3.5 ÷ 200, folded in so no factor is printed twice */
   const f=(met,mins)=>{const mm=mins<10?(Math.round(mins*10)/10):Math.round(mins);
     return met+' MET × '+Math.round(e.kg)+' kg × '+mm+' min × 0.0175 = '+Math.round(kcalFrom(met,e.kg,mins))+' kcal'};
-  return `<div class="card" style="margin-top:14px;background:linear-gradient(180deg,rgba(18,194,168,.16),rgba(18,194,168,.04));border-color:rgba(92,139,255,.35)">
+  return `<div class="card" style="margin-top:14px;background:linear-gradient(180deg,rgba(255,106,61,.16),rgba(255,106,61,.04));border-color:rgba(92,139,255,.35)">
     <div class="row" style="justify-content:space-between;align-items:baseline">
       <span class="tiny mut">${en?'Calories burned':'السعرات المحروقة'}</span>
       <span class="num" style="font-size:30px;font-weight:800">${num(Math.round(e.total))}<span class="tiny mut" style="font-weight:700"> kcal</span></span>
@@ -6059,7 +6375,7 @@ function glitter(host){
     const w=window.innerWidth||360, h=window.innerHeight||640;
     cv.width=w*2; cv.height=h*2; cv.style.height=h+'px';
     const c=cv.getContext('2d'); c.scale(2,2);
-    const cols=['#45DFC7','#45DFC7','#FFC24D','#FF8AA6','#FFFFFF'];
+    const cols=['var(--coral)','var(--coral)','var(--butter)','var(--danger-ink)','#FFFFFF'];
     const ps=[];
     for(let i=0;i<90;i++)ps.push({x:Math.random()*w,y:-20-Math.random()*160,
       vx:(Math.random()-0.5)*1.6,vy:1.6+Math.random()*2.4,s:2+Math.random()*3.4,
@@ -6078,9 +6394,9 @@ function showSummary(rec){
   try{VOICE.beep(3,880)}catch(e){}
   const el=mkScreen({title:'خلصت',body:`
     <div id="sumHero" style="position:relative;text-align:center;padding:18px 0 6px">
-      <div class="pop" style="width:74px;height:74px;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(69,227,155,.45),rgba(18,194,168,.15));display:grid;place-items:center;margin:0 auto 14px;box-shadow:0 0 0 10px rgba(69,227,155,.06)">
+      <div class="pop" style="width:74px;height:74px;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(69,227,155,.45),rgba(255,106,61,.15));display:grid;place-items:center;margin:0 auto 14px;box-shadow:0 0 0 10px rgba(69,227,155,.06)">
         <span style="width:34px;height:34px;color:var(--green);display:block">${IC.check}</span></div>
-      <div style="font-size:26px;font-weight:800;background:linear-gradient(90deg,#45DFC7,#45DFC7);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">${LANG==='en'?'Session done':'تمرين جامد'}</div>
+      <div style="font-size:26px;font-weight:800;background:linear-gradient(90deg,var(--coral),var(--coral));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">${LANG==='en'?'Session done':'تمرين جامد'}</div>
       <div class="mut tiny" style="margin-top:4px">${histName(rec)||rec.name||''}</div>
       ${rec.kept?`<div class="tiny" style="margin-top:8px;color:var(--green)">اتحفظت تشكيلة التمرين لبعد كده</div>`:''}
     </div>
@@ -6155,7 +6471,7 @@ function openHistoryItem(id){
       <div class="card"><div class="row" style="justify-content:space-between">
         <div><div style="font-size:16px;font-weight:800">${dayLong(d)} ${d.getDate()} ${monName(d)}</div>
         <div class="tiny mut num">${clockTxt(d)}</div></div>
-        <span class="pill" style="background:rgba(18,194,168,.16);color:var(--blue2)">${LANG==='en'?'Cardio':'كارديو'}</span>
+        <span class="pill" style="background:rgba(255,106,61,.16);color:var(--blue2)">${LANG==='en'?'Cardio':'كارديو'}</span>
       </div></div>
       <div class="stats" style="margin-bottom:12px">
         <div class="stat"><div class="v num">${mins(x.dur)}</div><div class="k">${LANG==='en'?'min':'دقيقة'}</div></div>
@@ -6196,7 +6512,7 @@ function openSchedule(){
     el.querySelector('.sbody').innerHTML=`
       <div class="sec" style="margin-top:6px"><h2>${LANG==='en'?'Split':'نوع التقسيم'}</h2></div>
       <div style="display:flex;flex-direction:column;gap:8px">
-        ${DB.splits.map(s=>`<button class="card tight" data-split="${s.id}" style="margin:0;display:flex;align-items:center;gap:12px;border-color:${S.sched.split===s.id?'rgba(92,139,255,.6)':'var(--line)'};background:${S.sched.split===s.id?'rgba(18,194,168,.1)':'var(--card)'}">
+        ${DB.splits.map(s=>`<button class="card tight" data-split="${s.id}" style="margin:0;display:flex;align-items:center;gap:12px;border-color:${S.sched.split===s.id?'rgba(92,139,255,.6)':'var(--line)'};background:${S.sched.split===s.id?'rgba(255,106,61,.1)':'var(--card)'}">
           <span style="width:20px;height:20px;border-radius:50%;border:2px solid ${S.sched.split===s.id?'var(--blue2)':'var(--line2)'};display:grid;place-items:center">
             ${S.sched.split===s.id?'<span style="width:10px;height:10px;border-radius:50%;background:var(--blue2);display:block"></span>':''}</span>
           <span class="grow" style="text-align:start"><span style="display:block;font-size:15.5px;font-weight:800">${LANG==='en'?(s.en||s.ar):s.ar}</span>
@@ -6311,7 +6627,7 @@ function openNotif(){
       <div class="card">
         <div class="row" style="justify-content:space-between;margin-bottom:10px">
           <div style="font-size:15px;font-weight:700">حالة الإشعارات</div>
-          <span class="pill" style="background:${perm==='granted'?'rgba(18,194,168,.15)':'rgba(255,59,92,.14)'};color:${perm==='granted'?'#12C2A8':'#FF6C86'}">${perm==='granted'?'مسموح':perm==='denied'?'مرفوض':'لسه مش مسموح'}</span>
+          <span class="pill" style="background:${perm==='granted'?'rgba(255,106,61,.15)':'rgba(255,59,92,.14)'};color:${perm==='granted'?'var(--coral)':'var(--danger-ink)'}">${perm==='granted'?'مسموح':perm==='denied'?'مرفوض':'لسه مش مسموح'}</span>
         </div>
         <button class="btn soft wide" id="nTest" style="height:44px">${IC.bell}<span>جرّب إشعار دلوقتي</span></button>
         <div class="tiny mut" style="margin-top:10px;line-height:1.6">
@@ -6362,7 +6678,7 @@ function openSettings(){
     const perm=(typeof Notification!=='undefined')?Notification.permission:'unsupported';
     const permTxt=perm==='granted'?(LANG==='en'?'on':'مفعّل'):perm==='denied'?(LANG==='en'?'blocked':'مقفول'):(LANG==='en'?'not allowed yet':'لسه مش مسموح');
     const rowBtn=(id,ic,t,sub)=>`<button class="row" id="${id}" style="width:100%;gap:12px;padding:14px 16px;background:none;border:0;align-items:center;text-align:start">
-      <span style="width:20px;height:20px;flex:0 0 auto;color:#45DFC7;display:block">${ic}</span>
+      <span style="width:20px;height:20px;flex:0 0 auto;color:var(--coral);display:block">${ic}</span>
       <span class="grow" style="min-width:0"><span style="display:block;font-size:15px;font-weight:800">${t}</span><span class="tiny mut" style="display:block;line-height:1.4">${sub}</span></span>
       <span style="width:16px;height:16px;flex:0 0 auto;color:var(--mu2);transform:scaleX(-1);display:block">${IC.back}</span>
     </button>`;
@@ -6453,7 +6769,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v162';
+const BUILD='fh-v173';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -6643,7 +6959,7 @@ function importPreview(text){
     <div class="tiny mut" style="margin-top:12px;line-height:1.55">${en
       ?'Replace everything on this phone with the file? Your current data is copied to Local copies first, and nothing is replaced if that copy cannot be saved.'
       :'أستبدل كل اللي على التليفون بالملف؟ بياناتك الحالية بتتحفظ في «النسخ المحلية» الأول، ومفيش حاجة بتتستبدل لو الحفظ فشل.'}</div>
-    <div class="tiny" id="imErr" style="margin-top:8px;color:#FF8AA6;line-height:1.5"></div>
+    <div class="tiny" id="imErr" style="margin-top:8px;color:var(--danger-ink);line-height:1.5"></div>
     <div class="row" style="gap:10px;margin-top:14px">
       <button class="btn grow soft" id="imNo" style="font-size:13.5px">${en?'Cancel':'إلغاء'}</button>
       <button class="btn grow danger" id="imGo" style="font-size:13.5px">${en?'Replace everything':'استبدال الكل'}</button>
@@ -6738,7 +7054,7 @@ function openData(){
     $('#cYes',b).onclick=()=>{
       const s=snapshot('before restore');
       if(!s.ok){
-        $('#cNo',b).insertAdjacentHTML('beforebegin',`<div class="tiny" style="margin-top:10px;color:#FF8AA6">${en
+        $('#cNo',b).insertAdjacentHTML('beforebegin',`<div class="tiny" style="margin-top:10px;color:var(--danger-ink)">${en
           ?'I could not save a safety copy, so nothing was erased.'
           :'مش قادر أحفظ نسخة أمان، فمفيش حاجة اتمسحت.'}</div>`);
         return;
@@ -6936,7 +7252,7 @@ function updateWeight(){
       <input class="inp num" id="wIn" inputmode="decimal" placeholder="${en?'weight':'الوزن'}" value="${cur?kg(cur):''}" style="font-size:24px;height:56px">
       <span class="mut" style="flex:0 0 auto;white-space:nowrap">${en?'kg':'كجم'}</span>
     </div>
-    <div class="tiny" id="wErr" style="display:none;color:#FF6C86;margin-top:9px;font-weight:700;line-height:1.4"></div>
+    <div class="tiny" id="wErr" style="display:none;color:var(--danger-ink);margin-top:9px;font-weight:700;line-height:1.4"></div>
     <div class="row" style="gap:8px;margin-top:12px">
       ${[-0.5,0.5,1].map(d=>`<button class="chip" data-d="${d}">${d>0?'+':''}${d}</button>`).join('')}
     </div>
@@ -6988,7 +7304,7 @@ function openProgress(){
       <div class="row" style="justify-content:space-between;align-items:center">
         <div><div style="font-size:15.5px;font-weight:800">${LANG==='en'?'Weight':'الوزن'}</div>
         <div class="tiny mut">${lastW?((LANG==='en'?'Last: ':'آخر مرة: ')+kg(lastW.kg)+' '+(LANG==='en'?'kg':'كجم')+' · '+fmtDay(lastW.d)):(LANG==='en'?'Not logged yet':'لسه مسجلتهوش')}</div>
-        ${(S.weights||[]).length>1?`<div class="tiny" style="margin-top:3px;color:#12C2A8;font-weight:700">${(()=>{const a=(S.weights||[]).slice().sort((x,y)=>x.d<y.d?-1:1);const d=Math.round((a[a.length-1].kg-a[0].kg)*10)/10;return iso((d>0?'+':'')+kg(d)+' '+(LANG==='en'?'kg since '+fmtDay(a[0].d):'كجم من '+fmtDay(a[0].d)));})()}</div>`:''}</div>
+        ${(S.weights||[]).length>1?`<div class="tiny" style="margin-top:3px;color:var(--coral);font-weight:700">${(()=>{const a=(S.weights||[]).slice().sort((x,y)=>x.d<y.d?-1:1);const d=Math.round((a[a.length-1].kg-a[0].kg)*10)/10;return iso((d>0?'+':'')+kg(d)+' '+(LANG==='en'?'kg since '+fmtDay(a[0].d):'كجم من '+fmtDay(a[0].d)));})()}</div>`:''}</div>
         <button class="btn sm go" id="pgW">${IC.plus||''}<span>${LANG==='en'?'Log':'سجّل'}</span></button>
       </div>
       ${wSpark(wl)}
@@ -7487,7 +7803,7 @@ function offLine(show){
   if(!show){ if(el)el.remove(); return null }
   if(!el){ el=document.createElement('div'); el.id='offLine';
     el.style.cssText='position:fixed;left:0;right:0;top:0;height:3px;z-index:9999;background:rgba(127,127,127,.18)';
-    el.innerHTML='<i style="display:block;height:100%;width:0;background:#12C2A8;transition:width .3s"></i>';
+    el.innerHTML='<i style="display:block;height:100%;width:0;background:var(--coral);transition:width .3s"></i>';
     document.body.appendChild(el); }
   return el.firstChild;
 }
@@ -8129,7 +8445,7 @@ function aiPlanCard(m){
   return `<div class="aib ab plan" data-nol10n style="padding:14px">
     <div class="row" style="justify-content:space-between;align-items:flex-start">
       <div class="grow">
-        <div class="tiny" style="color:#45DFC7;font-weight:800;letter-spacing:.04em">${LANG==='en'?'NEW ROUTINE':'روتين جديد'}</div>
+        <div class="tiny" style="color:var(--coral);font-weight:800;letter-spacing:.04em">${LANG==='en'?'NEW ROUTINE':'روتين جديد'}</div>
         <div style="font-size:16px;font-weight:800;margin-top:3px">${esc(m.name||'')}</div>
         <div class="tiny mut" style="margin-top:2px">${nEx(ids.length)}</div>
       </div>
@@ -8212,11 +8528,11 @@ function milestonesCard(){
   return `<div class="card anim" style="margin:10px 0">
     <div style="font-size:16px;font-weight:800">${en?'Your milestones':'مراحلك'}</div>
     <div class="tiny mut" style="margin-top:4px">${en?`From ${kg(S.profile.weight)} kg to ${kg(S.goalKg)} kg at ${(+S.rate||0.5)} kg a week.`:`من ${kg(S.profile.weight)} كجم لـ${kg(S.goalKg)} كجم بمعدل ${(+S.rate||0.5)} كجم في الأسبوع.`}</div>
-    <div style="margin-top:10px">${ms.map(m=>`<div class="row" style="gap:10px;padding:9px 0;border-top:1px solid var(--line);align-items:center;${m.current?'background:rgba(18,194,168,.10);border-radius:10px;padding-inline:8px;margin-inline:-8px;':''}">
-      <span style="width:10px;height:10px;border-radius:50%;flex:0 0 auto;background:${m.done?'#12C2A8':(m.current?'#12C2A8':'rgba(255,255,255,.18)')}"></span>
+    <div style="margin-top:10px">${ms.map(m=>`<div class="row" style="gap:10px;padding:9px 0;border-top:1px solid var(--line);align-items:center;${m.current?'background:rgba(255,106,61,.10);border-radius:10px;padding-inline:8px;margin-inline:-8px;':''}">
+      <span style="width:10px;height:10px;border-radius:50%;flex:0 0 auto;background:${m.done?'var(--coral)':(m.current?'var(--coral)':'var(--line-strong)')}"></span>
       <span class="grow" style="font-size:14px;font-weight:${m.current?800:600};${m.done?'opacity:.6':''}">${kg(m.kg)} kg</span>
       <span class="tiny mut">${fmt(m.date)}</span>
-      ${m.current?`<span class="tiny" style="font-size:10.5px;font-weight:800;color:#12C2A8;border:1px solid rgba(18,194,168,.45);border-radius:999px;padding:1px 7px">${en?'now':'دلوقتي'}</span>`:''}
+      ${m.current?`<span class="tiny" style="font-size:10.5px;font-weight:800;color:var(--coral);border:1px solid rgba(255,106,61,.45);border-radius:999px;padding:1px 7px">${en?'now':'دلوقتي'}</span>`:''}
     </div>`).join('')}</div>
   </div>`;
 }
@@ -8236,7 +8552,7 @@ function nutritionCard(){
     </div>
     <div class="tiny mut" style="margin-top:10px">${en?'Protein at 1.8 g per kg of bodyweight - the same rule as the Body screen. The rate is yours to change:':'البروتين 1.8 جرام لكل كيلو من وزنك - نفس قاعدة شاشة الجسم. المعدل انت اللي تحدده:'}</div>
     <div class="row" style="gap:8px;margin-top:8px">${[0.25,0.5,0.75].map(r=>`<button class="btn sm ${(+S.rate||0.5)===r?'go':'soft'} grow" data-rate="${r}">${r} kg/${en?'wk':'أسبوع'}</button>`).join('')}</div>
-    ${(+S.goalKg>0)?(()=>{const g=+S.goalKg;const left=Math.max(0,(+S.profile.weight||0)-g);const wk=left/Math.max(0.1,n.rate);const dt=new Date(Date.now()+wk*7*864e5);const when=dt.toLocaleDateString(en?'en-GB':'ar-EG-u-nu-latn',{day:'numeric',month:'short',year:'numeric'});return `<div class="tiny" style="margin-top:12px;line-height:1.6;color:#45DFC7">${en?`Goal ${kg(g)} kg: ${kg(left)} kg to go, about ${Math.ceil(wk)} weeks at ${n.rate} kg a week, around ${when}.`:`هدفك ${kg(g)} كجم: فاضل ${kg(left)} كجم، حوالي ${Math.ceil(wk)} أسبوع بمعدل ${n.rate} كجم في الأسبوع، يعني حوالي ${when}.`}</div>`})():''}
+    ${(+S.goalKg>0)?(()=>{const g=+S.goalKg;const left=Math.max(0,(+S.profile.weight||0)-g);const wk=left/Math.max(0.1,n.rate);const dt=new Date(Date.now()+wk*7*864e5);const when=dt.toLocaleDateString(en?'en-GB':'ar-EG-u-nu-latn',{day:'numeric',month:'short',year:'numeric'});return `<div class="tiny" style="margin-top:12px;line-height:1.6;color:var(--coral)">${en?`Goal ${kg(g)} kg: ${kg(left)} kg to go, about ${Math.ceil(wk)} weeks at ${n.rate} kg a week, around ${when}.`:`هدفك ${kg(g)} كجم: فاضل ${kg(left)} كجم، حوالي ${Math.ceil(wk)} أسبوع بمعدل ${n.rate} كجم في الأسبوع، يعني حوالي ${when}.`}</div>`})():''}
     <button class="btn sm soft" data-goalkg="1" style="margin-top:10px">${en?'Set goal weight':'حدد وزنك المستهدف'}${(+S.goalKg>0)?' · '+kg(S.goalKg)+' kg':''}</button>
     <div class="tiny mut" style="margin-top:12px;line-height:1.6">${en
       ?(w4&&w8&&w12?`If you keep this up: about ${kg(w4.kg)} kg in 4 weeks, ${kg(w8.kg)} kg in 8 weeks, ${kg(w12.kg)} kg in 12 weeks. This assumes you eat the number above and train the days in your week - if either changes, the line changes.`:'') 
@@ -8252,13 +8568,13 @@ function renderCoachBody(){
   t.innerHTML=`
    <div class="card anim" style="padding:16px">
      <div class="row" style="gap:10px;align-items:flex-start">
-       <span style="width:36px;height:36px;border-radius:12px;background:linear-gradient(150deg,#2ED3B8,#0B8E7C);display:grid;place-items:center;color:#042213;flex:0 0 auto;box-shadow:0 6px 16px -8px rgba(18,194,168,.9)">${IC.bolt}</span>
+       <span style="width:36px;height:36px;border-radius:12px;background:linear-gradient(150deg,var(--coral),var(--coral-deep));display:grid;place-items:center;color:var(--on-sage);flex:0 0 auto;box-shadow:0 6px 16px -8px rgba(255,106,61,.9)">${IC.bolt}</span>
        <div class="grow">
          <div style="font-size:17px;font-weight:800">${LANG==='en'?'Your coach':'المدرب بتاعك'}</div>
          <div class="tiny mut" style="margin-top:3px;line-height:1.5">${LANG==='en'
            ?'It sees your goal, your week, today’s session and your last workouts.'
            :'بيشوف هدفك وأسبوعك وتمرينة النهاردة وآخر تمارينك.'}</div>
-         <div class="tiny" style="margin-top:4px;color:#45DFC7;line-height:1.45">${LANG==='en'
+         <div class="tiny" style="margin-top:4px;color:var(--coral);line-height:1.45">${LANG==='en'
            ?'Ask for a routine and it builds one in the app from your own exercise library.'
            :'اطلب روتين وهو هيعملهولك جوه التطبيق من مكتبة تمارينك.'}</div>
        </div>
@@ -8274,7 +8590,7 @@ function renderCoachBody(){
    <div class="card tight" style="position:sticky;bottom:6px;margin-bottom:6px">
      <div class="row" style="gap:8px;align-items:flex-end">
        <textarea class="inp" id="aiIn" rows="1" style="font-family:inherit;font-size:15px" placeholder="${LANG==='en'?'Ask your coach…':'اسأل المدرب…'}" style="flex:1;height:46px;padding:12px;text-align:start;resize:none;line-height:1.35"></textarea>
-       <button class="btn go" id="aiSend" aria-label="Send message" title="Send" style="width:52px;height:46px;padding:0"><svg viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M4 12h15M13 6l6 6-6 6" stroke="#042213" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+       <button class="btn go" id="aiSend" aria-label="Send message" title="Send" style="width:52px;height:46px;padding:0"><svg viewBox="0 0 24 24" style="width:20px;height:20px"><path d="M4 12h15M13 6l6 6-6 6" stroke="var(--on-sage)" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
      </div>
    </div>`;
   $$('[data-q]',t).forEach(b=>b.onclick=()=>askCoach(b.dataset.q));
@@ -8606,7 +8922,7 @@ function openSync(){
       <button class="btn soft wide" id="fbNew" style="margin-top:8px">${LANG==='en'?'Create account':'حساب جديد'}</button>
       <button class="btn ghost wide" id="fbForgot" style="margin-top:8px">${LANG==='en'?'Forgot password':'نسيت الباسورد'}</button>
 
-      <div class="tiny mut" id="fbErr" style="margin-top:10px;color:#FF8AA6"></div>`;
+      <div class="tiny mut" id="fbErr" style="margin-top:10px;color:var(--danger-ink)"></div>`;
   }else{
     body=`
       <div class="card tight" style="margin:0 0 12px">
@@ -8619,7 +8935,7 @@ function openSync(){
       <div class="tiny mut" style="margin-top:12px;line-height:1.55">${LANG==='en'
         ?'Only changed parts are uploaded, a couple of seconds after you change something - not every tap. Nothing is uploaded while you are offline; it goes up when the connection comes back.'
         :'بيترفع بس اللي اتغيّر، بعد ثانيتين من التغيير - مش مع كل دوسة. ولو مفيش نت مفيش رفع، ولما النت يرجع بيترفع.'}</div>
-      <div class="tiny mut" id="fbErr" style="margin-top:8px;color:#FF8AA6"></div>`;
+      <div class="tiny mut" id="fbErr" style="margin-top:8px;color:var(--danger-ink)"></div>`;
   }
   const el=openSheet(head,body);
   const errBox=$('#fbErr',el);
@@ -8964,9 +9280,9 @@ function openScanReview(P,meta){
       <div class="tiny mut" style="margin-top:10px">${lab}${unit?' · '+unit:''}</div>
       <input class="inp num" id="sc_${k}" inputmode="decimal" value="${has?F[k]:''}"
         placeholder="${has?'':(en?'type it':'اكتبه')}" style="height:44px;margin-top:5px;text-align:start;padding:0 12px;${has?'':'border-color:rgba(255,194,77,.45)'}">
-      ${hint?`<div class="tiny" style="color:${low[k]?'#FFC24D':'var(--mu)'};margin-top:3px">${hint}</div>`:''}
+      ${hint?`<div class="tiny" style="color:${low[k]?'var(--butter)':'var(--mu)'};margin-top:3px">${hint}</div>`:''}
       ${(P.F&&P.F.computed&&P.F.computed.indexOf(k)>=0)?`<div class="tiny" style="color:var(--mu);margin-top:3px">${en?'worked out from two values it did read':'محسوبة من رقمين قريتهم'}</div>`:''}
-      ${flag[k]!=null?`<div class="tiny" style="color:#FFC24D;margin-top:3px">${en?'sheet says '+F[k]+', the rest works out to '+flag[k]:'الورقة بتقول '+F[k]+'، والباقي بيطلع '+flag[k]}</div>`:''}
+      ${flag[k]!=null?`<div class="tiny" style="color:var(--butter);margin-top:3px">${en?'sheet says '+F[k]+', the rest works out to '+flag[k]:'الورقة بتقول '+F[k]+'، والباقي بيطلع '+flag[k]}</div>`:''}
     </div>`;
   };
   const segRow=(k,lab,fat)=>{
@@ -9003,7 +9319,7 @@ function openScanReview(P,meta){
       :'بتتحفظ كقراءة بتاريخها. مش بتغيّر وزنك الحالي ولا بروفايلك.'}</div>
     <details class="src" style="margin-top:12px"><summary>${en?'What it read, word for word':'اللي قريته بالحرف'}</summary>
       <pre style="white-space:pre-wrap;font-size:10.5px;line-height:1.5;color:var(--mu);margin:8px 0 0;max-height:180px;overflow:auto" data-nol10n>${esc(String(P.text||'').slice(0,4000))}</pre></details>
-    <div class="tiny mut" id="scErr" style="margin-top:10px;color:#FF8AA6"></div>
+    <div class="tiny mut" id="scErr" style="margin-top:10px;color:var(--danger-ink)"></div>
     <button class="btn wide" id="scSave" style="margin-top:14px">${en?'Save this scan':'احفظ الفحص'}</button>`);
   const el=$('#scSave',body);
   if(!el)return;
@@ -9338,7 +9654,7 @@ function calcCardsHTML(c,en,goalWord){
       ? (en?'from your weigh-in on ':'من وزنك بتاريخ ')+readingDate(c.wSrc.d)
       : (en?'from the weight in your profile':'من الوزن اللي في البروفايل');
   const staleLine=c.stale
-    ? `<div class="tiny" style="margin-top:8px;color:#F5A623;line-height:1.5">${en
+    ? `<div class="tiny" style="margin-top:8px;color:var(--butter);line-height:1.5">${en
         ?'That weight is '+c.wSrc.days+' days old. Weigh in and this number moves.'
         :'الوزن ده عليه '+c.wSrc.days+' يوم. زن نفسك والرقم ده بيتحرك.'}</div>`:'';
   const newer=c.other&&c.other.length&&c.other[0].d>c.wSrc.d
@@ -9372,8 +9688,8 @@ function calcCardsHTML(c,en,goalWord){
       ?'Worked out on '+(c.sessAssumed?L(c.sess)+' sessions a week':'your sessions')+' and '+(c.moveAssumed?'a middling amount of movement':'your movement')+'. Change either and the number follows.'
       :'محسوبة على '+(c.sessAssumed?L(c.sess)+' حصص في الأسبوع':'حصصك')+' و'+(c.moveAssumed?'حركة متوسطة':'حركتك')+'. غيّر أي واحد فيهم والرقم يتغير.'}</div>`:''}
     ${c.rng?`<div style="margin-top:12px;border-top:1px solid var(--line)">
-      ${[['maint',en?'Maintenance':'ثبات الوزن','#DCE3F0'],
-         ['cut',en?'Cutting':'تنشيف','#12C2A8'],
+      ${[['maint',en?'Maintenance':'ثبات الوزن','var(--raised)'],
+         ['cut',en?'Cutting':'تنشيف','var(--coral)'],
          ['gain',en?'Gaining':'تضخيم','#7FB0FF']].map(([k,lab,col])=>`
         <div class="row" style="justify-content:space-between;align-items:baseline;gap:10px;padding:9px 0;border-top:1px solid var(--line)">
           <span class="tiny mut" style="font-weight:700">${lab}</span>
@@ -9422,10 +9738,10 @@ function calcCardsHTML(c,en,goalWord){
     ${(c.weekly!=null&&c.target)?`<div class="tiny mut" style="margin-top:8px;line-height:1.5">${en
       ?(c.adj===0?'No surplus and no deficit: this holds your weight.':'That is '+(c.weekly>0?'+':'')+kg1(c.weekly)+' kg a week ('+(c.adj>0?'+':'')+c.adj+' kcal a day × 7 ÷ 7700).')
       :(c.adj===0?'مفيش زيادة ولا عجز: الرقم ده بيثبّت وزنك.':'ده '+(c.weekly>0?'+':'')+kg1(c.weekly)+' كجم في الأسبوع ('+(c.adj>0?'+':'')+c.adj+' سعرة في اليوم × 7 ÷ 7700).')}</div>`:''}
-    ${c.floored?`<div class="tiny" style="margin-top:8px;color:#F5A623;line-height:1.5">${en
+    ${c.floored?`<div class="tiny" style="margin-top:8px;color:var(--butter);line-height:1.5">${en
       ?'The deficit would have gone under your resting burn, so it was cut to ':'العجز كان هينزل تحت حرق الراحة، فاتقص لـ '}${fmtN(c.bmr)} ${en?'kcal.':'سعرة.'}</div>`:''}
     ${c.need.length?`<div class="card tight" style="margin-top:12px;padding:12px;background:rgba(255,194,77,.06);border-color:rgba(255,194,77,.25)">
-      <div class="tiny" style="line-height:1.55;color:#FFC24D">${en
+      <div class="tiny" style="line-height:1.55;color:var(--butter)">${en
         ?'Still missing: '+c.need.map(nm).join(', ')+'. Nothing is filled in for you.'
         :'ناقص: '+c.need.map(nm).join('، ')+'. مفيش حاجة بتتحط من عندي.'}</div>
       <button class="btn wide soft" id="bodyFix" style="margin-top:10px">${en?'Add them':'ضيفهم'}</button>
@@ -9528,7 +9844,7 @@ function analysisCardHTML(en){
   const line=(x,tone)=>`<div class="row" style="justify-content:space-between;padding:5px 0;border-top:1px solid var(--line);gap:8px">
       <span class="tiny mut">${x.lab}</span>
       <span style="font-size:13px;font-weight:800;white-space:nowrap" class="num" dir="ltr" data-nol10n>${x.v}${x.unit?' '+x.unit:''}${x.lo!=null?` <span class="tiny mut" style="font-weight:600">(${x.lo}–${x.hi})</span>`:''}</span>
-      <span class="tiny" style="color:${tone==='bad'?'#FFC24D':(tone==='good'?'#45DFC7':'var(--mu)')};font-weight:800">${tone==='bad'?segWord(x.st,en):(tone==='good'?(en?'above - that is muscle':'أعلى - ده عضل'):(en?'above reference':'أعلى من المرجع'))}</span>
+      <span class="tiny" style="color:${tone==='bad'?'var(--butter)':(tone==='good'?'var(--coral)':'var(--mu)')};font-weight:800">${tone==='bad'?segWord(x.st,en):(tone==='good'?(en?'above - that is muscle':'أعلى - ده عضل'):(en?'above reference':'أعلى من المرجع'))}</span>
     </div>`;
   const bad=[],good=[],neutral=[],norange=[];
   A.rows.forEach(r=>{
@@ -9547,13 +9863,13 @@ function analysisCardHTML(en){
       ${Object.keys(SEG_L).filter(k=>A.segp[k]!=null).map(k=>{const st=leanState(A.segp[k]);return `<div class="row" style="justify-content:space-between;padding:4px 0">
         <span class="tiny">${en?SEG_L[k][0]:SEG_L[k][1]}</span>
         <span class="tiny num" dir="ltr" data-nol10n style="font-weight:800">${(A.rec.seg&&A.rec.seg[k]!=null)?A.rec.seg[k].toFixed(2)+' kg · ':''}${A.segp[k]}%</span>
-        <span class="tiny" style="color:${st==='under'?'#FFC24D':(st==='over'?'#8FB4FF':'#45DFC7')};font-weight:800">${segWord(st,en)}</span>
+        <span class="tiny" style="color:${st==='under'?'var(--butter)':(st==='over'?'#8FB4FF':'var(--coral)')};font-weight:800">${segWord(st,en)}</span>
       </div>`}).join('')}`:''}
     ${Object.keys(A.segfp).length?`<div class="tiny mut" style="margin-top:10px;font-weight:800">${en?'Fat by segment':'الدهون في كل طرف'}</div>
       ${Object.keys(SEG_L).filter(k=>A.segfp[k]!=null).map(k=>{const st=fatState(A.segfp[k]);return `<div class="row" style="justify-content:space-between;padding:4px 0">
         <span class="tiny">${en?SEG_L[k][0]:SEG_L[k][1]}</span>
         <span class="tiny num" dir="ltr" data-nol10n style="font-weight:800">${(A.rec.segf&&A.rec.segf[k]!=null)?A.rec.segf[k].toFixed(2)+' kg · ':''}${A.segfp[k]}%</span>
-        <span class="tiny" style="color:${st==='over'?'#FFC24D':(st==='under'?'#8FB4FF':'#45DFC7')};font-weight:800">${segWord(st,en)}</span>
+        <span class="tiny" style="color:${st==='over'?'var(--butter)':(st==='under'?'#8FB4FF':'var(--coral)')};font-weight:800">${segWord(st,en)}</span>
       </div>`}).join('')}`:''}
     ${A.gaps.length?`<div class="tiny mut" style="margin-top:10px;font-weight:800">${en?'Left against right':'يمين في مقابل شمال'}</div>
       ${A.gaps.map(g=>{
@@ -9592,8 +9908,8 @@ function trendCardHTML(en){
   const list=bodySorted().filter(r=>r&&+r.kg>0).slice().sort((a,b)=>a.d<b.d?-1:1);
   if(list.length<2)return '';
   const series=[
-    {k:'kg',lab:en?'Weight':'الوزن',c:'#45DFC7'},
-    {k:'smm',lab:en?'SMM':'العضل',c:'#12C2A8'},
+    {k:'kg',lab:en?'Weight':'الوزن',c:'var(--coral)'},
+    {k:'smm',lab:en?'SMM':'العضل',c:'var(--coral)'},
     {k:'pbf',lab:en?'PBF':'الدهون',c:'#FFB347'}
   ].map(s=>({...s,pts:list.filter(r=>r[s.k]!=null)}));
   const W=300,H=90;
@@ -9642,7 +9958,7 @@ function openSyncSetup(){
       :'دي خطوة الإعداد لحد عنده مشروع Firebase بالفعل. مش مطلوبة لاستخدام التطبيق، ومش شاشة تسجيل دخول.'}</div>
     <textarea class="inp" id="fbCfg" placeholder="apiKey: &quot;...&quot;&#10;authDomain: &quot;...&quot;&#10;projectId: &quot;...&quot;" style="height:130px;padding:12px;text-align:start;font-size:12.5px;line-height:1.5;resize:none"></textarea>
     <button class="btn wide" id="fbSave" style="margin-top:12px">${en?'Save config':'احفظ الإعدادات'}</button>
-    <div class="tiny mut" id="fbErr" style="margin-top:8px;color:#FF8AA6"></div>`);
+    <div class="tiny mut" id="fbErr" style="margin-top:8px;color:var(--danger-ink)"></div>`);
   const errBox=$('#fbErr',body);
   $('#fbSave',body).onclick=()=>{
     const v=$('#fbCfg',body).value;
@@ -10012,7 +10328,7 @@ document.addEventListener('click',e=>{
 })();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&STACK.length)closeScreen()});
 /* ---------- offline media bundles: decode base64 -> blobs -> object URLs ---------- */
-const FH_PH="data:image/svg+xml;charset=utf-8,"+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'><rect width='8' height='8' fill='#E9ECF2'/></svg>");
+const FH_PH="data:image/svg+xml;charset=utf-8,"+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'><rect width='8' height='8' fill='var(--raised)'/></svg>");
 const FH_IMG={}, FH_LOOP={};
 function fhBlob(b64,mime){const bin=atob(b64),n=bin.length,u=new Uint8Array(n);for(let i=0;i<n;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:mime});}
 function loopUrl(id,kind){
@@ -10071,7 +10387,7 @@ function cardImg(id){
   return FH_PHICON;
 }
 /* a drawn placeholder, so a card with no picture still reads as a card and not as an empty box */
-const FH_PHICON='data:image/svg+xml;charset=utf-8,'+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'><rect width='96' height='96' rx='18' fill='#E9ECF2'/><g stroke='#9AA3B2' stroke-width='5' fill='none' stroke-linecap='round'><path d='M28 48h40'/><path d='M24 38v20M34 34v28M62 34v28M72 38v20'/></g></svg>");
+const FH_PHICON='data:image/svg+xml;charset=utf-8,'+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'><rect width='96' height='96' rx='18' fill='var(--raised)'/><g stroke='#9AA3B2' stroke-width='5' fill='none' stroke-linecap='round'><path d='M28 48h40'/><path d='M24 38v20M34 34v28M62 34v28M72 38v20'/></g></svg>");
 function img2(e){const n=e.imgName||'';return FH_IMG[n.replace('_0.','_1.')]||FH_PH;}
 function has2(e){const n=(e&&e.imgName)||'';const a=n.replace('_0.','_1.');return a!==n&&!!FH_IMG[a];}
 function hydrateVideos(){
@@ -10100,7 +10416,7 @@ function fhSwapImgs(){
   return true;
 }
 DB.exercises.forEach(e=>{e.imgName=e.img;e.img=FH_PH;});
-DB.exercises.filter(x=>x.m==='adductors').forEach(function(_ad){_ad.imgName='';_ad.img='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 100" width="60" height="100"><rect width="60" height="100" fill="#0b0f18"/><g fill="#3E4759" stroke="#3E4759" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="30" cy="11" r="7" stroke="none"/><path d="M30 18v4"/><path d="M20 23h20l2 20H18z" stroke-width="2"/><path d="M19 26l-5.5 14 1 11" fill="none"/><path d="M41 26l5.5 14-1 11" fill="none"/><path d="M25 45l-2 25 1 22" fill="none" stroke-width="8"/><path d="M35 45l2 25-1 22" fill="none" stroke-width="8"/></g><g fill="#2DD4BF" stroke="none"><ellipse cx="27" cy="57" rx="3" ry="7"/><ellipse cx="33" cy="57" rx="3" ry="7"/></g></svg>')});
+DB.exercises.filter(x=>x.m==='adductors').forEach(function(_ad){_ad.imgName='';_ad.img='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 100" width="60" height="100"><rect width="60" height="100" fill="#0b0f18"/><g fill="var(--ink-3)" stroke="var(--ink-3)" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="30" cy="11" r="7" stroke="none"/><path d="M30 18v4"/><path d="M20 23h20l2 20H18z" stroke-width="2"/><path d="M19 26l-5.5 14 1 11" fill="none"/><path d="M41 26l5.5 14-1 11" fill="none"/><path d="M25 45l-2 25 1 22" fill="none" stroke-width="8"/><path d="M35 45l2 25-1 22" fill="none" stroke-width="8"/></g><g fill="#2DD4BF" stroke="none"><ellipse cx="27" cy="57" rx="3" ry="7"/><ellipse cx="33" cy="57" rx="3" ry="7"/></g></svg>')});
 
 CARDIO.forEach(c=>{if(c&&c.img){c.imgName=c.img;c.img=FH_PH;}});
 let fhTries=0;
