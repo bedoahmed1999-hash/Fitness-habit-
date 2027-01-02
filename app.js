@@ -4958,9 +4958,34 @@ function openSessionInfo(sid){
       <button class="btn sm soft" id="rnOpen">${LANG==='en'?'Rename':'غيّر الاسم'}</button>
       <span class="tiny mut grow" style="line-height:1.4">${hasLevel(2)?(LANG==='en'?'Tap the handle to reorder or swap. It saves to this routine.':'دوس على المقبض ترتّب أو تبدّل. بيتحفظ في الروتين ده.'):(LANG==='en'?'Do these in the order shown.':'اعمل التمارين بالترتيب ده.')}</span>
     </div>
-    ${ord.map((id)=>{const e=EX[id];if(!e)return'';const tg=targetsOf(sid,id);
+    ${(()=>{try{
+      /* v261: what this routine actually loads, counted from its own sets, plus the level bars he
+         pointed at on each row. Three bars, because the library has three levels - a fourth bar
+         would be a bar that never fills. */
+      const en=LANG==='en';
+      const ids=ord.filter(id=>EX[id]);
+      const byMus={}; let tot=0;
+      ids.forEach(id=>{const e=EX[id], n=targetsOf(sid,id).sets||3; byMus[e.m]=(byMus[e.m]||0)+n; tot+=n});
+      const tops=Object.keys(byMus).map(m=>({m:m,pct:Math.round(byMus[m]/Math.max(1,tot)*100)})).sort((a,b)=>b.pct-a.pct).slice(0,6);
+      if(!tops.length)return '';
+      return `<div style="margin:4px 0 10px">
+        <div class="cardh" style="margin:0 0 8px">${en?'Working muscles':'العضلات المستهدفة'}</div>
+        <div class="row" style="gap:8px;overflow-x:auto;padding-bottom:4px">${tops.map(t=>`<div style="flex:0 0 auto;width:64px;text-align:center">
+          <div style="height:44px;display:grid;place-items:center">${mmThumb(t.m,34,'var(--mus-hl)')}</div>
+          <div class="tiny num" style="font-weight:800;margin-top:2px">${t.pct}%</div>
+          <div style="height:5px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:4px"><span style="display:block;height:100%;width:${Math.min(100,t.pct*2)}%;background:${mColor(t.m)}"></span></div>
+          <div class="tiny mut ell" style="margin-top:3px;font-size:10px">${en?mus(t.m):mAr(t.m)}</div></div>`).join('')}</div>
+        <div class="tiny mut" style="margin-top:6px;line-height:1.5">${en?'Computed from this routine\u2019s own sets: each set counts for its exercise\u2019s main muscle.':'محسوبة من مجموعات الروتين نفسه: كل مجموعة بتتحسب للعضلة الأساسية لتمرينها.'}</div>
+      </div>`;
+    }catch(_e){return ''}})()}
+    ${ord.map((id)=>{const e=EX[id];if(!e)return'';const tg=targetsOf(sid,id);const lv=exLevel(e);
       return `<div class="exrow" data-x="${id}"><div class="tile sm">${EXIMG(e)}</div>
-        <div class="grow"><div class="nm ell" style="font-size:15px">${nm(e)}</div><div class="sub">${L(tg.sets+' × '+tg.reps)} · ${LANG==='en'?('rest '+L(tg.rest)+'s'):('راحة '+L(tg.rest)+' ث')}</div></div>
+        <div class="grow"><div class="nm ell" style="font-size:15px">${nm(e)}</div>
+          <div class="row" style="gap:6px;align-items:center;margin-top:2px">
+            <span class="row" style="gap:2px;flex:0 0 auto" title="${LANG==='en'?'level '+lv:'مستوى '+lv}">${[1,2,3].map(k=>`<span style="width:4px;height:${6+k*3}px;border-radius:2px;background:${k<=lv?'var(--coral)':'var(--line)'};display:inline-block"></span>`).join('')}</span>
+            <span class="sub">${L(tg.sets+' × '+tg.reps)} · ${LANG==='en'?('rest '+L(tg.rest)+'s'):('راحة '+L(tg.rest)+' ث')}</span>
+          </div></div>
+        <span style="width:26px;height:34px;flex:0 0 auto;display:block">${mmThumb(e.m,26,'var(--mus-hl)')}</span>
         <button class="iconbtn grip" data-rgrip="${id}" aria-label="reorder"><svg viewBox="0 0 24 24"><path d="M9 7h.01M9 12h.01M9 17h.01M15 7h.01M15 12h.01M15 17h.01" stroke-width="3"/></svg></button></div>`}).join('')}
     <button class="btn wide go" id="sheetStart" style="margin-top:12px">${IC.bolt}<span>${(()=>{const d=dayOfSession(sid);const t=new Date().getDay();
       if(d<0||d===t)return LANG==='en'?'Start now':'ابدأ دلوقتي';
@@ -6621,7 +6646,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v260';
+const BUILD='fh-v261';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
