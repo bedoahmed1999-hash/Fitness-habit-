@@ -3,7 +3,7 @@
    next open. The cache is only a fallback for being offline, and for assets whose URL carries the
    version. Installing must never be able to fail: every install fetch is guarded, and the 79 animated
    GIFs are precached here so a card whose picture was never opened still shows offline. */
-const C='fh-v262';
+const C='fh-v264';
 /* v177: media lives in its own cache that no version bump may touch. The shell cache is rebuilt
    per build; the media cache is not, so an update downloads the page and nothing else. */
 const M='fh-media';
