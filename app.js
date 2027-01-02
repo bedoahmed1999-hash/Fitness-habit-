@@ -3082,7 +3082,7 @@ function weekMuscleCard(){
     return `<div class="row" style="gap:8px;align-items:center;padding:5px 0">
       <span style="width:66px;font-size:12.5px;font-weight:700">${en?mus(m):mAr(m)}</span>
       <span class="grow" style="height:8px;border-radius:99px;background:var(--line);overflow:hidden;display:block"><span style="display:block;height:100%;width:${pct}%;background:${mColor(m)};transition:width .5s var(--easeOut)"></span></span>
-      <span class="num" style="min-width:54px;text-align:end;font-size:12px;font-weight:800">${dn} / ${pl}</span></div>`;
+      <span class="num" dir="ltr" style="min-width:56px;text-align:center;font-size:12px;font-weight:800">${dn} / ${pl}</span></div>`;
   }).join('');
   return `<div class="card" id="weekMus" style="margin-top:12px">
     <div class="cardh" style="margin:0 0 6px">${en?'This week by muscle':'الأسبوع ده لكل عضلة'}</div>
@@ -3095,7 +3095,11 @@ function weekMuscleCard(){
 function mountWeekMuscle(){
   try{
     const t=$('#tab-workout'); if(!t||t.querySelector('#weekMus'))return;
-    const html=weekMuscleCard(); if(html)t.insertAdjacentHTML('beforeend',html);
+    const html=weekMuscleCard(); if(!html)return;
+    /* v274: on the opening screen it belongs under today's card, where he looks, not below the
+       exercise list where he would have to scroll to find it. */
+    const first=t.querySelector('.card');
+    if(first)first.insertAdjacentHTML('afterend',html); else t.insertAdjacentHTML('beforeend',html);
   }catch(e){}
 }
 function renderWorkoutProg(){
@@ -6813,7 +6817,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v273';
+const BUILD='fh-v274';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
