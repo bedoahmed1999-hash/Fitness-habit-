@@ -3057,6 +3057,47 @@ function exRow(e){
 }
 
 /* ---------- workout tab ---------- */
+/* v273: what he has done this week against what his own week plans, per muscle. The target is his
+   own plan, not a guideline I made up - both numbers come from sets, one set for its exercise's main
+   muscle. */
+function weekMuscleCard(){
+  const en=LANG==='en';
+  const planned={}, done={};
+  try{
+    Object.keys(S.sched.days||{}).forEach(d=>{
+      const sid=S.sched.days[d]; if(!sid||sid==='rest'||!DB.sessions[sid])return;
+      orderOf(sid).forEach(id=>{const e=EX[id]; if(!e)return; const n=targetsOf(sid,id).sets||3; planned[e.m]=(planned[e.m]||0)+n});
+    });
+  }catch(e){}
+  const cut=Date.now()-7*864e5;
+  (S.history||[]).forEach(h=>{
+    const ts=new Date(h.ts).getTime(); if(!isFinite(ts)||ts<cut)return;
+    (h.ex||[]).forEach(x=>{const e=EX[x.id]; if(!e||!x.sets||!x.sets.length)return; done[e.m]=(done[e.m]||0)+x.sets.length});
+  });
+  const keys=Object.keys(planned);
+  if(!keys.length)return '';
+  keys.sort((a,b)=>((planned[b]||0)-(done[b]||0))-((planned[a]||0)-(done[a]||0)));
+  const rows=keys.slice(0,6).map(m=>{
+    const pl=planned[m]||0, dn=done[m]||0, pct=Math.min(100,Math.round(dn/Math.max(1,pl)*100));
+    return `<div class="row" style="gap:8px;align-items:center;padding:5px 0">
+      <span style="width:66px;font-size:12.5px;font-weight:700">${en?mus(m):mAr(m)}</span>
+      <span class="grow" style="height:8px;border-radius:99px;background:var(--line);overflow:hidden;display:block"><span style="display:block;height:100%;width:${pct}%;background:${mColor(m)};transition:width .5s var(--easeOut)"></span></span>
+      <span class="num" style="min-width:54px;text-align:end;font-size:12px;font-weight:800">${dn} / ${pl}</span></div>`;
+  }).join('');
+  return `<div class="card" id="weekMus" style="margin-top:12px">
+    <div class="cardh" style="margin:0 0 6px">${en?'This week by muscle':'الأسبوع ده لكل عضلة'}</div>
+    ${rows}
+    <div class="tiny mut" style="margin-top:8px;line-height:1.55">${en
+      ?'Done this week against what your own week plans. Both counted from your sets, one set for its exercise\u2019s main muscle.'
+      :'اللي عملته الأسبوع ده مقابل اللي أسبوعك مخططه. الاتنين محسوبين من مجموعاتك، كل مجموعة للعضلة الأساسية لتمرينها.'}</div>
+  </div>`;
+}
+function mountWeekMuscle(){
+  try{
+    const t=$('#tab-workout'); if(!t||t.querySelector('#weekMus'))return;
+    const html=weekMuscleCard(); if(html)t.insertAdjacentHTML('beforeend',html);
+  }catch(e){}
+}
 function renderWorkoutProg(){
   const p=progDaySession(); const t=$('#tab-workout');
   if(!p)return false;
@@ -3107,6 +3148,7 @@ function renderWorkoutProg(){
   const rb=$('#pRebuild',t); if(rb)rb.onclick=()=>{try{applyGoalPlan(S.profile.goal)}catch(e){} renderTab('workout')};
   const sp2=$('#pStop',t); if(sp2)sp2.onclick=()=>{stopProg();renderTab('workout')};
   mountSuspendedCard();
+  mountWeekMuscle();
   return true;
 }
 
@@ -3177,6 +3219,7 @@ function renderWorkout(){
   $$('[data-grip]',t).forEach(b=>b.onclick=ev=>{ev.stopPropagation();openPlanRow(ns.sid,b.dataset.grip)});
   const pb=$('#planBtn'); if(pb) pb.onclick=()=>openSessionInfo(showSid);
   mountSuspendedCard();
+  mountWeekMuscle();
 }
 
 /* ---------- body: InBody readings, energy and macros ---------- */
@@ -4695,8 +4738,8 @@ function exAiCard(e){
     </div>
     <div class="row" style="gap:8px;align-items:flex-start;margin-top:7px">
       <span style="color:var(--coral);font-weight:800;flex:0 0 auto">✦</span>
-      <span style="font-size:13px;line-height:1.6">${en?('A common start here is '+start+' reps. '+(n>=2?'Your curve is below.':'Log '+(2-n)+' more session'+((2-n)===1?'':'s')+' and I chart your curve.'))
-        :('بداية معقولة هنا '+start+' عدات. '+(n>=2?'منحنى تقدمك تحت.':'سجّل '+(2-n)+' جلسة كمان وأرسملك المنحنى.'))}</span>
+      <span style="font-size:13px;line-height:1.6">${en?('A common start here is '+start+' reps. '+(n>=1?'Your curve is below.':'Log one session and I chart your curve.'))
+        :('بداية معقولة هنا '+start+' عدات. '+(n>=1?'منحنى تقدمك تحت.':'سجّل جلسة وأرسملك المنحنى.'))}</span>
     </div>
     <button class="btn soft sm" data-opencoach="1" style="margin-top:10px">${en?'Ask about this exercise':'اسأل عن التمرين ده'}</button>
   </div>`;
@@ -4895,14 +4938,14 @@ function openExercise(id){
         <div class="num" style="font-size:26px;font-weight:800">${tabVal[cur]}</div>
         <span class="tiny mut">${LANG==='en'?'personal best':'أفضل رقم'}</span></div>`:''}
       <div class="tiny mut" style="margin-top:6px">${tabDesc[cur]}</div>
-      ${series.length<2?`<div style="margin-top:10px;position:relative">
+      ${series.length<1?`<div style="margin-top:10px;position:relative">
         <div style="opacity:.22;pointer-events:none">${sparkline([4,6,5,7,6,8,7])}</div>
         <div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center">
           <div style="font-size:13px;font-weight:800;background:var(--card);padding:6px 10px;border-radius:10px">${LANG==='en'
-            ?('Strength report unlocks in '+(2-series.length)+' more session'+(series.length?'':'s'))
-            :('تقرير القوة بيفتح بعد '+(2-series.length)+' جلسة كمان')}</div>
+            ?'Strength report starts with your first logged session'
+            :'تقرير القوة بيبدأ من أول جلسة تسجلها'}</div>
         </div></div>`:''}
-      ${series.length>1?`<div style="margin-top:10px">${sparkline(series)}</div>`:`<div class="tiny mut" style="margin-top:10px">${LANG==='en'?'Your chart starts after two logged sessions.':'الرسم يبدأ بعد ما تسجل جلستين.'}</div>`}
+      ${series.length>0?`<div style="margin-top:10px">${sparkline(series.length>1?series:[series[0],series[0]])}</div>`:`<div class="tiny mut" style="margin-top:10px">${LANG==='en'?'Your chart starts after two logged sessions.':'الرسم يبدأ بعد ما تسجل جلستين.'}</div>`}
     </div>
 
     <div class="card" style="margin-top:12px">
@@ -5835,10 +5878,11 @@ function drawRunner(){
           <input class="inp" inputmode="decimal" data-w="${k}" value="${s.w===''?'':(isBandEx(e)?String(s.w):kg(s.w))}" placeholder="${last&&last.sets[k]?(isBandEx(e)?String(last.sets[k].w):kg(last.sets[k].w)):(isBandEx(e)?'1':'0')}">
           <button class="step" data-wp="${k}">+</button></div>
         <div class="stepgrp"><button class="step" data-rm="${k}">−</button>
-          <input class="inp" inputmode="numeric" data-r="${k}" value="${s.r||''}" placeholder="${String(tg.reps).split('-')[0]}">
+          <input class="inp" inputmode="numeric" data-r="${k}" value="${s.r||''}" placeholder="${(last&&last.sets[k]&&last.sets[k].r)||String(tg.reps).split('-')[0]}">
           <button class="step" data-rp="${k}">+</button></div>
         <button class="check ${s.done?'on':''}" data-c="${k}">${IC.check}</button>
-      </div>`).join('')}
+      </div>
+      ${(last&&last.sets[k])?`<div class="tiny mut" style="text-align:center;margin:-4px 0 6px;font-size:10px;opacity:.72">${LANG==='en'?'last ':'آخر مرة '}${kg(last.sets[k].w)}×${last.sets[k].r}</div>`:''}`).join('')}
       <div class="row" style="gap:8px;margin-top:10px">
         <button class="btn sm soft grow" id="rAddSet">${IC.plus||''}${LANG==='en'?'Add set':'زود مجموعة'}</button>
         ${cur.sets.length>1?`<button class="btn sm soft" id="rDelSet" style="width:46px;padding:0;font-size:19px;line-height:1">−</button>`:''}
@@ -6012,7 +6056,7 @@ function openSwap(curId){
   const loggedN=(R&&R.ex&&R.ex[R.i])?R.ex[R.i].sets.filter(x=>x.done).length:0;
   const body=openSheet('بدّل التمرين',`
     ${loggedN?`<div class="tiny" style="margin-bottom:10px;color:var(--tint-coral-ink);font-weight:700;line-height:1.5">${LANG==='en'?('You already logged '+loggedN+' '+(loggedN===1?'set':'sets')+' on this one - it comes across the swap.'):('انت سجلت '+loggedN+' مجموعة على التمرين ده - هتتنقل معاك بعد التبديل.')}</div>`:''}
-    <div class="tiny mut" style="margin-bottom:10px">${LANG==='en'?(mus(e.m)+' alternatives first'):('بدائل '+mAr(e.m)+' الأول')}</div>
+    <div class="tiny mut" style="margin-bottom:10px">${LANG==='en'?(mus(e.m)+' alternatives first. The swap is for this session only - your routine stays as it is.'):('بدائل '+mAr(e.m)+' الأول. التبديل للجلسة دي بس - روتينك بيفضل زي ما هو.')}</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       ${same.map(x=>`<button class="card tight" data-sw="${x.id}" style="text-align:center;margin:0;padding:12px 8px">
         <div class="tile" style="margin:0 auto 8px">${EXIMG(x)}</div>
@@ -6042,7 +6086,9 @@ function swapTo(newId){
   if(logged.length){
     cur.sets=cur.sets.map((s,k)=>{ const l=logged[k]; return l?{w:l.w,r:l.r,done:true}:s; });
   }
-  S.sched.order=S.sched.order||{};S.sched.order[R.sid]=rawOrder();R.changed=true;save();
+  /* v273: a swap in the middle of a session is for today. It used to write the new order into the
+     routine, so a busy machine rewrote his plan. The session keeps it; the plan does not. */
+  R.changed=true;
   closeSheet();drawRunner();
   toast(logged.length
     ?(LANG==='en'?('Swapped for '+nm(EX[newId])+' - your logged sets came across'):('اتبدل بـ '+nm(EX[newId])+' والمجموعات اللي سجلتها اتنقلت معاك'))
@@ -6767,7 +6813,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v272';
+const BUILD='fh-v273';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -11050,10 +11096,12 @@ function init(){
        a new worker actually takes control, so the person never has to clear a cache by hand */
     const hadSW=!!navigator.serviceWorker.controller;
     let swapping=false;
+    /* v273: a deploy must never interrupt a set. If a session is running the reload waits until the
+       runner is closed, then lands. The resume prompt stays as the second line of defence. */
     navigator.serviceWorker.addEventListener('controllerchange',()=>{
       if(!hadSW||swapping) return;
       swapping=true;
-      location.reload();
+      try{ reloadWhenIdle() }catch(e){ location.reload() }
     });
     navigator.serviceWorker.register('sw.js').then(reg=>{
       const ask=()=>{ try{ reg.update().catch(()=>{}) }catch(e){} };
@@ -11082,6 +11130,14 @@ function init(){
 /* v157: the running session is written to storage as it happens, so a reload, a closed tab or the
    language switch resumes it instead of throwing it away. */
 const RUN_KEY='fh_run';
+/* v273: hold a pending update until he is out of a session */
+let RELOAD_WAIT=null;
+function reloadWhenIdle(){
+  const busy=()=>{try{return !!(typeof R!=='undefined'&&R&&R.sid)}catch(e){return false}};
+  if(!busy()){ location.reload(); return }
+  try{ if(!RELOAD_WAIT) RELOAD_WAIT=setInterval(()=>{ if(!busy()){ clearInterval(RELOAD_WAIT); RELOAD_WAIT=null; location.reload() } },3000) }catch(e){}
+  try{ toast(LANG==='en'?'Update ready. It installs when you finish this session.':'فيه تحديث جاهز. هيتثبت لما تخلص الجلسة دي.') }catch(e){}
+}
 function runSnap(){
   if(typeof R==='undefined'||!R||!R.ex||!R.ex.length)return null;
   return {sid:R.sid,t0:R.t0,i:R.i,stage:R.stage||'work',env:(typeof curEnv==='function'?curEnv():''),
