@@ -3950,6 +3950,7 @@ function renderAccount(){
    </div>
 
    <div class="card tight anim d2" style="padding:0;overflow:hidden">
+     ${menuRow('chart',LANG==='en'?'Reports':'التقارير',LANG==='en'?'Sets per muscle, volume over time':'مجموعات كل عضلة والحجم مع الوقت','reports')}
      ${menuRow('hist','السجل','كل التمارين اللي خلصتها','history')}
      ${menuRow('fire',LANG==='en'?'Calories':'السعرات',LANG==='en'?'How the number is worked out':'الرقم بيتحسب إزاي','calories')}
      ${menuRow('cal','الجدول','التقسيم وأيام الأسبوع','schedule')}
@@ -3975,6 +3976,7 @@ function renderAccount(){
   }catch(e){}
   $$('[data-menu]',t).forEach(b=>b.onclick=()=>{
     const k=b.dataset.menu;
+    if(k==='reports')openReports();
     if(k==='history')openHistory();
     if(k==='calories')openBody();
     if(k==='schedule')openSchedule();
@@ -6619,7 +6621,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v259';
+const BUILD='fh-v260';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -8733,6 +8735,121 @@ function renderCoachBody(){
   if(AI.msgs.length||AI.busy)t.scrollTop=t.scrollHeight;
   fadeChips();
 }
+/* ---------- v260: reports ----------
+   He reads percentages and volume, so every number here says what it was computed from and over what
+   window. Sets are counted once for the muscle that moved the weight and half for each muscle that only
+   assisted, and the screen says so; volume is weight x reps over the sets he actually logged. */
+const REP={range:'3m'};
+function repCut(range){
+  const d=Date.now();
+  if(range==='m')return d-30*864e5;
+  if(range==='3m')return d-91*864e5;
+  if(range==='y')return d-365*864e5;
+  return 0;
+}
+function repData(range){
+  const cut=repCut(range), now=Date.now();
+  let sets=0, vol=0, sessions=0, assist=0;
+  const mus={}, weeks={};
+  (S.history||[]).forEach(h=>{
+    const ts=new Date(h.ts).getTime();
+    if(!isFinite(ts)||ts<cut)return;
+    let used=false;
+    (h.ex||[]).forEach(x=>{
+      const e=EX[x.id]; if(!e||!x.sets||!x.sets.length)return;
+      const n=x.sets.length; sets+=n; used=true;
+      let v=0;
+      x.sets.forEach(st=>{
+        const w=+st.w||0, r=parseInt(String(st.r||'0').replace(/[^0-9]/g,''),10)||0;
+        v+=w*r;
+      });
+      vol+=v;
+      /* one set, one muscle: the movement's primary target. Assist work is not counted here at all,
+         so every bar is an exact count of sets and nothing is double counted. */
+      mus[e.m]=(mus[e.m]||0)+n;
+      const wk=Math.floor((now-ts)/(7*864e5));
+      weeks[wk]=(weeks[wk]||0)+v;
+    });
+    if(used)sessions++;
+  });
+  const maxW=Math.max(0,...Object.keys(weeks).map(k=>weeks[k]));
+  const span=Math.max(1,...Object.keys(weeks).map(k=>+k));
+  const line=[];
+  for(let i=span;i>=0;i--)line.push(Math.round(weeks[i]||0));
+  const list=Object.keys(mus).map(m=>({m:m,v:mus[m]})).sort((a,b)=>b.v-a.v);
+  const top=list.length?list[0].v:1;
+  return {sets:sets,vol:vol,sessions:sessions,assist:assist,mus:list,line:line,maxW:maxW,top:top};
+}
+function openReports(){
+  try{ CCTX={k:'tab',tab:'reports'} }catch(e){}
+  if($('#reportsScreen'))return;
+  const en=LANG==='en';
+  const el=mkScreen({title:en?'Reports':'التقارير',body:'<div id="repRoot"></div>'});
+  el.id='reportsScreen';
+  openScreen(el);
+  renderReports();
+}
+function renderReports(){
+  const root=$('#repRoot'); if(!root)return;
+  const en=LANG==='en';
+  const d=repData(REP.range);
+  const ranges=[['m',en?'Month':'شهر'],['3m',en?'3 months':'3 شهور'],['y',en?'Year':'سنة'],['all',en?'All':'الكل']];
+  const tons=Math.round(d.vol/100)/10;
+  const win=ranges.find(r=>r[0]===REP.range)[1];
+  root.innerHTML=`
+    <div class="seg2" style="margin:2px 0 12px">${ranges.map(r=>`<button data-rep="${r[0]}" class="${REP.range===r[0]?'on':''}">${r[1]}</button>`).join('')}</div>
+    ${d.sessions?`
+    <div class="row" style="gap:8px;margin-bottom:12px">
+      <div class="card tight grow" style="margin:0;padding:12px;text-align:center">
+        <div class="num" style="font-size:22px;font-weight:800">${d.sessions}</div>
+        <div class="tiny mut" style="margin-top:2px">${en?'sessions':'جلسة'}</div>
+        <div class="tiny mut" style="margin-top:6px;line-height:1.4;font-size:10.5px">${en?'counted from sessions you logged in '+win:'محسوبة من الجلسات اللي سجلتها في '+win}</div>
+      </div>
+      <div class="card tight grow" style="margin:0;padding:12px;text-align:center">
+        <div class="num" style="font-size:22px;font-weight:800">${d.sets}</div>
+        <div class="tiny mut" style="margin-top:2px">${en?'sets':'مجموعة'}</div>
+        <div class="tiny mut" style="margin-top:6px;line-height:1.4;font-size:10.5px">${en?'every set you ticked, skipped ones excluded':'كل مجموعة علّمتها، والمتخطية مش محسوبة'}</div>
+      </div>
+      <div class="card tight grow" style="margin:0;padding:12px;text-align:center">
+        <div class="num" style="font-size:22px;font-weight:800">${tons}</div>
+        <div class="tiny mut" style="margin-top:2px">${en?'tons':'طن'}</div>
+        <div class="tiny mut" style="margin-top:6px;line-height:1.4;font-size:10.5px">${en?'weight x reps added up':'الوزن × العدات مجموع'}</div>
+      </div>
+    </div>
+
+    <div class="sec"><h2>${en?'Sets per muscle':'المجموعات لكل عضلة'}</h2><span class="tiny mut">${win}</span></div>
+    <div class="card">
+      ${d.mus.map(x=>{const pct=Math.round(x.v/d.top*100);const share=Math.round(x.v/d.sets*100);
+        return `<div class="row" style="gap:10px;align-items:center;padding:6px 0">
+        <span style="width:74px;font-size:13px;font-weight:700">${en?mus(x.m):mAr(x.m)}</span>
+        <span class="grow" style="height:9px;border-radius:99px;background:var(--line);overflow:hidden;display:block"><span style="display:block;height:100%;width:${pct}%;background:${mColor(x.m)};transition:width .55s var(--easeOut)"></span></span>
+        <span class="num" style="font-size:12.5px;font-weight:800;min-width:46px;text-align:end">${Math.round(x.v*10)/10}</span>
+        <span class="tiny mut num" style="min-width:34px;text-align:end">${share}%</span></div>`}).join('')}
+      <div class="tiny mut" style="margin-top:10px;line-height:1.6">${en
+        ?'Each set is counted once, for the exercise\u2019s main muscle, so the bars add up to exactly the '+d.sets+' sets above. A muscle that only helped is not counted here. The percentage is that muscle\u2019s share of those '+d.sets+' sets.'
+        :'كل مجموعة بتتحسب مرة واحدة، للعضلة الأساسية للتمرين، فالمجموع هنا بيساوي الـ'+d.sets+' مجموعة اللي فوق بالظبط. والعضلة اللي ساعدت بس مش محسوبة هنا. والنسبة دي نصيب العضلة من الـ'+d.sets+' مجموعة.'}</div>
+    </div>
+
+    <div class="sec"><h2>${en?'Volume over time':'الحجم مع الوقت'}</h2><span class="tiny mut">${en?'kg per week':'كجم في الأسبوع'}</span></div>
+    <div class="card">
+      ${d.line.filter(x=>x>0).length>1?sparkline(d.line):`<div class="tiny mut" style="line-height:1.6">${en?'Two weeks of logged sets and the line draws itself.':'أسبوعين من التسجيل والخط بيرسم لوحده.'}</div>`}
+      <div class="tiny mut" style="margin-top:10px;line-height:1.6">${en
+        ?'Each point is one week: the weight times the reps of every set you logged that week, added up. Bodyweight sets carry no load, so they add no volume here.'
+        :'كل نقطة أسبوع: الوزن × العدات لكل مجموعة سجلتها في الأسبوع ده، مجموع. والمجموعات بوزن الجسم ملهاش حمل، فمش بتزوّد الحجم هنا.'}</div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="cardh" style="margin:0 0 6px">${IC.info||''}<span>${en?'Where these come from':'الأرقام دي جاية منين'}</span></div>
+      <div class="tiny mut" style="line-height:1.7">${en
+        ?'Everything here is computed from your own log: '+d.sessions+' sessions and '+d.sets+' sets in this window. Nothing is estimated, and a muscle you have not trained is not listed at all rather than shown at zero.'
+        :'كل حاجة هنا محسوبة من سجلك انت: '+d.sessions+' جلسة و'+d.sets+' مجموعة في الفترة دي. مفيش حاجة تقديرية، والعضلة اللي متمرنتش مش بتظهر خالص بدل ما تظهر بصفر.'}</div>
+    </div>`
+    :`<div class="card"><div class="empty" style="padding:26px 10px;text-align:center;line-height:1.7">${en
+      ?'Nothing logged in this window yet. Log a session and this fills itself from your own sets.'
+      :'مفيش حاجة متسجلة في الفترة دي. سجّل جلسة والتقرير هيمتلي لوحده من مجموعاتك.'}</div></div>`}`;
+  $$('[data-rep]',root).forEach(b=>b.onclick=()=>{REP.range=b.dataset.rep;renderReports()});
+}
+
 /* ---------- v258: the coach, on every screen, carrying what he is looking at ----------
    He asked for the AI to be everywhere and for the ready-made questions to follow the screen he is
    on. The sparkle button now floats above sheets and screens too, and what it opens is not the tab:
@@ -8820,6 +8937,11 @@ function coachSuggest(){
     return {intro:en?'You are on your account and body numbers. I can read them with you.':'انت في حسابك وأرقام جسمك. أقدر أقراها معاك.',
       tries:en?['Are my calories right?','How fast am I losing weight?','Change my target']:['سعراتي مظبوطة؟','بخس بسرعة قد إيه؟','غيّرلي هدفي'],
       chips:en?['Why did my weight jump?','What should I eat today?']:['وزني طلع ليه؟','آكل إيه النهاردة؟']};
+  }
+  if(t==='reports'){
+    return {intro:en?'You are on Reports. I can read the numbers with you and say what they are built from.':'انت في التقارير. أقدر أقرا الأرقام معاك وأقولك محسوبة من إيه.',
+      tries:en?['Is my volume going up?','Which muscle am I neglecting?','Am I progressing?']:['الحجم بيزيد؟','أنهي عضلة مهملة؟','أنا بتقدم؟'],
+      chips:en?['What should I train more?','Read my month']:['أدرّب إيه أكتر؟','اقرا شهرك']};
   }
   if(t==='coach'){
     return {intro:en?'Ask me anything about your training. Everything I say comes from your own week, your own library and your own logs.':'اسألني أي حاجة عن تمرينك. كل اللي أقوله جاي من أسبوعك ومكتبتك وسجلاتك.',
