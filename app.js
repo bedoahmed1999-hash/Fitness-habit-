@@ -1483,7 +1483,7 @@ function targetsOf(sid,eid){
   const t=(S.sched.targets&&S.sched.targets[sid]||{})[eid];
   const base=(DB.sessions[sid]?DB.sessions[sid].ex.find(e=>e.id===eid):null)||{sets:3,reps:'10-12',rest:75};
   const rs=(t&&t.rest)||base.rest||REST_SET;
-  const cap=(DB.sessions[sid]&&DB.sessions[sid].noEquip)?6:SETS_DEFAULT;
+  const cap=(DB.sessions[sid]&&DB.sessions[sid].noEquip)?6:SETS_MAX;
   return {sets:Math.min(t&&t.sets||base.sets,cap),reps:t&&t.reps||base.reps,rest:Math.min(300,Math.max(REST_SET,Math.round(Number(rs)||REST_SET)))};
 }
 const EQEN={barbell:'Barbell',dumbbell:'Dumbbell',machine:'Machine',cable:'Cable',bodyweight:'Bodyweight',bands:'Bands',band:'Bands',body:'Bodyweight',kettlebell:'Kettlebell',ezbar:'EZ bar'};
@@ -4787,6 +4787,11 @@ function openSessionInfo(sid){
 let R=null;
 /* ---------- sets and starting weights ---------- */
 const SETS_DEFAULT=3;
+/* v257: SETS_DEFAULT was doing two jobs - the number of sets a session starts with, and the ceiling on
+   any set count. A program that promises 4 x 6-8 or 5 x 5 was being cut down to 3 everywhere it
+   mattered, so the scheme reached the preview and died before the session. The ceiling is its own
+   number now, high enough for any scheme the library ships and still low enough to stop garbage. */
+const SETS_MAX=10;
 const W_SUGGEST={
  'bench-press':40,'decline-bench':40,'close-grip-bench':30,'incline-db-press':14,'db-fly':8,
  'chest-press-machine':35,'cable-crossover':12,'pec-deck':30,
@@ -5156,8 +5161,10 @@ function startSession(sid,opts){
        const rr=String(tg.reps).split('-')[0].replace(/[^\d]/g,'')||'10';
        const sets=[];
        /* v240: the plan card prints tg.sets, but the runner built SETS_DEFAULT (3) for every equipment
-          movement, so a card that said 2 sets started a session with 3. Same number in both places now. */
-       const nSets=Math.max(1,Math.min(s.noEquip?6:SETS_DEFAULT,Number(tg.sets)||SETS_DEFAULT));
+          movement, so a card that said 2 sets started a session with 3. Same number in both places now.
+          v257: and the ceiling was SETS_DEFAULT, which cut a 4-set or 5-set scheme back to 3 - the card
+          said 4 x 6-8 and the runner opened three rows. The ceiling is SETS_MAX now. */
+       const nSets=Math.max(1,Math.min(s.noEquip?6:SETS_MAX,Number(tg.sets)||SETS_DEFAULT));
        const band=isBandEx(EX[id]);
        for(let k=0;k<nSets;k++){
          const lw=last&&last.sets[k]?last.sets[k].w:(last&&last.sets.length?last.sets[last.sets.length-1].w:0);
@@ -5736,7 +5743,9 @@ function addToRun(id){
   const tg=targetsOf(R.sid,id); const last=lastFor(id);
   const rr=String(tg.reps).split('-')[0].replace(/[^\d]/g,'')||'10';
   const sets=[];
-  for(let k=0;k<SETS_DEFAULT;k++){
+  /* v257: an exercise added mid-session takes the set count its routine gives it, not a flat three */
+  const nAdd=Math.max(1,Math.min(SETS_MAX,Number(tg.sets)||SETS_DEFAULT));
+  for(let k=0;k<nAdd;k++){
     const lw=last&&last.sets[k]?last.sets[k].w:(last&&last.sets.length?last.sets[last.sets.length-1].w:0);
     sets.push({w:(lw!==''&&lw!=null&&+lw>0)?+lw:suggestW(id),r:String((last&&last.sets[k]&&last.sets[k].r)||rr),done:false});
   }
@@ -6422,7 +6431,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v256';
+const BUILD='fh-v257';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
