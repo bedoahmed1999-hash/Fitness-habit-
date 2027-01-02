@@ -31,7 +31,10 @@ DB.exercises.forEach(e=>{if(AR_FIX[e.id])e.ar=AR_FIX[e.id]});
   const SEC={shoulders:'frontdelt',back:'lats'};
   DB.exercises.forEach(e=>{
     if(R[e.id])e.m=R[e.id];
-    if(Array.isArray(e.sec))e.sec=e.sec.map(x=>SEC[x]||x).filter((x,k,a)=>a.indexOf(x)<0&&x!==e.m);
+    /* v262: this filter read a.indexOf(x)<0, which is false for every element that is actually in the
+       array - so it dropped the whole secondary list on every library exercise and only the movements
+       pushed in later kept theirs. Dedupe is indexOf===k. */
+    if(Array.isArray(e.sec))e.sec=e.sec.map(x=>SEC[x]||x).filter((x,k,a)=>a.indexOf(x)===k&&x!==e.m);
   });
 })();
 
@@ -6646,7 +6649,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v261';
+const BUILD='fh-v262';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
