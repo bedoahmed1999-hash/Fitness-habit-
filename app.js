@@ -925,6 +925,7 @@ function bodyIcon(m,size,color){
 
 
 function openProgram(pid){
+  CCTX={k:'program',id:pid};
   /* v251: the programs list only had a Choose button, and tapping the card itself did nothing, so the
      contents were invisible until he had already committed. The card now opens this detail, and the detail
      shows every day and every exercise with the sets and reps the program prescribes. Nothing is applied
@@ -1588,8 +1589,10 @@ function coachFab(){
     f=document.createElement('button');
     f.id='coachFab'; f.className='coachfab'; f.type='button'; f.dataset.tab='coach';
     f.innerHTML='<span class="fab">'+IC.bolt+'</span>';
-    f.onclick=()=>go('coach');
-    (document.querySelector('#app')||document.body).appendChild(f);
+    f.onclick=()=>openCoach();
+    /* v258: the button lives on the body, not inside the app shell, so it can ride above a sheet or a
+       screen - inside the shell the sheet painted over it. */
+    document.body.appendChild(f);
   }
   f.setAttribute('aria-label',label);
   f.setAttribute('aria-pressed',curTab==='coach'?'true':'false');
@@ -1602,26 +1605,35 @@ function coachFab(){
    padding for the floating layer, so the last item is always reachable. */
 function positionFab(){
   const f=$('#coachFab'); if(!f)return;
-  /* v245: the button used to hide on any tab whose page carried a full-width primary action, which left it
-     only on Exercises - so the single way into the coach was a tab he does not train from, and he never found
-     it. It now shows on every tab except the coach itself, in the same place above the tab bar; the pages
-     carry bottom padding so it sits under the last row instead of over a button. */
-  f.classList.toggle('hide',curTab==='coach');
-  /* v246: on Recovery the button sat on top of the sticky primary action, so a tap at that end of
-     "Train a fresh muscle" opened the coach instead of starting the session. The button now lifts above
-     any primary action that sits at the foot of the current page. */
-  let lift=0;
+  /* v258: the coach is a screen now, so the button hides while it is open - and it rides above any
+     sheet or screen he is in, above that screen's own foot action, which is where the app he is
+     copying puts it. */
+  const coachOpen=!!$('#coachScreen');
+  f.classList.toggle('hide',curTab==='coach'||coachOpen);
+  if(coachOpen)return;
+  let host=null;
+  try{ host=document.querySelector('#sheet.on')||((STACK.length&&STACK[STACK.length-1]&&STACK[STACK.length-1].classList.contains('on'))?STACK[STACK.length-1]:null) }catch(e){}
+  const vh=window.innerHeight;
+  let bottom=null;
   try{
-    const pg=$('#tab-'+curTab);
-    if(pg){
-      const tb=document.getElementById('tabbar').getBoundingClientRect();
-      [...pg.querySelectorAll('button')].forEach(el=>{
+    const scope=host||$('#tab-'+curTab);
+    if(scope){
+      /* only a bar pinned to the bottom of the viewport pushes the button up; a wide button in the
+         middle of a page does not, or the button ends up floating mid-screen */
+      const near=host?(vh*0.78):(vh-140);
+      [...scope.querySelectorAll('button')].forEach(el=>{
         const r=el.getBoundingClientRect();
-        if(r.height>=30 && r.width>120 && r.bottom>tb.top-140) lift=Math.max(lift,Math.round(tb.top-r.top)+8);
+        if(r.height>=30&&r.width>120&&r.bottom>near&&r.top>0&&r.top<vh) bottom=Math.max(bottom||0,Math.round(vh-r.top)+8);
       });
     }
   }catch(e){}
-  f.style.bottom=lift?('calc(var(--tabH) + 18px + '+lift+'px)'):'calc(var(--tabH) + 10px)';
+  f.style.bottom=bottom?(bottom+'px'):'calc(var(--tabH) + 10px)';
+  /* the app is a centred column on a wide window; the button follows its right edge */
+  try{
+    const a=$('#app'), ar=a?a.getBoundingClientRect():null;
+    const right=(ar&&window.innerWidth>ar.width+8)?Math.max(11,Math.round(window.innerWidth-ar.right)+11):11;
+    f.style.right=right+'px';
+  }catch(e){}
 }
 function go(tab){
   try{clearToast()}catch(e){}
@@ -1629,7 +1641,7 @@ function go(tab){
     if(!_el.classList.contains('on')||!_el.innerHTML.trim()){document.querySelectorAll('.tabpage').forEach(p=>p.classList.remove('on'));_el.classList.add('on');renderTab(tab);return}
     _el.scrollTo({top:0,behavior:'smooth'});return}
   const old=$('#tab-'+curTab),nu=$('#tab-'+tab);
-  curTab=tab;renderTabs();
+  curTab=tab;CCTX={k:'tab',tab:tab};renderTabs();
   old.classList.remove('on');nu.classList.add('on');
   renderTab(tab);haptic(8);
 }
@@ -3752,6 +3764,7 @@ function applySel(rows){
 
 function openMuscle(m){
   const en=LANG==='en';
+  CCTX={k:'muscle',m:m};
   const rows=recRows(); const r=rows.find(x=>x.m===m); if(!r)return;
   const s=recState(r);
   const lastTxt=r.last?timeAgo(r.last):(en?'never':'لسه معملتش');
@@ -4205,6 +4218,7 @@ function openScreen(el){
 }
 function closeScreen(el,skipHist){
   el=el||STACK[STACK.length-1]; if(!el)return;
+  try{ CCTX={k:'tab',tab:curTab} }catch(e){}
   if(el.id==='runner'){
     /* the session is over the moment its screen closes: stop speaking and let go of audio focus */
     try{if(typeof VOICE!=='undefined')VOICE.stop()}catch(e){}
@@ -4557,8 +4571,81 @@ function openLevelInfo(lv){
       ?'Every exercise carries its level, and the row of alternatives leads with the easiest and the hardest.'
       :'كل تمرين بيوريك مستواه، وصف البدائل بيبدأ بالأسهل وبعده الأصعب.'}</div>`);
 }
+/* v258: a tip built from the movement's own record - its pattern, its muscles and the tool it needs.
+   Nothing here is invented per exercise: the pattern decides the cue, and the cue is a short generic
+   reminder a coach would say, not a claim about this exact movement's form. */
+function exPattern(e){
+  const t=String((e&&e.id)||'')+' '+String((e&&e.en)||'').toLowerCase();
+  if(/cardio|run|walk|bike|row-|elliptical|treadmill|jump-rope|stair|swim/i.test(t))return 'cardio';
+  if(/squat|leg-press|lunge|step-up|hack|split-squat|pistol/i.test(t))return 'squat';
+  if(/deadlift|rdl|hinge|good-morning|hip-thrust|kickback|pull-through/i.test(t))return 'hinge';
+  if(/press|push|dip|fly|pec|bench/i.test(t))return 'press';
+  if(/row|pull|pullup|pulldown|chin|face-pull|shrug/i.test(t))return 'pull';
+  if(/curl|extension|pushdown|french|skull/i.test(t))return 'arm';
+  if(/raise|lateral|front-raise|rear-delt|y-raise/i.test(t))return 'raise';
+  if(/plank|crunch|sit-up|hollow|ab-|core|rollout|pallof/i.test(t))return 'core';
+  if(/calf|tibialis/i.test(t))return 'calf';
+  return 'general';
+}
+function coachTip(e){
+  const en=LANG==='en', p=exPattern(e);
+  const T={
+    press:{tip:['Set the shoulder blades before the first rep and press in a straight line. Control the way back down - that half is where most of the work is.','ثبّت لوح الكتف قبل أول عدة واطلع في خط مستقيم. وانزل بالتحكم - النص التاني هو اللي فيه أغلب الشغل.'],
+      cues:['Shoulders set','Straight line','Slow down']},
+    pull:{tip:['Start the pull with your back, not with your hands. Keep the chest tall and let the elbow lead.','ابدأ السحب بضهرك مش بإيدك. خلّي صدرك مرفوع وخلي الكوع هو اللي يقود.'],
+      cues:['Chest tall','Elbow leads','Control the reach']},
+    squat:{tip:['Sit down between your hips with the whole foot planted, then stand up tall. The depth is whatever you can hold without your back rounding.','انزل بين وركيك وكل رجل ثابتة على الأرض، وبعدين اقف. العمق هو اللي تقدر تحافظ عليه من غير ما ضهرك يتقوّس.'],
+      cues:['Whole foot down','Knees track out','Stand tall']},
+    hinge:{tip:['Push the hips back and keep the weight close to the legs. The back stays long the whole way.','زقّ وركك لورا وخلّي الوزن قريب من رجلك. الضهر يفضل مفرود طول الحركة.'],
+      cues:['Hips back','Weight close','Long spine']},
+    arm:{tip:['Keep the upper arm still and let the elbow do the work. Slow on the way back beats heavy and swinging.','ثبّت العضد وخلّي الكوع هو اللي يشتغل. البطيء في الرجوع أحسن من تقيل وبتتمايل.'],
+      cues:['Upper arm still','Slow back','Squeeze at the top']},
+    raise:{tip:['Lead with the elbow, not the hand, and stop where the shoulder still feels quiet.','خلّي الكوع هو اللي يطلع مش الإيد، واقف عند المكان اللي كتفك فيه مرتاح.'],
+      cues:['Elbow leads','Light weight','No swing']},
+    core:{tip:['Brace as if someone is about to poke your stomach, then breathe out as you move.','شدّ بطنك كأن حد هيخبط عليها، وطلّع النفس وانت بتتحرك.'],
+      cues:['Brace','Ribs down','Breathe out']},
+    calf:{tip:['Pause at the top for a beat and go all the way down. Bouncing is what steals the work.','استنى لحظة فوق وانزل لآخر مدى. التنطيط هو اللي بيضيّع الشغل.'],
+      cues:['Pause on top','Full stretch','No bounce']},
+    cardio:{tip:['Pick a pace you could hold for twice as long as you plan to. Effort you can repeat beats effort you cannot.','اختار سرعة تقدر تكمل بيها ضعف الوقت اللي مخطط له. المجهود اللي تقدر تكرره أحسن من اللي مش هتقدر.'],
+      cues:['Steady pace','Tall posture','Breathe easy']},
+    general:{tip:['Own the weight before you add to it. Every rep the same speed and the same path.','اتحكم في الوزن قبل ما تزوّد. كل عدة بنفس السرعة ونفس المسار.'],
+      cues:['Same speed','Same path','Control it']}
+  };
+  const c=T[p]||T.general;
+  return {tip:en?c.tip[0]:c.tip[1], cues:en?c.cues:c.cues.map(x=>({
+    'Shoulders set':'كتف مثبّت','Straight line':'خط مستقيم','Slow down':'انزل بالراحة','Chest tall':'صدر مرفوع','Elbow leads':'الكوع يقود','Control the reach':'تحكم في المدى','Whole foot down':'الرجل كلها تحت','Knees track out':'الرُكب لبرا','Stand tall':'اقف مفرود','Hips back':'ورك لورا','Weight close':'الوزن قريب','Long spine':'ضهر مفرود','Upper arm still':'العضد ثابت','Slow back':'رجوع بطيء','Squeeze at the top':'اعصر فوق','Light weight':'وزن خفيف','No swing':'من غير تمايل','Brace':'شدّ البطن','Ribs down':'الضلوع لتحت','Breathe out':'طلّع النفس','Pause on top':'استنى فوق','Full stretch':'مدى كامل','No bounce':'من غير تنطيط','Steady pace':'سرعة ثابتة','Tall posture':'قعدة مفرودة','Breathe easy':'نفس مرتاح','Same speed':'نفس السرعة','Same path':'نفس المسار','Control it':'اتحكم فيه'
+  }[x]||x))};
+}
+/* his own numbers for one movement, from his own log */
+function exStat(id){
+  let n=0,best=null,bestV=0,bestR=0,last=null;
+  (S.history||[]).forEach(h=>{
+    const hit=(h.ex||[]).find(x=>x&&x.id===id&&x.sets&&x.sets.length);
+    if(!hit)return;
+    n++;
+    (hit.sets||[]).forEach(st=>{
+      const w=+st.w||0, r=parseInt(String(st.r||'0').replace(/[^0-9]/g,''),10)||0;
+      /* v258: the heaviest set, not the biggest volume - "best 35 x 10" while he pressed 45 read wrong */
+      if(w>bestV||(w===bestV&&r>(bestR||0))){bestV=w;bestR=r;best=kg(w)+' × '+r}
+    });
+    if(!last||String(h.ts)>String(last))last=String(h.ts).slice(0,10);
+  });
+  return {n:n,best:best,last:last,first:n>0};
+}
+/* every routine in his app that already contains this movement */
+function routinesWith(id){
+  const out=[];
+  try{
+    Object.keys(DB.sessions||{}).forEach(sid=>{
+      const s=DB.sessions[sid]; if(!s||!Array.isArray(s.ex))return;
+      if(s.ex.some(x=>x&&x.id===id))out.push({sid:sid,name:nm(s),n:orderOf(sid).length});
+    });
+  }catch(e){}
+  return out.sort((a,b)=>a.name.localeCompare(b.name)).slice(0,5);
+}
 function openExercise(id){
   const e=EX[id]; if(!e)return;
+  CCTX={k:'exercise',id:id};
   if(LOOPS[id])loadClipChunk(id);
   /* v194: alternatives were chosen by muscle alone, so a treadmill run offered barbell squats.
      Family first (cardio / bodyweight / loaded), then muscle, and a cardio movement only ever
@@ -4650,8 +4737,8 @@ function openExercise(id){
             <span class="msbar"><i style="width:${s.pct}%;background:${MUS_COL[i%MUS_COL.length]}"></i></span>
             <span class="mspct num">${s.pct}%</span></div>`).join('')}
           <div class="tiny mut" style="margin-top:10px;line-height:1.5">${LANG==='en'
-            ?'The percentages are the share of the work this movement puts on each muscle.'
-            :'النسب دي نصيب كل عضلة من الشغل اللي الحركة بتعمله.'}</div>
+            ?'Estimated: these are the approximate share of the work this movement puts on each muscle, not a measured number.'
+            :'تقديري: دي نسبة تقريبية من الشغل اللي الحركة بتحمّله على كل عضلة، مش رقم مقاس.'}</div>
         </div>
       </div>
       <div class="kv" style="margin-top:6px"><span>${LANG==='en'?'Equipment':'الأداة'}</span><b>${eqLabel(e.eq||'bodyweight')}</b></div>
@@ -4660,6 +4747,30 @@ function openExercise(id){
         ?'No honest equivalent for this in '+envName(curEnv())+'. It needs equipment, so it stays as it is.'
         :'مفيش بديل أمين في '+envName(curEnv())+'. محتاج أجهزة فبيفضل زي ما هو.'}</div>`:''}
     </div>
+
+    ${(()=>{try{
+      const tp=coachTip(e), st=exStat(id), rs=routinesWith(id), en=LANG==='en';
+      const pinned=(S.cue||{})[id]||'';
+      return `<div class="sec"><h2>${en?'Coach tip':'نصيحة المدرب'}</h2></div>
+      <div class="card">
+        <div class="cardh" style="margin:0 0 8px">${IC.bolt.replace('<svg','<svg style="width:15px;height:15px"')}<span>${en?'COACH TIP':'نصيحة المدرب'}</span></div>
+        <div style="font-size:13.5px;line-height:1.65">${tp.tip}</div>
+        <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">${tp.cues.map(c=>`<button class="chip${pinned===c?' on':''}" data-cue="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+        <div class="tiny mut" style="margin-top:8px;line-height:1.55">${en?'Short reminders. Tap one and it stays on screen while you train this movement.':'تذكيرات قصيرة. دوس على واحدة وتفضل على الشاشة وانت بتتمرن بالحركة دي.'}</div>
+      </div>
+      <div class="card" style="margin-top:10px">
+        <div class="cardh" style="margin:0 0 8px">${IC.hist||''}<span>${en?'Your numbers':'أرقامك'}</span></div>
+        ${st.n?`<div class="kv"><span>${en?'Logged':'اتسجل'}</span><b class="num">${st.n} ${en?(st.n===1?'session':'sessions'):'جلسة'}</b></div>
+        <div class="kv"><span>${en?'Best set':'أحسن مجموعة'}</span><b class="num">${st.best||'-'}</b></div>
+        <div class="kv"><span>${en?'Last done':'آخر مرة'}</span><b>${st.last||'-'}</b></div>
+        ${st.first?`<div class="tiny mut" style="margin-top:8px;line-height:1.5">${en?'Estimated from what you logged.':'محسوبة من اللي انت سجلته.'}</div>`:''}`
+        :`<div class="tiny mut" style="line-height:1.6">${en?'Nothing logged for it yet. Log two sessions and this fills itself.':'لسه مفيش حاجة متسجلة. سجّل جلستين وهيمتلي لوحده.'}</div>`}
+      </div>
+      ${rs.length?`<div class="sec"><h2>${en?'Routines with this exercise':'روتينات فيها التمرين ده'}</h2></div>
+      <div class="card" style="padding:6px 10px">${rs.map(r=>`<button class="exrow" data-openroutine="${r.sid}" style="width:100%;padding:11px 6px;border-bottom:1px solid var(--line)">
+        <div class="grow" style="min-width:0;text-align:start"><div class="nm ell">${esc(r.name)}</div><div class="sub">${nEx(r.n)}</div></div>
+        <span style="transform:scaleX(-1);width:16px;height:16px;color:var(--mu2);display:inline-block">${IC.back}</span></button>`).join('')}</div>`:''}`;
+    }catch(_e){return ''}})()}
 
     <div class="sec"><h2>${LANG==='en'?'Alternatives and variations':'بدائل وتنويعات'}</h2><span class="tiny mut num">${alts.length}</span></div>
     <div class="altrow">${alts.map(a=>`<button class="altcard" data-ex="${a.id}">
@@ -4756,11 +4867,19 @@ function openExercise(id){
   const nt=$('#exNote',el);
   nt.oninput=()=>{S.exNotes=S.exNotes||{};S.exNotes[id]=nt.value;save()};
   $$('[data-mt]',el).forEach(b=>b.onclick=()=>{S.exTab=S.exTab||{};S.exTab[id]=b.dataset.mt;save();closeScreen(el);openExercise(id)});
+  $$('[data-cue]',el).forEach(b=>b.onclick=()=>{
+    S.cue=S.cue||{}; const c=b.dataset.cue;
+    if(S.cue[id]===c)delete S.cue[id]; else S.cue[id]=c;
+    save(); openExercise(id);
+    toast(S.cue[id]?(LANG==='en'?'It will show while you train it':'هيفضل على الشاشة وانت بتتمرن'):(LANG==='en'?'Removed':'اتشال'));
+  });
+  $$('[data-openroutine]',el).forEach(b=>b.onclick=()=>openSessionInfo(b.dataset.openroutine));
   const wl=$('#whyLvl',el); if(wl)wl.onclick=()=>openLevelInfo(lv);
 }
 
 function openSessionInfo(sid){
   const s=DB.sessions[sid]; if(!s)return;
+  CCTX={k:'routine',sid:sid};
   const ord=orderOf(sid);
   openSheet(`${nm(s)} · ${nEx(ord.length)}`,`
     ${(()=>{const d=dayOfSession(sid);if(d<0)return '';const r=relOf(d);
@@ -5124,6 +5243,7 @@ function mediaMeta(title,sub){
 function mediaMetaClear(){try{if('mediaSession' in navigator)navigator.mediaSession.metadata=null}catch(e){}}
 function startSession(sid,opts){
   opts=opts||{};
+  try{ CCTX={k:'session',sid:sid} }catch(e){}
   const s=DB.sessions[sid]; if(!s)return;
   /* v189: if this session is already open, Start resumes it instead of opening a second copy */
   try{const v=suspendedSnap();
@@ -5481,6 +5601,7 @@ function drawRunner(){
             <span class="pill" style="background:${mColor(e.m)}22;color:${mColor(e.m)}">${LANG==='en'?mus(e.m):mAr(e.m)}</span>
             <span class="pill">${L(cur.sets.length+' × '+tg.reps)}</span>
           </div>
+          ${(S.cue&&S.cue[cur.id])?`<div class="row" style="margin-top:8px"><span class="pill cueflash" style="background:var(--tint-coral);color:var(--tint-coral-ink);font-weight:800">${esc(S.cue[cur.id])}</span></div>`:''}
           ${e.how?`<div class="tiny mut" style="margin-top:8px;line-height:1.45">${LANG==='en'?e.how.en:e.how.ar}</div>`:''}
           ${envNoEq(cur.id)?`<div class="tiny" style="margin-top:8px;color:var(--warn-ink);line-height:1.4">${LANG==='en'?'No honest equivalent in this setting. It needs a gym, so it stays as it is.':'مفيش بديل حقيقي في المكان ده. التمرين محتاج جيم فبيفضل زي ما هو.'}</div>`:''}
         </div>
@@ -6431,7 +6552,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v257';
+const BUILD='fh-v258';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
@@ -7717,6 +7838,9 @@ function coachContext(){
   if(hist.length)out.push('Recent sessions: '+hist.join(' | '));
   const done=(S.history||[]).length;
   out.push('Total sessions logged: '+done+'. Today trained: '+(trainedToday()?'yes':'no')+'.');
+  /* v258: the screen he is on. The worker already receives this whole block as `context`; the FOCUS
+     line tells it which object the question is about. */
+  try{ const f=coachFocusLine(); if(f)out.push(f) }catch(e){}
   let txt=out.join('\n');
   if(txt.length>5800)txt=txt.slice(0,5800);
   return txt;
@@ -8357,6 +8481,12 @@ function aiBubble(m){
   if(m.r==='u')return `<div class="aib ub${m.pending?' pending':''}" dir="auto">${esc(m.t).replace(/\n/g,'<br>')}${m.pending?`<span class="sentmark">${LANG==='en'?'sending…':'بيتبعت…'}</span>`:''}</div>`;
   if(m.r==='a'&&m.meals&&m.meals.length>=2)return aiMealsCard(m);
   if(m.r==='plan')return aiPlanCard(m);
+  if(m.r==='chg')return `<div class="aib ab" dir="auto" style="border:1px solid rgba(255,106,61,.45)">
+    <div style="font-size:13.5px;line-height:1.6">${esc(m.t)}</div>
+    <div style="font-size:13.5px;font-weight:800;margin:8px 0 4px">${esc(m.title||'')}</div>
+    ${(m.lines||[]).map(l=>`<div class="tiny mut" style="line-height:1.6">· ${esc(l)}</div>`).join('')}
+    <button class="btn go wide" data-apply="${esc(m.apply||'')}" style="margin-top:10px;height:42px">${LANG==='en'?'Apply this':'طبّق ده'}</button>
+  </div>`;
   if(m.r==='safe')return `<div class="aib ab" data-nol10n style="border:1px solid rgba(255,170,60,.45);background:rgba(255,170,60,.10)"><div style="font-size:14px;line-height:1.65;white-space:pre-wrap">${esc(m.t)}</div></div>`;
   if(m.r==='note')return `<div data-nol10n style="font-size:11.5px;line-height:1.5;opacity:.6;padding:2px 4px 8px">${esc(m.t)}</div>`;
   if(m.r==='e')return `<div class="aib ab err" data-nol10n><div style="font-size:13px;line-height:1.55">${esc(m.t)}</div>
@@ -8475,13 +8605,15 @@ function renderCoach(){
   /* a "sending" mark can only survive while a call is actually in flight */
   try{ if(!AI.busy) AI.msgs.forEach(m=>{if(m.pending)delete m.pending}) }catch(e){}
   try{ renderCoachBody() }catch(e){ try{console.warn('coach render',e)}catch(_){} }
+  try{ renderCoachScreen() }catch(e){ try{console.warn('coach screen',e)}catch(_){} }
 }
 function renderCoachBody(){
   const t=$('#tab-coach'); if(!t)return;
   if(!hasLevel(3)){ t.innerHTML=lockedCard(3,LANG==='en'); return }
-  const quick=LANG==='en'
-    ?['What should I do today?','Build me a routine','Is my bench press progressing?','How much rest between sets?']
-    :['أعمل إيه النهاردة؟','اعملي روتين يقوّي صدري ودراعي','هل البنش بيتحسن؟','قد إيه راحة بين المجموعات؟'];
+  /* v258: the tab and the overlay answer from the same context, so the chips he sees do not
+     change meaning when he walks between them */
+  const _sg=coachSuggest();
+  const quick=(_sg.tries||[]).concat(_sg.chips||[]);
   t.innerHTML=`
    <div class="card anim" style="padding:16px">
      <div class="row" style="gap:10px;align-items:flex-start">
@@ -8534,6 +8666,196 @@ function renderCoachBody(){
   if(AI.msgs.length||AI.busy)t.scrollTop=t.scrollHeight;
   fadeChips();
 }
+/* ---------- v258: the coach, on every screen, carrying what he is looking at ----------
+   He asked for the AI to be everywhere and for the ready-made questions to follow the screen he is
+   on. The sparkle button now floats above sheets and screens too, and what it opens is not the tab:
+   it is a coach screen that starts from the object in front of him - a routine, an exercise, a
+   program, a session, a muscle - with three suggestions written for that object. A change it can
+   make on the spot arrives as a button; the button is the only thing that writes. */
+let CCTX={k:'tab',tab:'workout'};
+
+function coachObjName(){
+  const c=CCTX||{};
+  try{
+    if(c.k==='routine'||c.k==='session'){
+      const s=DB.sessions[c.sid]; if(s)return nm(s);
+    }
+    if(c.k==='exercise'){ const e=EX[c.id]; if(e)return nm(e); }
+    if(c.k==='muscle')return LANG==='en'?mus(c.m):mAr(c.m);
+    if(c.k==='program'){ const pr=PROGS.find(x=>x.id===c.id); if(pr)return LANG==='en'?pr.en:pr.ar; }
+  }catch(e){}
+  return '';
+}
+function coachFocusLine(){
+  const c=CCTX||{}; const en=LANG==='en';
+  try{
+    if(c.k==='routine'||c.k==='session'){
+      const s=DB.sessions[c.sid]; if(!s)return '';
+      const ord=orderOf(c.sid).slice(0,10).map(id=>{
+        const e=EX[id]; if(!e)return '';
+        const t=targetsOf(c.sid,id);
+        return nm(e)+' '+t.sets+'x'+t.reps+' (rest '+t.rest+'s)';
+      }).filter(Boolean).join('; ');
+      return 'FOCUS: the routine "'+nm(s)+'" he has open right now — '+nEx(orderOf(c.sid).length)+': '+ord;
+    }
+    if(c.k==='exercise'){
+      const e=EX[c.id]; if(!e)return '';
+      return 'FOCUS: the exercise "'+nm(e)+'" he has open right now — primary '+e.m+(e.sec&&e.sec.length?', also '+(e.sec||[]).join(', '):'')+', equipment '+e.eq+', level '+exLevel(e)+'.';
+    }
+    if(c.k==='muscle'){
+      const r=recRows().find(x=>x.m===c.m);
+      return 'FOCUS: the muscle "'+c.m+'" he has open on Recovery — '+r.pct+'% recovered, '+(r.last?(Math.round(r.left)+'h left'):'never trained')+'.';
+    }
+    if(c.k==='program'){
+      const pr=PROGS.find(x=>x.id===c.id); if(!pr)return '';
+      return 'FOCUS: the program "'+(en?pr.en:pr.ar)+'" he has open — '+pr.days.length+' days a week, '+(pr.weeks||8)+' weeks'+(pr.scheme?(', scheme '+pr.scheme.sets+'x'+pr.scheme.reps):'')+'.';
+    }
+  }catch(e){}
+  return 'FOCUS: the '+((CCTX&&CCTX.k==='tab')?(CCTX.tab+' screen'):'app')+'.';
+}
+/* the three things a coach would offer for THIS object, in his language */
+function coachSuggest(){
+  const en=LANG==='en', c=CCTX||{}, t=c.tab||'workout';
+  const nmO=coachObjName();
+  if(c.k==='routine'||c.k==='session'){
+    return {intro:en?('You are looking at '+nmO+' and I can see it too. I can change its sets, reps and rest, swap or add an exercise, or answer anything about it.'):('انت بتشوف '+nmO+' وأنا شايفه معاك. أقدر أغيّر المجموعات والعدات والراحة، أبدّل أو أضيف تمرين، أو أجاوبك على أي حاجة فيه.'),
+      tries:en?['Make this routine shorter','Swap an exercise I do not like','Are these weights right for me?']:['خلّي الروتين ده أقصر','بدّل تمرين مش حابه','الأوزان دي مناسبة ليا؟'],
+      chips:en?['How long will it take?','Is it balanced?']:['هياخد وقت قد إيه؟','متوازن؟']};
+  }
+  if(c.k==='exercise'){
+    return {intro:en?('You are looking at '+nmO+' and I can see it too. I can explain it, swap it for something that fits you, or say what it does for your week.'):('انت بتشوف '+nmO+' وأنا شايفه معاك. أقدر أشرحهولك، أبدّله بحاجة تناسبك، أو أقولك بيفيد إيه في أسبوعك.'),
+      tries:en?['How do I do it with good form?','Give me a swap for it','How much rest after it?']:['إزاي أعمله بشكل صح؟','هاتلي بديل ليه','قد إيه راحة بعده؟'],
+      chips:en?['Which muscles does it hit?','Is it right for my level?']:['بيشتغل على أنهي عضلات؟','مناسب لمستواي؟']};
+  }
+  if(c.k==='muscle'){
+    return {intro:en?('You are looking at '+nmO+'. I can see how recovered it is and what has been training it.'):('انت بتشوف '+nmO+'. أنا شايف هي راجعة قد إيه وإيه اللي بيشتغل عليها.'),
+      tries:en?['What should I train it with?','When is it ready again?','Why is it still sore?']:['أدرّبها بإيه؟','بترجع امتى؟','ليه لسه بتوجعني؟'],
+      chips:en?['Show me its exercises','How much volume does it get?']:['وريني تمارينها','بتاخد قد إيه حجم؟']};
+  }
+  if(c.k==='program'){
+    return {intro:en?('You are looking at the program '+nmO+' and I can see its days. I can tell you if it fits your week, or make it fit.'):('انت بتشوف برنامج '+nmO+' وأنا شايف أيامه. أقدر أقولك يناسب أسبوعك ولا لأ، أو أظبّطه.'),
+      tries:en?['Is this program right for me?','What if I miss a day?','Make it three days a week']:['البرنامج ده مناسب ليا؟','لو فوّت يوم أعمل إيه؟','خلّيه ٣ أيام في الأسبوع'],
+      chips:en?['How long are the sessions?','What does it train most?']:['الحصص بتاخد وقت قد إيه؟','بيشتغل على إيه أكتر؟']};
+  }
+  if(t==='recover'){
+    const ready=recRows().filter(r=>r.m!=='wrist'&&recState(r).k==='fresh').slice(0,1)[0];
+    const rn=ready?(en?mus(ready.m):mAr(ready.m)):'';
+    return {intro:en?'You are on Recovery. I can see which muscles are back and which are still working.':'انت في الاستشفاء. أنا شايف أنهي عضلات رجعت وأنهي لسه بتشتغل.',
+      tries:en?['What can I train today?','Which muscle is the most tired?','How do I recover faster?']:['أدرّب إيه النهاردة؟','أنهي عضلة أتعب واحدة؟','أعمل إيه أستشفى أسرع؟'],
+      chips:en?['Why is my recovery slow?','Plan me a light day']:['ليه استشفائي بطيء؟','اعملي يوم خفيف']};
+  }
+  if(t==='exercises'){
+    return {intro:en?'You are in the exercise library. I can pick movements for a muscle, a tool or a level.':'انت في مكتبة التمارين. أقدر أختارلك تمارين لعضلة أو أداة أو مستوى.',
+      tries:en?['Give me chest exercises with dumbbells only','Show me bodyweight leg work','Which of these is easiest on my knees?']:['هاتلي تمارين صدر بالدمبل بس','وريني تمارين رجل بوزن الجسم','أنهي تمرين أسهل على ركبتي؟'],
+      chips:en?['What can I do at home?','Build me a routine from here']:['أعمل إيه في البيت؟','اعملي روتين من هنا']};
+  }
+  if(t==='account'||t==='body'){
+    return {intro:en?'You are on your account and body numbers. I can read them with you.':'انت في حسابك وأرقام جسمك. أقدر أقراها معاك.',
+      tries:en?['Are my calories right?','How fast am I losing weight?','Change my target']:['سعراتي مظبوطة؟','بخس بسرعة قد إيه؟','غيّرلي هدفي'],
+      chips:en?['Why did my weight jump?','What should I eat today?']:['وزني طلع ليه؟','آكل إيه النهاردة؟']};
+  }
+  if(t==='coach'){
+    return {intro:en?'Ask me anything about your training. Everything I say comes from your own week, your own library and your own logs.':'اسألني أي حاجة عن تمرينك. كل اللي أقوله جاي من أسبوعك ومكتبتك وسجلاتك.',
+      tries:en?['What should I do today?','Build me a routine','How much rest between sets?']:['أعمل إيه النهاردة؟','اعملي روتين','قد إيه راحة بين المجموعات؟'],
+      chips:en?['Is my bench press progressing?','How is my week balanced?']:['البنش بيتحسن؟','أسبوعي متوازن؟']};
+  }
+  return {intro:en?'You are on the Workout screen. I can see your week, today\'s session and your last workouts.':'انت في صفحة التمرين. أنا شايف أسبوعك وتمرينة النهاردة وآخر تمارينك.',
+    tries:en?['What should I do today?','Swap today\'s exercise','How hard should I push?']:['أعمل إيه النهاردة؟','بدّل تمرين النهاردة','أشد على نفسي قد إيه؟'],
+    chips:en?['Build me a routine','How much rest between sets?']:['اعملي روتين','قد إيه راحة بين المجموعات؟']};
+}
+function coachIntroHTML(){
+  const sg=coachSuggest(), en=LANG==='en';
+  return `<div class="card anim" style="padding:14px 15px">
+    <div class="row" style="gap:10px;align-items:flex-start">
+      <span style="width:30px;height:30px;border-radius:10px;background:linear-gradient(150deg,var(--coral),var(--coral-deep));display:grid;place-items:center;color:var(--on-sage);flex:0 0 auto">${IC.bolt.replace('<svg','<svg style="width:15px;height:15px"')}</span>
+      <div class="grow" style="min-width:0">
+        <div style="font-size:13.5px;line-height:1.6">${sg.intro}</div>
+        <div style="font-size:13px;font-weight:800;margin:10px 0 6px">${en?'Try:':'جرّب:'}</div>
+        ${sg.tries.map(q=>`<button class="btn soft wide" data-coachq="${esc(q)}" style="justify-content:flex-start;text-align:start;margin-bottom:6px;height:auto;min-height:38px;padding:8px 12px;font-size:13.5px;line-height:1.45"><span style="width:7px;height:7px;border-radius:50%;background:var(--coral);flex:0 0 auto;margin-inline-end:8px;display:inline-block"></span>${esc(q)}</button>`).join('')}
+        <div class="tiny mut" style="line-height:1.55;margin-top:4px">${en?'Changes arrive as a button. One tap applies them, nothing changes on its own.':'التغييرات بتجيلك كزرار. دوسة واحدة تطبّقها، ومفيش حاجة بتتغير لوحدها.'}</div>
+      </div>
+    </div>
+  </div>`;
+}
+function coachMsgsHTML(){
+  return (AI.msgs||[]).map(m=>{try{return aiBubble(m)}catch(e){return ''}}).join('');
+}
+function renderCoachScreen(){
+  const root=$('#coachRoot'); if(!root)return;
+  const en=LANG==='en', sg=coachSuggest();
+  const nmO=coachObjName();
+  root.innerHTML=coachIntroHTML()+
+    `<div id="coMsgs" style="margin-top:10px">${AI.busy?aiThinking():''}${coachMsgsHTML()}</div>
+     <div class="chips" style="margin:10px 0 0">${sg.chips.map(q=>`<button class="chip" data-coachq="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+     <div class="card tight" style="margin:10px 0 6px">
+       <div class="row" style="gap:8px;align-items:flex-end">
+         <textarea class="inp" id="coIn" rows="1" placeholder="${en?'Ask any question':'اسأل أي سؤال'}" style="font-family:inherit;font-size:15px;flex:1;min-width:0;height:46px;padding:12px 14px;resize:none"></textarea>
+         <button class="btn go" id="coSend" aria-label="${en?'Send':'ابعت'}" style="width:52px;height:46px;padding:0">${IC.bolt.replace('<svg','<svg style="width:18px;height:18px"')}</button>
+       </div>
+     </div>`;
+  $$('[data-coachq]',root).forEach(b=>b.onclick=()=>coachAsk(b.dataset.coachq));
+  const send=$('#coSend',root), inp=$('#coIn',root);
+  if(send)send.onclick=()=>{const v=inp.value;inp.value='';coachAsk(v)};
+  $$('[data-apply]',root).forEach(b=>b.onclick=()=>coachApply(b.dataset.apply));
+  const ms=$('#coMsgs',root); if(ms)ms.scrollIntoView({block:'nearest'});
+}
+function openCoach(){
+  if(!hasLevel(3)){ try{toast(LANG==='en'?'The coach needs level 3':'المدرب محتاج مستوى 3')}catch(e){} return }
+  const en=LANG==='en', nmO=coachObjName();
+  if($('#coachScreen'))return;
+  /* a sheet sits in its own layer above the screen stack, so the coach screen would open behind it.
+     The object he was looking at is already in CCTX, so the sheet closes and the coach carries it. */
+  try{ if(document.querySelector('#sheet.on'))closeSheet() }catch(e){}
+  const el=mkScreen({title:nmO?esc(nmO):(en?'Your coach':'المدرب'),body:'<div id="coachRoot" style="padding-bottom:14px"></div>'});
+  el.id='coachScreen';
+  openScreen(el);
+  renderCoachScreen();
+  try{positionFab()}catch(e){}
+}
+/* one place where a suggested question turns into an answer */
+function coachAsk(q){
+  q=String(q||'').trim(); if(!q)return;
+  const en=LANG==='en';
+  /* a change the app can make on its own, offered as a button rather than described */
+  if((CCTX.k==='routine'||CCTX.k==='session')&&/short|shorter|quick|أقصر|اقصر|قصّر|قصر|خفّف|خفف/i.test(q)){
+    const chg=coachShortenPlan(CCTX.sid);
+    AI.last=q; AI.msgs.push({r:'u',t:q});
+    if(!chg){ AI.msgs.push({r:'a',t:en?'Every exercise in this routine is already at two sets. I would not take it lower.':'كل تمرين في الروتين ده على مجموعتين خلاص. مش هنزّلها أكتر.'}); save(); renderCoach(); return }
+    AI.msgs.push({r:'chg',t:en?'Here is the shorter version. Nothing changes until you tap.':'دي النسخة الأقصر. مفيش حاجة بتتغير غير لما تدوس.',
+      title:en?('Shorter: '+chg.from+' sets → '+chg.to+' sets'):('أقصر: من '+chg.from+' مجموعة لـ'+chg.to),
+      lines:chg.lines, apply:chg.key});
+    save(); renderCoach(); return;
+  }
+  askCoach(q);
+}
+/* the deterministic change: one set off every exercise, never below two */
+function coachShortenPlan(sid){
+  const s=DB.sessions[sid]; if(!s)return null;
+  const ord=orderOf(sid);
+  let from=0,to=0; const rows=[];
+  ord.forEach(id=>{
+    const t=targetsOf(sid,id); const n=Math.max(2,t.sets-1);
+    from+=t.sets; to+=n;
+    if(n!==t.sets)rows.push({id:id,sets:n,reps:t.reps,rest:t.rest});
+  });
+  if(!rows.length)return null;
+  const key='short:'+sid+':'+Date.now().toString(36);
+  AI_CHG[key]={sid:sid,rows:rows};
+  return {from:from,to:to,key:key,
+    lines:(LANG==='en'?[rows.length+' exercises get one set less','Total sets '+from+' → '+to]:[rows.length+' تمرين هياخدوا مجموعة أقل','إجمالي المجموعات من '+from+' لـ'+to])};
+}
+const AI_CHG={};
+function coachApply(key){
+  const chg=AI_CHG[key]; if(!chg)return;
+  const sid=chg.sid; const en=LANG==='en';
+  S.sched.targets=S.sched.targets||{}; S.sched.targets[sid]=S.sched.targets[sid]||{};
+  chg.rows.forEach(r=>{S.sched.targets[sid][r.id]={sets:r.sets,reps:r.reps,rest:r.rest}});
+  save(); delete AI_CHG[key];
+  try{ toast(en?'Applied. The routine is shorter now.':'اتطبّق. الروتين بقى أقصر.') }catch(e){}
+  renderCoach();
+  try{ if(typeof renderTab==='function')renderTab(curTab) }catch(e){}
+}
+
 /* ---------- optional cloud backup (Firebase, local-first) ---------- */
 const SYNC=(function(){
   const CFG_KEY='fh_fb_cfg';

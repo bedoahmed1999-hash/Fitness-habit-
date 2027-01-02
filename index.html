@@ -477,7 +477,7 @@ input,select{font-family:inherit;color:inherit}
 .tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .tab.on{color:var(--blue2)}
 .fabtab{flex:0 0 78px;margin-top:-22px}
-.coachfab{position:absolute;right:11px;bottom:calc(var(--tabH) + 10px);width:54px;height:54px;padding:0;border:0;background:none;z-index:46;display:grid;place-items:center;transition:opacity .18s,transform .18s}
+.coachfab{position:fixed;right:11px;bottom:calc(var(--tabH) + 10px);width:54px;height:54px;padding:0;border:0;background:none;z-index:999;display:grid;place-items:center;transition:opacity .18s,transform .18s}
 .coachfab:active{transform:scale(.94)}
 .coachfab.hide{opacity:0;visibility:hidden;pointer-events:none}
 .fab{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:var(--on-sage);
@@ -1446,6 +1446,26 @@ h1,h2,h3,h4,.h1,.h2,.h3,.ttl{font-family:var(--fontHead)!important;font-weight:8
   #dive{animation:diveOut .2s ease forwards}
   #dive .ic,#dive .ring{animation:none}
 }
+
+/* ---------- v258: interactive colour ----------
+   Every tappable row, chip and button answers the touch with a small press, and its colour moves
+   between states instead of jumping. Nothing here changes a contrast pair: the same ink is painted
+   on the same surface, only the transition between them is animated. */
+.fab{position:relative}
+.coachfab .fab::after{content:'';position:absolute;inset:-3px;border-radius:50%;pointer-events:none;
+  animation:fabPulse 3.2s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes fabPulse{0%{box-shadow:0 0 0 0 rgba(255,106,61,.34)}60%{box-shadow:0 0 0 14px rgba(255,106,61,0)}100%{box-shadow:0 0 0 0 rgba(255,106,61,0)}}
+.exrow,.mrow3,.dayrow,.chip,.pill,.btn,.seg2 button,.tab,.aib{transition:transform .16s var(--easeOut),background-color .2s var(--ease),border-color .2s var(--ease),color .2s var(--ease),box-shadow .2s var(--ease)}
+.exrow:active,.mrow3:active,.dayrow:active{transform:scale(.988)}
+.chip:active{transform:scale(.95)}
+.btn:active{transform:scale(.975)}
+.chip.on{animation:chipPop .26s var(--easeOut)}
+@keyframes chipPop{from{transform:scale(.92)}to{transform:none}}
+@media (prefers-reduced-motion: reduce){.coachfab .fab::after{animation:none}.chip.on{animation:none}}
+.cueflash{animation:cueIn .5s var(--easeOut) both,cueGlow 2.6s ease-in-out .5s infinite}
+@keyframes cueIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@keyframes cueGlow{0%,100%{box-shadow:0 0 0 0 rgba(255,106,61,0)}50%{box-shadow:0 0 0 4px rgba(255,106,61,.18)}}
+@media (prefers-reduced-motion: reduce){.cueflash{animation:none}}
 </style>
 <div id="dive" aria-hidden="true"><div class="ring"></div><div class="ic"><img src="icon-180.png" alt=""></div></div>
 <div id="app">
@@ -1726,8 +1746,8 @@ const EN={
 "لأ": "No"
 };
 </script>
-<script defer src="library.js?v=fh-v257"></script>
-<script defer src="app.js?v=fh-v257"></script>
+<script defer src="library.js?v=fh-v258"></script>
+<script defer src="app.js?v=fh-v258"></script>
 <script defer onload="try{window.FH_IMG_READY=1;renderAll()}catch(e){}" src="images.bundle.js?v=e1f267a4aca3b98aca99620d51a45811-6"></script>
 <script defer src="media.bundle.js?v=154d897caa626e50d60ce2fcc75d5133"></script>
 </body>
