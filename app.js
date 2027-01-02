@@ -3098,8 +3098,9 @@ function mountWeekMuscle(){
     const html=weekMuscleCard(); if(!html)return;
     /* v274: on the opening screen it belongs under today's card, where he looks, not below the
        exercise list where he would have to scroll to find it. */
-    const first=t.querySelector('.card');
-    if(first)first.insertAdjacentHTML('afterend',html); else t.insertAdjacentHTML('beforeend',html);
+    /* v275: the card belongs under today's workout, not under a resume banner or the week strip */
+    const anchor=t.querySelector('.wcard')||[...t.querySelectorAll('.card')].find(c=>c.querySelector('[data-start]'))||t.querySelector('.card');
+    if(anchor)anchor.insertAdjacentHTML('afterend',html); else t.insertAdjacentHTML('beforeend',html);
   }catch(e){}
 }
 function renderWorkoutProg(){
@@ -3133,11 +3134,11 @@ function renderWorkoutProg(){
          <button class="btn soft grow" id="pRebuild" style="height:42px;font-size:13.5px">${LANG==='en'?'Rebuild the week':'ابني الأسبوع'}</button>
          <button class="btn ghost grow" id="pStop" style="height:42px;font-size:13.5px">${LANG==='en'?'Stop the program':'وقّف البرنامج'}</button>
        </div>`:''}
-     ${ord.map(id=>{const e=EX[id];if(!e)return'';const tg=targetsOf(sid,id);
+     ${ord.map((id,oi)=>{const e=EX[id];if(!e)return'';const tg=targetsOf(sid,id);
        return `<div class="exrow" data-ex="${id}">
          <div class="tile sm">${EXIMG(e)}</div>
          <div class="grow"><div class="nm ell" style="font-size:15px">${nm(e)}</div>
-         <div class="sub">${L(tg.sets+' × '+tg.reps)} ${LANG==='en'?'reps':'عدات'}</div></div>
+         <div class="sub">${L(tg.sets+' × '+tg.reps)} ${LANG==='en'?'reps':'عدات'}${ssTag(sid,ssRawMap(sid),ord,oi)}</div></div>
          <div class="right">${mmThumb(e.m,30,'var(--raised)')}</div>
        </div>`}).join('')}
    </div>
@@ -3202,12 +3203,12 @@ function renderWorkout(){
    <div class="card anim" style="margin-bottom:12px">
      <div class="sec" style="margin:2px 0 8px"><h2>${LANG==='en'?"Today's exercises":'تمارين النهاردة'}</h2><span class="tiny mut num">${nEx(ord.length)}</span></div>
      <div class="tiny mut" style="margin:0 0 4px">${hasLevel(2)?(LANG==='en'?'Tap the handle to reorder or swap':'دوس على المقبض ترتّب أو تبدّل'):(LANG==='en'?'Do these in the order shown':'اعمل التمارين بالترتيب ده')}</div>
-     ${ord.slice(0,7).map(id=>{
+     ${ord.slice(0,7).map((id,oi)=>{
        const e=EX[id];if(!e)return'';const tg=targetsOf(ns.sid,id);
        return `<div class="exrow" data-ex="${id}">
          <div class="tile sm">${EXIMG(e)}</div>
          <div class="grow"><div class="nm ell" style="font-size:15px">${nm(e)}</div>
-         <div class="sub">${L(tg.sets+' × '+tg.reps)} ${LANG==='en'?'reps':'عدات'}</div></div>
+         <div class="sub">${L(tg.sets+' × '+tg.reps)} ${LANG==='en'?'reps':'عدات'}${ssTag(ns.sid,ssRawMap(ns.sid),ord,oi)}</div></div>
          <button class="iconbtn grip" data-grip="${id}" aria-label="reorder"><svg viewBox="0 0 24 24"><path d="M9 7h.01M9 12h.01M9 17h.01M15 7h.01M15 12h.01M15 17h.01" stroke-width="3"/></svg></button>
        </div>`}).join('')}
      ${ord.length>7?`<div class="tiny mut" style="padding:10px 0 2px">${LANG==='en'?`+${ord.length-7} more exercises`:`+${ord.length-7} تمارين تانية`}</div>`:''}
@@ -5804,6 +5805,56 @@ function paintHero(){
   const dw=box.querySelector('[data-openmedia]'); if(dw)dw.onclick=()=>openMedia(cur.id);
   const dv=box.querySelector('video.demo'); if(dv)mountVideo(dv);
 }
+/* ---------- v275: supersets ----------
+   Two exercises of the same routine done back to back: no rest between them, one rest after the pair.
+   Kept on the routine itself (S.sched.ss[sid] = [[rawA,rawB], ...]) so it is still there next week,
+   and keyed by the routine's own ids so swapping a movement or changing the setting keeps the pair. */
+function ssList(sid){
+  try{ if(!S.sched)return []; const m=S.sched.ss||{}; return (m[sid]||[]).filter(p=>p&&p.length===2) }catch(e){return []}
+}
+function ssSave(sid,list){ try{ S.sched.ss=S.sched.ss||{}; S.sched.ss[sid]=list; save() }catch(e){} }
+function ssToggle(sid,a,b){
+  if(!a||!b||a===b)return false;
+  const list=ssList(sid);
+  const has=list.some(p=>p[0]===a&&p[1]===b);
+  /* one partner each way: pairing A with B drops whatever else A or B was paired with */
+  const next=list.filter(p=>!(p[0]===a||p[1]===a||p[0]===b||p[1]===b));
+  if(!has)next.push([a,b]);
+  ssSave(sid,next);
+  return !has;
+}
+function ssIsPair(sid,a,b){
+  if(!a||!b)return false;
+  return ssList(sid).some(p=>p[0]===a&&p[1]===b);
+}
+/* the list on the Workout tab shows the movements of the place he is in, but a pair is stored
+   against the routine's own ids, so each displayed row is read back to the id the routine holds */
+function ssRawMap(sid){
+  const m={};
+  try{
+    const sess=DB.sessions[sid]; const raw=sessionRaw(sid);
+    if(sess&&sess.noEquip){raw.forEach(id=>{m[id]=id});return m}
+    envMapPairs(raw).forEach(p=>{if(p&&p.id)m[p.id]=p.raw});
+    raw.forEach(id=>{if(!m[id])m[id]=id});
+  }catch(e){}
+  return m;
+}
+/* the tag shown beside an exercise in the workout list, 1/2 and 2/2 */
+function ssTag(sid,rm,arr,i){
+  try{
+    const rid=arr[i], id=(rm&&rm[rid])||rid;
+    const rprev=arr[i-1], rnext=arr[i+1];
+    const prev=(rm&&rm[rprev])||rprev, next=(rm&&rm[rnext])||rnext;
+    const second=ssIsPair(sid,prev,id), first=ssIsPair(sid,id,next);
+    if(!second&&!first)return '';
+    const k=second?2:1;
+    return ` <span class="pill" style="background:var(--tint-coral);color:var(--tint-coral-ink);font-weight:800">${LANG==='en'?'SS '+k+'/2':('سوبر '+(k===2?'٢':'١')+'/٢')}</span>`;
+  }catch(e){return ''}
+}
+function rRaw(i){ try{ return R&&R.pair&&R.pair[i]?R.pair[i].raw:null }catch(e){return null} }
+function rSsNext(i){ try{ return !!(R&&R.sid)&&ssIsPair(R.sid,rRaw(i),rRaw(i+1)) }catch(e){return false} }
+function rSsSecond(i){ try{ return i>0&&ssIsPair(R.sid,rRaw(i-1),rRaw(i)) }catch(e){return false} }
+
 function drawRunner(){
   try{saveRun()}catch(e){}
   /* v159: when the place changes and a movement is swapped, the old movement's weight must not
@@ -5840,8 +5891,13 @@ function drawRunner(){
     } else dr.style.display='none';
   }
   const last=lastFor(cur.id);
+  /* v275: in a superset the handoff between the two is a "keep going", not a fresh exercise intro */
+  const ssFirst=(R.i<R.ex.length-1)&&rSsNext(R.i);
+  const ssSecond=rSsSecond(R.i);
   if(R.exIdx!==R.i){R.exIdx=R.i;R.exT0=Date.now();
-    const cid=cur.id;setTimeout(()=>{if(R&&R.exIdx===R.i){VOICE.speak(LANG==='en'?'Go':'يلا');
+    const cid=cur.id;const ssJump=!!R.ssJump;R.ssJump=false;
+    if(ssJump){setTimeout(()=>{if(R&&R.exIdx===R.i)VOICE.speak(LANG==='en'?'Straight in':'كمّل على طول')},350)}
+    else setTimeout(()=>{if(R&&R.exIdx===R.i){VOICE.speak(LANG==='en'?'Go':'يلا');
       setTimeout(()=>{try{speakExerciseIntro(cid)}catch(e){}},1200)}},400)}
   const body=$('#rBody'); if(!body)return;
   const exw=$('#rExWrap'); if(exw)exw.style.display='';
@@ -5861,6 +5917,7 @@ function drawRunner(){
           <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
             <span class="pill" style="background:${mColor(e.m)}22;color:${mColor(e.m)}">${LANG==='en'?mus(e.m):mAr(e.m)}</span>
             <span class="pill">${L(cur.sets.length+' × '+tg.reps)}</span>
+            ${(ssFirst||ssSecond)?`<span class="pill" style="background:var(--tint-coral);color:var(--tint-coral-ink);font-weight:800">${LANG==='en'?'Superset '+(ssSecond?2:1)+'/2':'سوبر سيت '+(ssSecond?'٢':'١')+'/٢'}</span>`:''}
           </div>
           ${(S.cue&&S.cue[cur.id])?`<div class="row" style="margin-top:8px"><span class="pill cueflash" style="background:var(--tint-coral);color:var(--tint-coral-ink);font-weight:800">${esc(S.cue[cur.id])}</span></div>`:''}
           ${e.how?`<div class="tiny mut" style="margin-top:8px;line-height:1.45">${LANG==='en'?e.how.en:e.how.ar}</div>`:''}
@@ -5869,9 +5926,11 @@ function drawRunner(){
         <div style="width:44px">${mmThumb(e.m,44,'var(--raised)')}</div>
       </div>
       <div class="row" style="gap:8px;margin-top:12px">
-        <button class="btn sm soft grow" id="rSwap">${IC.swap}<span>بدّل التمرين</span></button>
+        <button class="btn sm soft grow" id="rSwap">${IC.swap}<span>${LANG==='en'?'Swap':'بدّل التمرين'}</span></button>
+        ${(R.i<R.ex.length-1||ssSecond)?`<button class="btn sm grow ${(ssFirst||ssSecond)?'soft':'ghost'}" id="rSS" style="${(ssFirst||ssSecond)?'border-color:rgba(255,106,61,.5);color:var(--tint-coral-ink)':''}">${ssFirst?(LANG==='en'?'Unlink':'فك السوبر سيت'):(ssSecond?(LANG==='en'?'Unlink':'فك السوبر سيت'):(LANG==='en'?'Superset with next':'سوبر سيت مع اللي بعده'))}</button>`:''}
         <button class="btn sm soft" id="rAnim" style="width:44px;padding:0">${IC.play}</button>
       </div>
+      ${ssFirst?`<div class="tiny" style="margin-top:8px;color:var(--tint-coral-ink);font-weight:700;line-height:1.45">${LANG==='en'?'Last set here goes straight into the next one, no rest. Rest comes after the pair.':'آخر مجموعة هنا بتدخل على اللي بعده على طول، من غير راحة. الراحة بعد الاتنين مع بعض.'}</div>`:''}
       ${last?`<div class="tiny mut" style="margin-top:10px">آخر مرة: ${last.sets.filter(s=>s.w>0).slice(0,3).map(s=>kg(s.w)+'×'+s.r).join(' · ')}</div>`:''}
     </div>
     <div class="card" style="padding:10px 14px 14px">
@@ -5909,7 +5968,7 @@ function drawRunner(){
     </div>
     ${R.i<R.ex.length-1
       ? `<div class="row" style="gap:8px;margin-top:8px"><button class="btn soft" id="rFinishEarly" style="flex:0 0 auto">${IC.check}<span>${LANG==='en'?'Finish':'خلصت'}</span></button>
-         <button class="btn go grow" id="rNextEx"><span>${LANG==='en'?'Next exercise':'التمرين اللي بعده'}</span>${IC.back.replace('<svg','<svg style="transform:scaleX('+(LANG==='en'?'-1':'1')+')"')}</button></div>`
+         <button class="btn go grow" id="rNextEx"><span>${ssFirst?(LANG==='en'?'Straight into the pair':'كمّل على اللي بعده'):(LANG==='en'?'Next exercise':'التمرين اللي بعده')}</span>${IC.back.replace('<svg','<svg style="transform:scaleX('+(LANG==='en'?'-1':'1')+')"')}</button></div>`
       : `<button class="btn wide go" id="rFinish" style="margin-top:8px">${IC.check}<span>${LANG==='en'?'Done - cool-down':'خلصت التمارين · تهدئة'}</span></button>`}`;
   $$('[data-w]',body).forEach(inp=>{inp.oninput=()=>{const k=+inp.dataset.w;cur.sets[k].w=inp.value;cur.sets[k].wTyped=1;delete cur.sets[k].wCarried;
     if(k===0){cur.sets.forEach((s,j)=>{if(j>0&&(s.w===''||s.w==null))s.w=inp.value})}};inp.onfocus=()=>inp.select()});
@@ -5938,10 +5997,20 @@ function drawRunner(){
   const delS=$('#rDelSet',body);
   if(delS)delS.onclick=()=>{if(cur.sets.length>1){cur.sets.pop();R.changed=true;haptic(6);drawRunner()}};
   $('#rSwap',body).onclick=()=>openSwap(cur.id);
+  const ssB=$('#rSS',body);
+  if(ssB)ssB.onclick=()=>{
+    const a=rRaw(R.i);
+    if(ssFirst){ ssToggle(R.sid,a,rRaw(R.i+1)); toast(LANG==='en'?'Superset removed':'السوبر سيت اتفك') }
+    else if(ssSecond){ ssToggle(R.sid,rRaw(R.i-1),a); toast(LANG==='en'?'Superset removed':'السوبر سيت اتفك') }
+    else { const b=rRaw(R.i+1); if(!b)return;
+      ssToggle(R.sid,a,b);
+      toast(LANG==='en'?'Superset: no rest between these two':'سوبر سيت: مفيش راحة بين التمرينين دول') }
+    haptic(12); drawRunner();
+  };
   $('#rPrev',body).onclick=()=>{if(R.i>0){R.i--;drawRunner();haptic(8)}};
   $('#rNext',body).onclick=()=>{if(!cur.sets.every(x=>x.done))cur.skipped=true;if(R.i<R.ex.length-1){clearToast();R.i++;drawRunner();haptic(8)}else{guardFinish()}};
   const nextEx=$('#rNextEx',foot);
-  if(nextEx)nextEx.onclick=()=>{if(R&&R.i<R.ex.length-1){if(!cur.sets.every(x=>x.done))cur.skipped=true;clearToast();R.i++;drawRunner();startRest(REST_EX);haptic(10)}else{guardFinish()}};
+  if(nextEx)nextEx.onclick=()=>{if(R&&R.i<R.ex.length-1){if(!cur.sets.every(x=>x.done))cur.skipped=true;clearToast();const ssNow=ssFirst;R.i++;R.ssJump=ssNow;drawRunner();if(!ssNow)startRest(REST_EX);haptic(10)}else{guardFinish()}};
   const finB=$('#rFinish',foot);
   /* v162: he can end the session from the middle instead of stepping through every exercise */
   const finE=$('#rFinishEarly',foot);
@@ -6003,9 +6072,13 @@ function toggleSet(k){
     if(!String(s.w).trim()) s.w=0;
     if(!String(s.r).trim()) s.r=String(cur.tg.reps).split('-')[0].replace(/[^\d]/g,'')||'10';
     haptic(18);
-    startRest(cur.tg.rest);
-    if(cur.sets.every(x=>x.done)&&R.i<R.ex.length-1){
-      setTimeout(()=>{if(R&&R.i<R.ex.length-1){R.i++;drawRunner();startRest(REST_EX)}},700);
+    /* v275: the last set of the first half of a superset opens the second half, not the rest timer */
+    const allDone=cur.sets.every(x=>x.done);
+    const ssNow=allDone&&R.i<R.ex.length-1&&rSsNext(R.i);
+    if(ssNow)stopRest(); else startRest(cur.tg.rest);
+    if(allDone&&R.i<R.ex.length-1){
+      if(ssNow){ setTimeout(()=>{if(R&&R.i<R.ex.length-1){R.i++;R.ssJump=true;drawRunner()}},450); }
+      else setTimeout(()=>{if(R&&R.i<R.ex.length-1){R.i++;drawRunner();startRest(REST_EX)}},700);
     }
   }
   drawRunner();
@@ -6817,7 +6890,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v274';
+const BUILD='fh-v275';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
