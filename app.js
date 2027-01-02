@@ -4616,6 +4616,46 @@ function coachTip(e){
     'Shoulders set':'كتف مثبّت','Straight line':'خط مستقيم','Slow down':'انزل بالراحة','Chest tall':'صدر مرفوع','Elbow leads':'الكوع يقود','Control the reach':'تحكم في المدى','Whole foot down':'الرجل كلها تحت','Knees track out':'الرُكب لبرا','Stand tall':'اقف مفرود','Hips back':'ورك لورا','Weight close':'الوزن قريب','Long spine':'ضهر مفرود','Upper arm still':'العضد ثابت','Slow back':'رجوع بطيء','Squeeze at the top':'اعصر فوق','Light weight':'وزن خفيف','No swing':'من غير تمايل','Brace':'شدّ البطن','Ribs down':'الضلوع لتحت','Breathe out':'طلّع النفس','Pause on top':'استنى فوق','Full stretch':'مدى كامل','No bounce':'من غير تنطيط','Steady pace':'سرعة ثابتة','Tall posture':'قعدة مفرودة','Breathe easy':'نفس مرتاح','Same speed':'نفس السرعة','Same path':'نفس المسار','Control it':'اتحكم فيه'
   }[x]||x))};
 }
+/* the steps the record actually carries, one per sentence - never written for it here */
+function exSteps(e){
+  const raw=String((e&&e.how&&((LANG==='en'?e.how.en:e.how.ar)||e.how.en))||'').trim();
+  if(!raw)return [];
+  return raw.split(/(?<=[.!?؟])\s+/).map(x=>x.trim()).filter(x=>x.length>3).slice(0,8);
+}
+/* the level he is actually training at, read from the movements he has logged */
+function hisLevel(){
+  let mx=0;
+  (S.history||[]).forEach(h=>(h.ex||[]).forEach(x=>{
+    const e=EX[x.id]; if(!e||!x.sets||x.sets.length<2)return;
+    mx=Math.max(mx,exLevel(e));
+  }));
+  return mx;
+}
+/* the AI card at the top of an exercise: what it reads from his own record, nothing invented */
+function exAiCard(e){
+  const en=LANG==='en', lv=exLevel(e), mine=hisLevel();
+  const goal=(S.profile&&S.profile.goal)?goalLabel(S.profile.goal):'';
+  const n=(S.history||[]).filter(h=>(h.ex||[]).some(x=>x&&x.id===e.id&&x.sets&&x.sets.length)).length;
+  const tg=targetsOf((S.sched.days&&S.sched.days[new Date().getDay()])||'pull',e.id);
+  const start=String(tg.reps||repsFor(e.id)||'10').split('-')[0].replace(/[^0-9]/g,'')||'10';
+  const fit=!mine?(en?'Nothing logged yet, so this is your profile only.':'لسه مفيش حاجة متسجلة، فده من بروفايلك بس.')
+    :(lv<=mine?(en?'This move sits at or below the level you have been training.':'الحركة دي في مستوى أقل من أو زي اللي بتتمرن عليه.')
+    :(en?'This move is one step above what you have logged so far.':'الحركة دي أعلى بخطوة من اللي سجلته لسه.'));
+  return `<div class="card" style="margin:2px 2px 12px;border-color:rgba(255,106,61,.35)">
+    <div class="cardh" style="margin:0 0 8px">${IC.bolt.replace('<svg','<svg style="width:15px;height:15px"')}<span>AI COACH</span></div>
+    <div style="font-size:15px;font-weight:800">${en?'Ready when you are.':'جاهز لما تحب.'}</div>
+    <div class="row" style="gap:8px;align-items:flex-start;margin-top:9px">
+      <span style="color:var(--ok-ink);font-weight:800;flex:0 0 auto">✓</span>
+      <span style="font-size:13px;line-height:1.6">${en?'Profile read: ':'قراءة بروفايلك: '}<b>${esc(goal||(en?'no goal set':'مفيش هدف متسجل'))}</b>${mine?(en?', training at level ':'، بتتمرن على مستوى ')+mine:''}. ${fit}</span>
+    </div>
+    <div class="row" style="gap:8px;align-items:flex-start;margin-top:7px">
+      <span style="color:var(--coral);font-weight:800;flex:0 0 auto">✦</span>
+      <span style="font-size:13px;line-height:1.6">${en?('A common start here is '+start+' reps. '+(n>=2?'Your curve is below.':'Log '+(2-n)+' more session'+((2-n)===1?'':'s')+' and I chart your curve.'))
+        :('بداية معقولة هنا '+start+' عدات. '+(n>=2?'منحنى تقدمك تحت.':'سجّل '+(2-n)+' جلسة كمان وأرسملك المنحنى.'))}</span>
+    </div>
+    <button class="btn soft sm" data-opencoach="1" style="margin-top:10px">${en?'Ask about this exercise':'اسأل عن التمرين ده'}</button>
+  </div>`;
+}
 /* his own numbers for one movement, from his own log */
 function exStat(id){
   let n=0,best=null,bestV=0,bestR=0,last=null;
@@ -4717,7 +4757,7 @@ function openExercise(id){
       </div>
     </div>
 
-    ${e.how?`<div class="tiny mut" style="margin:2px 2px 12px;line-height:1.65">${LANG==='en'?e.how.en:e.how.ar}</div>`:''}
+    ${exAiCard(e)}
 
     <div class="chiprow">
       <button class="chip2" id="whyLvl">${LANG==='en'?'Level '+lv+' · what it means':'مستوى '+lv+' · معناه إيه'} <span class="qm">?</span></button>
@@ -4750,8 +4790,19 @@ function openExercise(id){
 
     ${(()=>{try{
       const tp=coachTip(e), st=exStat(id), rs=routinesWith(id), en=LANG==='en';
+      const steps=exSteps(e);
       const pinned=(S.cue||{})[id]||'';
-      return `<div class="sec"><h2>${en?'Coach tip':'نصيحة المدرب'}</h2></div>
+      return `${steps.length?`<div class="sec"><h2>${en?'How to do it':'إزاي تعمله'}</h2></div>
+      <div class="card">
+        ${steps.slice(0,2).map((x,i)=>`<div class="row" style="gap:10px;align-items:flex-start;padding:7px 0;${i?'border-top:1px solid var(--line)':''}">
+          <span class="num" style="width:22px;height:22px;border-radius:50%;background:var(--raised);display:grid;place-items:center;font-size:11.5px;font-weight:800;flex:0 0 auto">${i+1}</span>
+          <span style="font-size:13.5px;line-height:1.6">${esc(x)}</span></div>`).join('')}
+        ${steps.length>2?`<div id="exStepsMore" style="display:none">${steps.slice(2).map((x,i)=>`<div class="row" style="gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)">
+          <span class="num" style="width:22px;height:22px;border-radius:50%;background:var(--raised);display:grid;place-items:center;font-size:11.5px;font-weight:800;flex:0 0 auto">${i+3}</span>
+          <span style="font-size:13.5px;line-height:1.6">${esc(x)}</span></div>`).join('')}</div>
+        <button class="btn soft wide" id="exStepsBtn" style="margin-top:8px;height:38px">${en?(steps.length-2)+' more steps':(steps.length-2)+' خطوة كمان'}</button>`:''}
+      </div>`:''}
+      <div class="sec"><h2>${en?'Coach tip':'نصيحة المدرب'}</h2></div>
       <div class="card">
         <div class="cardh" style="margin:0 0 8px">${IC.bolt.replace('<svg','<svg style="width:15px;height:15px"')}<span>${en?'COACH TIP':'نصيحة المدرب'}</span></div>
         <div style="font-size:13.5px;line-height:1.65">${tp.tip}</div>
@@ -4799,6 +4850,13 @@ function openExercise(id){
         <div class="num" style="font-size:26px;font-weight:800">${tabVal[cur]}</div>
         <span class="tiny mut">${LANG==='en'?'personal best':'أفضل رقم'}</span></div>`:''}
       <div class="tiny mut" style="margin-top:6px">${tabDesc[cur]}</div>
+      ${series.length<2?`<div style="margin-top:10px;position:relative">
+        <div style="opacity:.22;pointer-events:none">${sparkline([4,6,5,7,6,8,7])}</div>
+        <div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center">
+          <div style="font-size:13px;font-weight:800;background:var(--card);padding:6px 10px;border-radius:10px">${LANG==='en'
+            ?('Strength report unlocks in '+(2-series.length)+' more session'+(series.length?'':'s'))
+            :('تقرير القوة بيفتح بعد '+(2-series.length)+' جلسة كمان')}</div>
+        </div></div>`:''}
       ${series.length>1?`<div style="margin-top:10px">${sparkline(series)}</div>`:`<div class="tiny mut" style="margin-top:10px">${LANG==='en'?'Your chart starts after two logged sessions.':'الرسم يبدأ بعد ما تسجل جلستين.'}</div>`}
     </div>
 
@@ -4867,6 +4925,15 @@ function openExercise(id){
   const nt=$('#exNote',el);
   nt.oninput=()=>{S.exNotes=S.exNotes||{};S.exNotes[id]=nt.value;save()};
   $$('[data-mt]',el).forEach(b=>b.onclick=()=>{S.exTab=S.exTab||{};S.exTab[id]=b.dataset.mt;save();closeScreen(el);openExercise(id)});
+  $$('[data-opencoach]',el).forEach(b=>b.onclick=()=>openCoach());
+  const sb=$('#exStepsBtn',el);
+  if(sb)sb.onclick=()=>{
+    const more=$('#exStepsMore',el); if(!more)return;
+    const open=more.style.display!=='none';
+    more.style.display=open?'none':'block';
+    const st=exSteps(e);
+    sb.textContent=open?(LANG==='en'?(st.length-2)+' more steps':(st.length-2)+' خطوة كمان'):(LANG==='en'?'Show less':'أقل');
+  };
   $$('[data-cue]',el).forEach(b=>b.onclick=()=>{
     S.cue=S.cue||{}; const c=b.dataset.cue;
     if(S.cue[id]===c)delete S.cue[id]; else S.cue[id]=c;
@@ -6552,7 +6619,7 @@ function motiv(){
   S.notif.mi=i;save();
   return pool[i];
 }
-const BUILD='fh-v258';
+const BUILD='fh-v259';
 function fireNotif(title,body){
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready){
